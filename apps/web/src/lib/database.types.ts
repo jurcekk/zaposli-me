@@ -219,14 +219,14 @@ isOneToOne: false
                   ]
                 },"learning_plans": {
                   Row: {
-                    "created_at": string,"id": string,"plan": NonNullable<Json>,"resume_id": string | null,"target_role": string,"user_id": string
+                    "completed_steps": (number)[],"created_at": string,"id": string,"plan": NonNullable<Json>,"resume_id": string | null,"target_role": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"plan": NonNullable<Json>,"resume_id"?: string | null,"target_role": string,"user_id": string
+                    "completed_steps"?: (number)[],"created_at"?: string,"id"?: string,"plan": NonNullable<Json>,"resume_id"?: string | null,"target_role": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"plan"?: NonNullable<Json>,"resume_id"?: string | null,"target_role"?: string,"user_id"?: string
+                    "completed_steps"?: (number)[],"created_at"?: string,"id"?: string,"plan"?: NonNullable<Json>,"resume_id"?: string | null,"target_role"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

@@ -147,6 +147,11 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/dig
   state a salary in the last 12 months (expired ones too), via `salary_stats()` / `salary_overview()`:
   security-definer functions that return aggregates of at least 5 postings only.
 
+- **Learning plan** (`/sr/learn`): for a target field and level, the field's most requested
+  technologies (from our postings) are split into what the CV shows and what it lacks (code, not AI);
+  the larger model turns that into steps sized to the hours per week, with resources named (linked to a
+  web search, never invented URLs), and 3-5 portfolio projects. Steps can be ticked off.
+
 Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
 
 ## Job sources

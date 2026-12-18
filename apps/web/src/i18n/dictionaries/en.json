@@ -14,7 +14,8 @@
     "language": "Srpski",
     "matches": "For you",
     "settings": "Settings",
-    "ats": "ATS check"
+    "ats": "ATS check",
+    "learn": "Learning"
   },
   "home": {
     "headline": "IT jobs in Serbia, with AI that fixes your CV",
@@ -671,5 +672,52 @@
     "overview": "Median salaries by field and level",
     "postings": "Postings",
     "method": "Monthly amounts in EUR, converted roughly (1 € = 117 RSD). For a posting with a range we take its middle. Data from postings that state a salary in the last 12 months, expired ones included."
+  },
+  "learn": {
+    "title": "Learning plan",
+    "subtitle": "A week-by-week plan and portfolio project ideas, based on what Serbian IT postings for your target role ask for and your CV doesn't show yet.",
+    "cv": "CV",
+    "role": "Target field",
+    "level": "Target level",
+    "hours": "Time for learning",
+    "hoursOption": "{hours} h a week",
+    "goal": "Goal (optional)",
+    "goalPlaceholder": "e.g. moving from PHP to Java, a first DevOps job, getting ready for a senior role",
+    "submit": "Make a plan",
+    "pending": "Making the plan… (up to a minute)",
+    "errors": {
+      "auth": "Please sign in again.",
+      "quota": "You've used this month's plans on the free plan.",
+      "service": "The AI service is unavailable. Try again a bit later.",
+      "failed": "Making the plan failed. Please try again."
+    },
+    "history": "Earlier plans",
+    "planFor": "Learning plan: {role}",
+    "meta": "about {weeks} weeks at {hours} h a week",
+    "progress": "{done} of {total} steps done",
+    "strengths": "What you already have",
+    "gaps": "What's missing",
+    "marketScope": "Based on {count} active postings in this field.",
+    "marketAll": "Based on {count} active IT postings (too few in this field yet).",
+    "share": "asked for in {share}% of postings",
+    "priority": {
+      "high": "important",
+      "medium": "useful",
+      "low": "extra"
+    },
+    "steps": "Steps",
+    "weeks": "{weeks} wk",
+    "markDone": "Step {step} done",
+    "resources": "Resources",
+    "kinds": {
+      "docs": "docs",
+      "course": "course",
+      "book": "book",
+      "practice": "practice",
+      "community": "community"
+    },
+    "doneWhen": "Done when",
+    "projects": "Portfolio projects",
+    "stretch": "Stretch"
   }
 }

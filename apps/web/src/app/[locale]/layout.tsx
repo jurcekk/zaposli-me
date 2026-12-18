@@ -54,6 +54,9 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
               <Link href={`/${locale}/ats`} className="hover:text-slate-900">
                 {dict.nav.ats}
               </Link>
+              <Link href={`/${locale}/learn`} className="hover:text-slate-900">
+                {dict.nav.learn}
+              </Link>
             </nav>
             <LanguageSwitch label={dict.nav.language} />
             <Suspense fallback={<span className="h-8 w-20" />}>

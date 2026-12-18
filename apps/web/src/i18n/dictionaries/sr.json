@@ -14,7 +14,8 @@
     "language": "English",
     "matches": "Za tebe",
     "settings": "Podešavanja",
-    "ats": "ATS provera"
+    "ats": "ATS provera",
+    "learn": "Plan učenja"
   },
   "home": {
     "headline": "IT poslovi u Srbiji, uz AI koji ti sređuje CV",
@@ -671,5 +672,52 @@
     "overview": "Srednje plate po oblasti i nivou",
     "postings": "Oglasa",
     "method": "Iznosi su mesečni, u evrima, preračunati okvirno (1 € = 117 RSD). Za oglas sa rasponom uzimamo sredinu raspona. Podaci su iz oglasa sa navedenom platom u poslednjih 12 meseci, uključujući istekle."
+  },
+  "learn": {
+    "title": "Plan učenja",
+    "subtitle": "Plan po nedeljama i ideje za portfolio projekte, prema tome šta srpski IT oglasi za tvoju ciljanu poziciju traže, a tvoj CV još ne pokazuje.",
+    "cv": "CV",
+    "role": "Ciljana oblast",
+    "level": "Ciljani nivo",
+    "hours": "Vreme za učenje",
+    "hoursOption": "{hours} h nedeljno",
+    "goal": "Cilj (nije obavezno)",
+    "goalPlaceholder": "npr. prelazak sa PHP-a na Javu, prvi posao u DevOps-u, priprema za senior poziciju",
+    "submit": "Napravi plan",
+    "pending": "Pravim plan… (do minut)",
+    "errors": {
+      "auth": "Prijavi se ponovo.",
+      "quota": "Iskorišćen je mesečni broj planova u besplatnom paketu.",
+      "service": "AI servis trenutno ne radi. Pokušaj malo kasnije.",
+      "failed": "Pravljenje plana nije uspelo. Pokušaj ponovo."
+    },
+    "history": "Prethodni planovi",
+    "planFor": "Plan učenja: {role}",
+    "meta": "oko {weeks} nedelja uz {hours} h nedeljno",
+    "progress": "urađeno {done} od {total} koraka",
+    "strengths": "Šta već imaš",
+    "gaps": "Šta nedostaje",
+    "marketScope": "Na osnovu {count} aktivnih oglasa iz ove oblasti.",
+    "marketAll": "Na osnovu {count} aktivnih IT oglasa (iz ove oblasti ih je još premalo).",
+    "share": "traži se u {share}% oglasa",
+    "priority": {
+      "high": "važno",
+      "medium": "korisno",
+      "low": "dodatno"
+    },
+    "steps": "Koraci",
+    "weeks": "{weeks} ned.",
+    "markDone": "Korak {step} je urađen",
+    "resources": "Resursi",
+    "kinds": {
+      "docs": "dokumentacija",
+      "course": "kurs",
+      "book": "knjiga",
+      "practice": "vežba",
+      "community": "zajednica"
+    },
+    "doneWhen": "Gotovo kad",
+    "projects": "Portfolio projekti",
+    "stretch": "Za više"
   }
 }
