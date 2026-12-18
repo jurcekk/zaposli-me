@@ -1,10 +1,16 @@
 import "server-only";
 import OpenAI from "openai";
 
-/** Larger model for reviews, tailoring, letters and the assistant; smaller one for extraction. */
+/**
+ * Both default to GPT-6 Luna, OpenAI's cheapest model, which is good at reading and reviewing documents.
+ * `smart` writes for the person (CV review, tailored CV, cover letter) and can be pointed at a larger
+ * model; `fast` reads (CV parsing, matching, ATS check, paragraph rewrites).
+ */
+export const DEFAULT_MODEL = "gpt-6-luna";
+
 export const MODELS = {
-  smart: process.env.OPENAI_MODEL_SMART || "gpt-5.5",
-  fast: process.env.OPENAI_MODEL_FAST || "gpt-5.4-mini",
+  smart: process.env.OPENAI_MODEL_SMART || DEFAULT_MODEL,
+  fast: process.env.OPENAI_MODEL_FAST || DEFAULT_MODEL,
   // Must be the crawler's model too: job and CV vectors are compared with each other
   embedding: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
 };
@@ -46,7 +52,9 @@ export function openai(): OpenAI {
 export function aiErrorCode(error: unknown): "no_key" | "service" | "failed" {
   if (error instanceof MissingKeyError) return "no_key";
   if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.PermissionDeniedError) return "no_key";
-  if (error instanceof OpenAI.RateLimitError && error.code === "insufficient_quota") return "no_key";
+  // No credit left, or the key hit its own spend limit (code api_key_spend_limit_exceeded): the person must act
+  if (error instanceof OpenAI.RateLimitError && (error.type === "insufficient_quota" || error.code === "insufficient_quota"))
+    return "no_key";
   if (error instanceof OpenAI.APIError && !(error instanceof OpenAI.BadRequestError)) return "service";
   return "failed";
 }

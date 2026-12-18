@@ -168,7 +168,7 @@
       "service": "The AI service is unavailable right now. Try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
       "upload": "The upload failed. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
+      "no_key": "The OpenAI key isn't set or isn't valid, the account has no credit, or the key reached its spend limit. Check OPENAI_API_KEY in apps/web/.env.local (restart the app after changing it), and your credit and limits on platform.openai.com."
     },
     "list": {
       "title": "My CVs",
@@ -396,7 +396,7 @@
       "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "service": "The AI service is unavailable right now. Try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
+      "no_key": "The OpenAI key isn't set or isn't valid, the account has no credit, or the key reached its spend limit. Check OPENAI_API_KEY in apps/web/.env.local (restart the app after changing it), and your credit and limits on platform.openai.com."
     },
     "checkHint": "AI compares the job with your primary CV: what matches, what's missing and what to highlight.",
     "addCvHint": "Add your CV to see your match percentage and what you're missing for this job.",
@@ -474,7 +474,7 @@
       "no_job": "This job is no longer available.",
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
+      "no_key": "The OpenAI key isn't set or isn't valid, the account has no credit, or the key reached its spend limit. Check OPENAI_API_KEY in apps/web/.env.local (restart the app after changing it), and your credit and limits on platform.openai.com."
     }
   },
   "letters": {
@@ -515,7 +515,7 @@
       "no_job": "This job is no longer available.",
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
+      "no_key": "The OpenAI key isn't set or isn't valid, the account has no credit, or the key reached its spend limit. Check OPENAI_API_KEY in apps/web/.env.local (restart the app after changing it), and your credit and limits on platform.openai.com."
     }
   },
   "ats": {
@@ -564,7 +564,7 @@
       "unreachable": "The page isn't reachable. Check the link or paste the job text.",
       "not_html": "The link doesn't lead to a text page. Paste the job text.",
       "no_text": "We found no job text on the page (it's probably loaded later). Paste the job text.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
+      "no_key": "The OpenAI key isn't set or isn't valid, the account has no credit, or the key reached its spend limit. Check OPENAI_API_KEY in apps/web/.env.local (restart the app after changing it), and your credit and limits on platform.openai.com."
     }
   },
   "tracker": {
@@ -634,7 +634,7 @@
     "lastRun": "Last fetch",
     "interrupted": "The fetch was interrupted (the app or the computer was shut down). Postings already fetched are saved; start it again to finish the rest.",
     "stopped": "The fetch was stopped. Postings already fetched are saved.",
-    "openaiStopped": "AI processing stopped: the OpenAI key is invalid, out of credit, or the service is down. Unprocessed postings wait for the next fetch.",
+    "openaiStopped": "AI processing stopped: the OpenAI key isn't valid, the account has no credit, the key reached its spend limit, or the service is down (details in the log). Unprocessed postings wait for the next fetch.",
     "error": {
       "title": "The action failed",
       "text": "Check your input (links must start with http:// or https://) and try again.",

@@ -168,7 +168,7 @@
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
       "upload": "Otpremanje nije uspelo. Pokušaj ponovo.",
-      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
+      "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
     },
     "list": {
       "title": "Moji CV-jevi",
@@ -396,7 +396,7 @@
       "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
-      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
+      "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
     },
     "checkHint": "AI upoređuje oglas sa tvojim glavnim CV-om: šta se poklapa, šta nedostaje i šta da istakneš.",
     "addCvHint": "Dodaj CV da vidiš procenat poklapanja i šta ti nedostaje za ovaj oglas.",
@@ -474,7 +474,7 @@
       "no_job": "Oglas više nije dostupan.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
-      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
+      "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
     }
   },
   "letters": {
@@ -515,7 +515,7 @@
       "no_job": "Oglas više nije dostupan.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
-      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
+      "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
     }
   },
   "ats": {
@@ -564,7 +564,7 @@
       "unreachable": "Stranica nije dostupna. Proveri link ili nalepi tekst oglasa.",
       "not_html": "Link ne vodi na stranicu sa tekstom. Nalepi tekst oglasa.",
       "no_text": "Na stranici nismo našli tekst oglasa (verovatno se učitava naknadno). Nalepi tekst oglasa.",
-      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
+      "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
     }
   },
   "tracker": {
@@ -634,7 +634,7 @@
     "lastRun": "Poslednje preuzimanje",
     "interrupted": "Preuzimanje je prekinuto (aplikacija ili računar su ugašeni). Već preuzeti oglasi su sačuvani; pokreni ga ponovo da završi ostatak.",
     "stopped": "Preuzimanje je zaustavljeno. Već preuzeti oglasi su sačuvani.",
-    "openaiStopped": "AI obrada je stala: OpenAI ključ nije ispravan, nema kredita ili servis ne radi. Neobrađeni oglasi čekaju sledeće preuzimanje.",
+    "openaiStopped": "AI obrada je stala: OpenAI ključ nije ispravan, nalog nema kredita, ključ je dostigao limit potrošnje ili servis ne radi (detalji su u logu). Neobrađeni oglasi čekaju sledeće preuzimanje.",
     "error": {
       "title": "Akcija nije uspela",
       "text": "Proveri unos (linkovi moraju počinjati sa http:// ili https://) i pokušaj ponovo.",

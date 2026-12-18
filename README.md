@@ -74,20 +74,23 @@ To process every IT posting regardless of your position (costs more): `cd crawle
 
 ## What it costs
 
-The app is free; the AI calls are billed to your OpenAI account. Settings shows how many AI calls you
-made this month, and you can set a monthly spending limit at
+The app is free; the AI calls are billed to your OpenAI account. Every text task uses **GPT-6 Luna**
+(`gpt-6-luna`), OpenAI's cheapest model ($0.10 per million input tokens, $0.50 per million output tokens
+at the time of writing), which reads and reviews documents well. Settings shows how many AI calls you made
+this month, and you can set a monthly spending limit at
 [platform.openai.com](https://platform.openai.com/settings/organization/limits).
 
 | What | Model (env variable) | When |
 |---|---|---|
-| Reading postings that fit your position | small (`OPENAI_MODEL_FAST`) | Once per new posting |
-| Listing the jobs on a careers page | small | Only when the page changed, or after you change your position |
-| Matching jobs to your CV, ATS check, paragraph rewrites | small | When you ask |
-| CV review, tailored CV, cover letter | larger (`OPENAI_MODEL_SMART`) | When you ask |
-| Search vectors for jobs, your CV and your position | embeddings (`OPENAI_EMBEDDING_MODEL`) | Once per posting, per CV and per position change |
+| Reading postings that fit your position | `OPENAI_MODEL_FAST` | Once per new posting |
+| Listing the jobs on a careers page | `OPENAI_MODEL_FAST` | Only when the page changed, or after you change your position |
+| Reading your CV, matching jobs to it, ATS check, paragraph rewrites | `OPENAI_MODEL_FAST` | When you ask |
+| CV review, tailored CV, cover letter | `OPENAI_MODEL_SMART` | When you ask |
+| Search vectors for jobs, your CV and your position | `OPENAI_EMBEDDING_MODEL` (`text-embedding-3-small`) | Once per posting, per CV and per position change |
 
-To spend less, point `OPENAI_MODEL_SMART` at the smaller model in `apps/web/.env.local` (quality drops a
-little).
+Both `OPENAI_MODEL_*` variables are `gpt-6-luna` by default. If you'd rather have a larger model write
+your CV review, tailored CVs and letters, set `OPENAI_MODEL_SMART` in `apps/web/.env.local` (it costs
+more).
 
 ## Your data
 
@@ -105,7 +108,7 @@ little).
 | Variable | |
 |---|---|
 | `OPENAI_API_KEY` | Your OpenAI key (required for the AI features) |
-| `OPENAI_MODEL_SMART`, `OPENAI_MODEL_FAST`, `OPENAI_EMBEDDING_MODEL` | Models, see [What it costs](#what-it-costs) |
+| `OPENAI_MODEL_SMART`, `OPENAI_MODEL_FAST`, `OPENAI_EMBEDDING_MODEL` | Models (GPT-6 Luna by default), see [What it costs](#what-it-costs) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Local database, from `npx supabase status -o env` |
 
 Optional crawler-only settings go in `crawler/.env` (see `crawler/.env.example`): a
@@ -177,12 +180,12 @@ How the main parts work:
 - **Fetch jobs** (`src/lib/crawler.ts`): the app starts `uv run crawler run` as a background process; the
   crawler reports its step in `crawl_runs`, and its output goes to `crawler/logs/last-run.log`.
 - **CV review** (`src/lib/resume/`, `src/lib/ai/resume.ts`): the text, page count, links and photo are
-  read from the file; the fast model structures the CV using its own words; deterministic checks
+  read from the file; the model structures the CV using its own words; deterministic checks
   (length, contact, dates, measurable results, JMBG with its control digit, photo…) cap the AI's scores;
   suggestions quote the CV and leave numbers to add as `[placeholders]`.
 - **Matching** (`src/lib/matching/`): the CV (plus the desired position) is embedded; `match_jobs`
   (pgvector) picks similar active postings filtered by your cities; rules drop postings more than one
-  level away or outside your settings; the fast model scores the rest.
+  level away or outside your settings; the model scores the rest.
 - **Tailoring** (`src/lib/tailor/changes.ts`): every proposed change is checked in code: a rewrite that
   introduces a technology or number not in the original CV is flagged and starts unaccepted; new skills
   always need your confirmation.

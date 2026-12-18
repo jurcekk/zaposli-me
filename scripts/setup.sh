@@ -42,6 +42,12 @@ npx supabase migration up
 
 bold "3/6 Writing settings"
 [ -f "$WEB_ENV" ] || cp apps/web/.env.example "$WEB_ENV"
+# Earlier versions defaulted to larger models: move those to GPT-6 Luna, keep any other model you chose
+for KEY in OPENAI_MODEL_SMART OPENAI_MODEL_FAST; do
+  case "$(get_env "$WEB_ENV" "$KEY")" in
+    gpt-5.5 | gpt-5.4-mini) set_env "$WEB_ENV" "$KEY" gpt-6-luna ;;
+  esac
+done
 STATUS="$(npx supabase status -o env)"
 status_value() { printf '%s\n' "$STATUS" | grep -E "^$1=" | head -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 set_env "$WEB_ENV" NEXT_PUBLIC_SUPABASE_URL "$(status_value API_URL)"

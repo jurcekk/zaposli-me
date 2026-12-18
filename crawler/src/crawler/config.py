@@ -40,7 +40,8 @@ def load_settings() -> Settings:
     return Settings(
         database_url=os.getenv("DATABASE_URL") or LOCAL_DATABASE_URL,
         openai_api_key=os.getenv("OPENAI_API_KEY"),
-        model_fast=os.getenv("OPENAI_MODEL_FAST", "gpt-5.4-mini"),
+        # GPT-6 Luna: OpenAI's cheapest model, used for reading postings and careers pages
+        model_fast=os.getenv("OPENAI_MODEL_FAST") or "gpt-6-luna",
         embedding_model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
         jooble_api_key=os.getenv("JOOBLE_API_KEY"),
         user_agent=os.getenv(
