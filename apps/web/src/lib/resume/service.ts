@@ -22,7 +22,7 @@ import { ResumeData } from "./schema";
 export const RESUME_BUCKET = "resumes";
 
 /** Typed values stored in jsonb columns. */
-const json = (value: unknown) => value as NonNullable<Json>;
+export const json = (value: unknown) => value as NonNullable<Json>;
 /** Uploads go to "<user id>/<random uuid>.<pdf|docx>" (the storage policies allow only the user's own folder). */
 export const UPLOAD_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx)$/;
 const MIN_MARKET_JOBS = 8; // below this, compare with all IT jobs instead of one field

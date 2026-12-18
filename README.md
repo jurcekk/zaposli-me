@@ -85,6 +85,11 @@ where id = (select id from auth.users where email = 'you@example.com');
    them (e.g. a JMBG caps local conventions at 1), and the overall score is their weighted average.
 
 Suggestions quote the CV and never invent facts: numbers to add are left as `[placeholders]`.
+
+The editor (`/sr/cv/<id>/edit`, or "create from scratch") edits the structured CV with a live preview and
+three single-column, ATS-friendly templates (`src/lib/resume/document.ts`). Downloads come from
+`/<locale>/cv/<id>/export?format=pdf|docx`: the PDF embeds Noto Sans (`src/assets/fonts`, SIL OFL) because
+PDF's built-in fonts lack č, ć and đ; the DOCX uses Calibri. Section headings follow the CV's language.
 Consent to CV processing is asked once and stored on the profile. Free accounts get 3 reviews a month
 (`src/lib/usage.ts`); admins have no limit. Web unit tests: `npm test` in `apps/web`.
 

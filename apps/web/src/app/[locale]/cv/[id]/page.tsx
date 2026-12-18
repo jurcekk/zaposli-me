@@ -76,7 +76,19 @@ async function ReviewContent({
           )}
           {review && <p className="text-xs text-slate-500">{t(text.review.reviewedAt, { date: formatDate(review.created_at, locale) ?? "" })}</p>}
         </div>
-        <div className="flex items-start gap-2">
+        <div className="flex flex-wrap items-start gap-2">
+          <Link
+            href={`/${locale}/cv/${resume.id}/edit`}
+            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500"
+          >
+            {text.editor.edit}
+          </Link>
+          <a href={`/${locale}/cv/${resume.id}/export?format=pdf`} className="rounded-md bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+            PDF
+          </a>
+          <a href={`/${locale}/cv/${resume.id}/export?format=docx`} className="rounded-md bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+            DOCX
+          </a>
           {review && (
             <ReviewAgainButton resumeId={resume.id} locale={locale} label={text.review.again} pendingLabel={text.review.againPending} errors={errors} />
           )}
@@ -88,7 +100,7 @@ async function ReviewContent({
         <ReviewBody review={review} resume={resume} dict={dict} />
       ) : (
         <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-          <p>{text.review.missing}</p>
+          <p>{resume.source === "builder" && !resume.raw_text ? text.editor.emptyReviewHint : text.review.missing}</p>
           <ReviewAgainButton
             resumeId={resume.id}
             locale={locale}

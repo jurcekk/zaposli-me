@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { getQuota } from "@/lib/usage";
 import { ScoreBadge } from "./score";
+import { createBlankResume } from "./actions";
 import { UploadForm } from "./upload-form";
 
 // Parsing and reviewing a CV calls OpenAI twice
@@ -76,6 +77,13 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
           }}
         />
         {!quota.allowed && <p className="mt-3 text-sm text-amber-700">{text.errors.quota}</p>}
+        <form action={createBlankResume} className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-sm">
+          <input type="hidden" name="locale" value={locale} />
+          <span className="text-slate-500">{text.editor.newBlankHint}</span>
+          <button type="submit" className="rounded-md bg-white px-3 py-1.5 font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
+            {text.editor.newBlank}
+          </button>
+        </form>
       </section>
 
       <section className="space-y-3">

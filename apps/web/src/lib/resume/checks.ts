@@ -21,7 +21,7 @@ export type CheckResult = { key: CheckKey; status: CheckStatus; value?: number |
 
 /** What the file itself tells us (filled by extractResumeFile). */
 export type FileFacts = {
-  kind: "pdf" | "docx";
+  kind: "pdf" | "docx" | "builder"; // builder: written or edited in the CV editor
   pages: number | null;
   words: number;
   hasPhoto: boolean;
