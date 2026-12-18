@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { TailorButton } from "@/app/[locale]/cv/[id]/tailored/tailor-button";
 import { CheckMatchButton } from "@/app/[locale]/matches/match-buttons";
 import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
 import { getCurrentUser } from "@/lib/auth";
@@ -11,6 +12,9 @@ import { getJob } from "@/lib/jobs";
 import { primaryResume, readMatch } from "@/lib/matching/service";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatSalary } from "@/lib/format";
+
+// Tailoring a CV (a Server Action on this page) uses the larger model
+export const maxDuration = 120;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -125,6 +129,9 @@ async function JobDetail({
           <Suspense fallback={<div className="h-24 rounded-lg border border-indigo-200 bg-indigo-50" />}>
             <JobMatch jobId={job.id} slug={job.slug} locale={locale} dict={dict} />
           </Suspense>
+          <Suspense fallback={null}>
+            <JobTailor jobId={job.id} locale={locale} dict={dict} />
+          </Suspense>
           <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
             <h2 className="mb-2 font-semibold">{dict.job.sources}</h2>
             <ul className="space-y-1">
@@ -190,6 +197,38 @@ async function JobMatch({ jobId, slug, locale, dict }: { jobId: string; slug: st
       </div>
       <p className="text-xs font-medium text-slate-500">{dict.matches.levels[matchLevel(match.score)]}</p>
       <MatchDetails explanation={match.explanation} dict={dict} />
+    </div>
+  );
+}
+
+/** Tailor the primary CV to this job, or open the version made earlier. Signed-in users with a CV only. */
+async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const resume = await primaryResume(supabase, user.id);
+  if (!resume) return null;
+  const { data: version } = await supabase
+    .from("resume_versions")
+    .select("id")
+    .eq("resume_id", resume.id)
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
+      <p className="text-slate-600">{dict.tailor.hint}</p>
+      {version ? (
+        <Link
+          href={`/${locale}/cv/${resume.id}/tailored/${version.id}`}
+          className="inline-block rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500"
+        >
+          {dict.tailor.open}
+        </Link>
+      ) : (
+        <TailorButton jobId={jobId} locale={locale} labels={{ button: dict.tailor.button, pending: dict.tailor.pending, errors: dict.tailor.errors }} />
+      )}
     </div>
   );
 }

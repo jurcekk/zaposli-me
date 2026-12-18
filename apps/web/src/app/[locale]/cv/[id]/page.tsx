@@ -59,6 +59,12 @@ async function ReviewContent({
 
   const text = dict.cv;
   const review = resume.resume_reviews[0] ? readReview(resume.resume_reviews[0]) : null;
+  const { data: versions } = await supabase
+    .from("resume_versions")
+    .select("id, job_title, created_at")
+    .eq("resume_id", resume.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
   const errors = { ...text.errors };
 
   return (
@@ -111,6 +117,24 @@ async function ReviewContent({
           />
         </div>
       )}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">{dict.tailor.list}</h2>
+        {versions?.length ? (
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+            {versions.map((version) => (
+              <li key={version.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <Link href={`/${locale}/cv/${resume.id}/tailored/${version.id}`} className="font-medium text-indigo-700 hover:underline">
+                  {version.job_title ?? dict.tailor.title}
+                </Link>
+                <span className="shrink-0 text-xs text-slate-500">{formatDate(version.created_at, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-500">{dict.tailor.listEmpty}</p>
+        )}
+      </section>
     </div>
   );
 }

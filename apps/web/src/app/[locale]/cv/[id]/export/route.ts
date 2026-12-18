@@ -4,13 +4,17 @@ import { renderResumeDocx } from "@/lib/resume/docx";
 import { renderResumePdf } from "@/lib/resume/pdf";
 import { ResumeData } from "@/lib/resume/schema";
 import { createClient } from "@/lib/supabase/server";
+import { readVersion, tailoredData } from "@/lib/tailor/service";
 
 const TYPES = {
   pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 } as const;
 
-/** GET /<locale>/cv/<id>/export?format=pdf|docx[&template=classic] — the signed-in user's own CV. */
+/**
+ * GET /<locale>/cv/<id>/export?format=pdf|docx[&template=classic][&version=<tailored version id>]:
+ * the signed-in user's own CV, or a version of it tailored to a job.
+ */
 export async function GET(request: Request, { params }: RouteContext<"/[locale]/cv/[id]/export">) {
   const { id } = await params;
   const url = new URL(request.url);
@@ -18,10 +22,18 @@ export async function GET(request: Request, { params }: RouteContext<"/[locale]/
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
 
   const supabase = await createClient();
-  const { data: resume } = await supabase.from("resumes").select("data, template, language").eq("id", id).maybeSingle();
+  const versionId = url.searchParams.get("version");
+  let resume: { data: ResumeData; template: string; language: string | null } | null = null;
+  if (versionId) {
+    const version = await readVersion(supabase, versionId); // RLS: only the owner's version loads
+    if (version?.resumeId === id) resume = { data: tailoredData(version), template: version.template, language: version.language };
+  } else {
+    const { data: row } = await supabase.from("resumes").select("data, template, language").eq("id", id).maybeSingle();
+    if (row) resume = { data: ResumeData.parse(row.data), template: row.template, language: row.language };
+  }
   if (!resume) return new Response("Not found", { status: 404 }); // RLS: only the owner's CV loads
 
-  const data = ResumeData.parse(resume.data);
+  const data = resume.data;
   const requested = url.searchParams.get("template");
   const template = isTemplate(requested) ? requested : isTemplate(resume.template) ? resume.template : "classic";
   // Headings follow the CV's language, not the interface language

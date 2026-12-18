@@ -479,5 +479,41 @@
     "done": "Odjava je uspela. Više ti nećemo slati pregled oglasa.",
     "resubscribe": "Možeš ponovo da ga uključiš u podešavanjima.",
     "invalid": "Link za odjavu nije ispravan ili je zastareo."
+  },
+  "tailor": {
+    "button": "Prilagodi CV za ovaj oglas",
+    "pending": "Prilagođavamo CV… (do minut)",
+    "hint": "AI predlaže izmene tvog CV-a za ovaj oglas, a ti biraš koje prihvataš. Ništa se ne izmišlja.",
+    "open": "Otvori CV za ovaj oglas",
+    "title": "CV za oglas",
+    "for": "Za oglas: {job}",
+    "viewJob": "Pogledaj oglas",
+    "changes": "Predložene izmene",
+    "noChanges": "Tvoj CV već dobro odgovara ovom oglasu: nema predloga za izmene.",
+    "acceptedCount": "Prihvaćeno {accepted} od {total}",
+    "accept": "Uključi u CV",
+    "kinds": {
+      "headline": "Naslov",
+      "summary": "Profil",
+      "bullet": "Iskustvo",
+      "skills_order": "Redosled veština",
+      "add_skill": "Nova veština"
+    },
+    "skillsOrderReason": "Veštine koje oglas traži stavljamo na početak.",
+    "before": "Sada",
+    "after": "Predlog",
+    "flagged": "Ovoga nema u tvom CV-u: {items}. Uključi samo ako je tačno.",
+    "skillEvidence": "U tvom CV-u: „{evidence}“",
+    "skillMissing": "Oglas traži ovu veštinu, a tvoj CV je ne pominje. Dodaj je samo ako je zaista imaš.",
+    "list": "CV-jevi za oglase",
+    "listEmpty": "Još nemaš CV prilagođen nekom oglasu. Otvori oglas i klikni „Prilagodi CV za ovaj oglas“.",
+    "errors": {
+      "auth": "Sesija je istekla. Prijavi se ponovo.",
+      "no_cv": "Prvo dodaj CV.",
+      "no_job": "Oglas više nije dostupan.",
+      "quota": "Iskoristio/la si mesečni broj prilagođenih CV-jeva.",
+      "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
+      "failed": "Nešto nije u redu. Pokušaj ponovo."
+    }
   }
 }

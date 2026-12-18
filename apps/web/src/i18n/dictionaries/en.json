@@ -479,5 +479,41 @@
     "done": "You're unsubscribed. We won't send you the jobs digest anymore.",
     "resubscribe": "You can turn it back on in settings.",
     "invalid": "This unsubscribe link isn't valid or has expired."
+  },
+  "tailor": {
+    "button": "Tailor my CV to this job",
+    "pending": "Tailoring your CV… (up to a minute)",
+    "hint": "AI suggests edits to your CV for this job, and you choose which to keep. Nothing is made up.",
+    "open": "Open the CV for this job",
+    "title": "CV for a job",
+    "for": "For the job: {job}",
+    "viewJob": "View the job",
+    "changes": "Suggested edits",
+    "noChanges": "Your CV already fits this job well: no edits to suggest.",
+    "acceptedCount": "{accepted} of {total} included",
+    "accept": "Include in CV",
+    "kinds": {
+      "headline": "Headline",
+      "summary": "Summary",
+      "bullet": "Experience",
+      "skills_order": "Skill order",
+      "add_skill": "New skill"
+    },
+    "skillsOrderReason": "Skills the job asks for go first.",
+    "before": "Now",
+    "after": "Suggested",
+    "flagged": "Your CV doesn't mention: {items}. Include only if it's true.",
+    "skillEvidence": "In your CV: “{evidence}”",
+    "skillMissing": "The job asks for this skill and your CV doesn't mention it. Add it only if you really have it.",
+    "list": "CVs for jobs",
+    "listEmpty": "No CV tailored to a job yet. Open a job and click “Tailor my CV to this job”.",
+    "errors": {
+      "auth": "Your session expired. Please sign in again.",
+      "no_cv": "Add a CV first.",
+      "no_job": "This job is no longer available.",
+      "quota": "You've used this month's tailored CVs.",
+      "service": "The AI service is unavailable right now. Please try again in a few minutes.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }
