@@ -5,25 +5,31 @@ import { embed } from "@/lib/ai/client";
 import { scoreMatch, type MatchOutput } from "@/lib/ai/match";
 import type { Database, Json } from "@/lib/database.types";
 import { ResumeData } from "@/lib/resume/schema";
+import { loadTarget, targetEmbeddingText, targetLine, type Target } from "@/lib/target";
 import { isCandidate, resumeEmbeddingText, type MatchPreferences } from "./rules";
 
 /**
  * Matching a CV with jobs: pgvector picks the most similar active jobs, rules drop the ones the person
  * can't take, and the AI scores the rest (0-100 with an explanation). Scores are stored in `matches`;
  * editing a CV deletes its matches, so a stored match is always for the current CV.
- * Functions take the Supabase client to use: the user's (pages, actions) or the service client (cron).
+ * The desired position (lib/target.ts) is part of the CV's vector and sets the level; without a CV,
+ * jobs are ranked by similarity to the position alone (no AI score).
  */
 
 type Db = SupabaseClient<Database>;
 export type MatchExplanation = Omit<MatchOutput, "score"> & { locale: Locale };
 
+// Everything a job card shows (JobListItem) plus what the AI scores against
 const MATCH_JOB_COLUMNS =
   "id, slug, title, company_name, category, seniority, technologies, cities, work_mode, remote_abroad, summary, " +
-  "requirements, nice_to_have, responsibilities, first_seen_at";
+  "requirements, nice_to_have, responsibilities, first_seen_at, salary_min, salary_max, salary_currency, " +
+  "salary_period, salary_type, posted_at, valid_through, language";
 type MatchJobRow = Pick<
   Database["public"]["Tables"]["jobs"]["Row"],
   | "id" | "slug" | "title" | "company_name" | "category" | "seniority" | "technologies" | "cities" | "work_mode"
   | "remote_abroad" | "summary" | "requirements" | "nice_to_have" | "responsibilities" | "first_seen_at"
+  | "salary_min" | "salary_max" | "salary_currency" | "salary_period" | "salary_type" | "posted_at" | "valid_through"
+  | "language"
 >;
 export type ScoredCandidate = MatchJobRow & { similarity: number | null }; // null: not from vector search
 
@@ -45,11 +51,12 @@ export async function primaryResume(db: Db, userId: string): Promise<MatchResume
   return data;
 }
 
-async function ensureEmbedding(db: Db, resume: MatchResume): Promise<string | null> {
+/** The CV's vector, made on first use. Changing the desired position clears it (settings action). */
+async function ensureEmbedding(db: Db, resume: MatchResume, target: Target | null): Promise<string | null> {
   if (resume.embedding) return resume.embedding;
   const parsed = ResumeData.safeParse(resume.data);
   if (!parsed.success) return null;
-  const vector = await embed(resumeEmbeddingText(parsed.data, resume.role_category, resume.seniority));
+  const vector = await embed(resumeEmbeddingText(parsed.data, resume.role_category, resume.seniority, targetLine(target)));
   await db.from("resumes").update({ embedding: vector }).eq("id", resume.id);
   return vector;
 }
@@ -67,21 +74,38 @@ export async function userPreferences(db: Db, userId: string): Promise<MatchPref
   };
 }
 
-/** The most similar jobs the person could take, best first. `since` limits to jobs first seen after it. */
-export async function candidateJobs(
-  db: Db,
-  resume: MatchResume,
-  { limit, since }: { limit: number; since?: string },
-): Promise<ScoredCandidate[]> {
-  const vector = await ensureEmbedding(db, resume);
+/** The most similar jobs the person could take, best first. */
+export async function candidateJobs(db: Db, resume: MatchResume, { limit }: { limit: number }): Promise<ScoredCandidate[]> {
+  const target = await loadTarget(db, resume.user_id);
+  const vector = await ensureEmbedding(db, resume, target);
   if (!vector) return [];
-  const prefs = await userPreferences(db, resume.user_id);
+  return similarJobs(db, resume.user_id, vector, target?.seniority ?? resume.seniority, limit);
+}
+
+/** Jobs for the desired position alone, when there is no CV: ranked by similarity, not scored by the AI. */
+export async function targetJobs(db: Db, userId: string, target: Target, limit = 30): Promise<ScoredCandidate[]> {
+  const { data: profile } = await db.from("profiles").select("target_embedding").eq("id", userId).single();
+  let vector = profile?.target_embedding ?? null;
+  if (!vector) {
+    vector = await embed(targetEmbeddingText(target));
+    await db.from("profiles").update({ target_embedding: vector }).eq("id", userId);
+  }
+  return similarJobs(db, userId, vector, target.seniority, limit);
+}
+
+async function similarJobs(
+  db: Db,
+  userId: string,
+  vector: string,
+  seniority: string | null,
+  limit: number,
+): Promise<ScoredCandidate[]> {
+  const prefs = await userPreferences(db, userId);
   const { data: similar, error } = await db.rpc("match_jobs", {
     query_embedding: vector,
     match_count: limit * 4,
     filter_cities: prefs.cities.length ? prefs.cities : undefined,
     filter_include_remote: true,
-    filter_since: since,
   });
   if (error) throw new Error(`match_jobs failed: ${error.message}`);
   if (!similar?.length) return [];
@@ -94,7 +118,7 @@ export async function candidateJobs(
   const byId = new Map((jobs ?? []).map((job) => [job.id, job]));
   return similar
     .map((row) => ({ ...byId.get(row.job_id)!, similarity: row.similarity }))
-    .filter((job) => job.id && isCandidate(job, resume.seniority, prefs))
+    .filter((job) => job.id && isCandidate(job, seniority, prefs))
     .slice(0, limit);
 }
 
@@ -157,7 +181,7 @@ export async function refreshMatches(db: Db, userId: string, locale: Locale, max
 export async function matchOneJob(db: Db, userId: string, jobId: string, locale: Locale) {
   const resume = await primaryResume(db, userId);
   if (!resume) return 0;
-  const vector = await ensureEmbedding(db, resume);
+  const vector = await ensureEmbedding(db, resume, await loadTarget(db, userId));
   const { data: job } = await db
     .from("jobs")
     .select(MATCH_JOB_COLUMNS)

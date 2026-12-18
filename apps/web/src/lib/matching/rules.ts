@@ -7,11 +7,20 @@ import type { ResumeData } from "@/lib/resume/schema";
 
 const LEVELS = ["intern", "junior", "mid", "senior", "lead"] as const;
 
-/** Same shape as the crawler's embedding_text() for jobs, so the vectors compare like with like. */
-export function resumeEmbeddingText(data: ResumeData, category: string | null, seniority: string | null): string {
+/**
+ * Same shape as the crawler's embedding_text() for jobs, so the vectors compare like with like.
+ * `lookingFor` is the desired position when the person set one in Settings (lib/target.ts, targetLine).
+ */
+export function resumeEmbeddingText(
+  data: ResumeData,
+  category: string | null,
+  seniority: string | null,
+  lookingFor: string | null = null,
+): string {
   const skills = [...data.skills.flatMap((group) => group.items), ...data.projects.flatMap((p) => p.technologies)];
   const recent = data.experience.slice(0, 3);
   return [
+    lookingFor ?? "",
     `${data.basics.headline ?? recent[0]?.title ?? ""}`,
     `Category: ${category ?? "unknown"}; seniority: ${seniority ?? "unknown"}`,
     `Technologies: ${[...new Set(skills)].join(", ")}`,
@@ -40,7 +49,7 @@ export type MatchPreferences = {
 export type CandidateJob = { seniority: string | null; work_mode: string | null; remote_abroad: boolean; cities: string[] };
 
 /**
- * The person's settings. Also applied to stored matches (page, email), since settings can change after a
+ * The person's settings. Also applied to stored matches, since settings can change after a
  * job was scored. Unknown work mode or city doesn't rule a job out; remote jobs fit any city.
  */
 export function fitsPreferences(job: Omit<CandidateJob, "seniority">, prefs: MatchPreferences): boolean {
@@ -64,31 +73,4 @@ export function matchLevel(score: number): MatchLevel {
   if (score >= 70) return "good";
   if (score >= 50) return "partial";
   return "weak";
-}
-
-export type DigestFrequency = "off" | "daily" | "weekly";
-
-/** Lowest score that goes into the email digest ("partial match" and better). */
-export const MIN_DIGEST_SCORE = 50;
-
-function belgradeWeekday(now: Date): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Belgrade", weekday: "short" }).format(now);
-}
-
-/**
- * The cron runs once a day. Daily digests go out at most every 20 hours (so a late run doesn't skip a day);
- * weekly ones on Mondays (Belgrade time), at most every 6 days.
- */
-export function isDigestDue(frequency: DigestFrequency, lastSentAt: string | null, now: Date): boolean {
-  if (frequency === "off") return false;
-  const hours = lastSentAt ? (now.getTime() - new Date(lastSentAt).getTime()) / 3_600_000 : Infinity;
-  if (frequency === "daily") return hours >= 20;
-  return hours >= 6 * 24 && belgradeWeekday(now) === "Mon";
-}
-
-/** Jobs first seen after this go into the next digest. */
-export function digestSince(frequency: DigestFrequency, lastSentAt: string | null, now: Date): string {
-  if (lastSentAt) return lastSentAt;
-  const days = frequency === "daily" ? 1 : 7;
-  return new Date(now.getTime() - days * 86_400_000).toISOString();
 }

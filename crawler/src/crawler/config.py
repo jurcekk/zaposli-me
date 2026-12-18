@@ -1,4 +1,9 @@
-"""Crawler settings from environment variables (.env in the crawler/ folder)."""
+"""Crawler settings from environment variables.
+
+The OpenAI key and models are shared with the web app, so they're read from apps/web/.env.local (one place
+to change them). crawler/.env is optional, for crawler-only settings such as a Jooble API key. Variables
+already set in the environment win over both files (the app passes its own when it starts the crawler).
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+CRAWLER_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(CRAWLER_DIR.parent / "apps" / "web" / ".env.local")
+load_dotenv(CRAWLER_DIR / ".env")
+
+# The database of a local Supabase (`npm run db:start`)
+LOCAL_DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 
 
 @dataclass(frozen=True)
@@ -28,7 +38,7 @@ class Settings:
 def load_settings() -> Settings:
     contact = os.getenv("CRAWLER_CONTACT_URL", "https://github.com/jurcekk/zaposli-me")
     return Settings(
-        database_url=os.getenv("DATABASE_URL"),
+        database_url=os.getenv("DATABASE_URL") or LOCAL_DATABASE_URL,
         openai_api_key=os.getenv("OPENAI_API_KEY"),
         model_fast=os.getenv("OPENAI_MODEL_FAST", "gpt-5.4-mini"),
         embedding_model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),

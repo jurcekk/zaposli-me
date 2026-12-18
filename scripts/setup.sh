@@ -16,7 +16,6 @@ node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)
 docker info >/dev/null 2>&1 || fail "Docker isn't running. Start Docker Desktop, then run this again."
 
 WEB_ENV=apps/web/.env.local
-CRAWLER_ENV=crawler/.env
 
 # Sets KEY=value in an env file (creating it from its .env.example), leaving other lines alone.
 # The value is passed through the environment, never on a command line or to the terminal.
@@ -37,22 +36,17 @@ get_env() { [ -f "$1" ] && grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2- || true
 bold "1/6 Installing tools (Supabase CLI)"
 npm install --no-audit --no-fund --loglevel=error
 
-bold "2/6 Starting the local database (Supabase in Docker; the first run downloads a few GB)"
-npx supabase start
+bold "2/6 Starting the local database (Supabase in Docker; the first run downloads about 5 GB)"
+npm run db:start >/dev/null
 npx supabase migration up
 
 bold "3/6 Writing settings"
 [ -f "$WEB_ENV" ] || cp apps/web/.env.example "$WEB_ENV"
-[ -f "$CRAWLER_ENV" ] || cp crawler/.env.example "$CRAWLER_ENV"
 STATUS="$(npx supabase status -o env)"
 status_value() { printf '%s\n' "$STATUS" | grep -E "^$1=" | head -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 set_env "$WEB_ENV" NEXT_PUBLIC_SUPABASE_URL "$(status_value API_URL)"
 set_env "$WEB_ENV" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY "$(status_value PUBLISHABLE_KEY)"
 set_env "$WEB_ENV" SUPABASE_SECRET_KEY "$(status_value SECRET_KEY)"
-set_env "$CRAWLER_ENV" DATABASE_URL "$(status_value DB_URL)"
-for KEY in CRON_SECRET EMAIL_LINK_SECRET; do
-  [ -n "$(get_env "$WEB_ENV" "$KEY")" ] || set_env "$WEB_ENV" "$KEY" "$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64url"))')"
-done
 
 OPENAI_KEY="${OPENAI_API_KEY:-$(get_env "$WEB_ENV" OPENAI_API_KEY)}"
 if [ -z "$OPENAI_KEY" ] && [ -t 0 ]; then
@@ -62,10 +56,9 @@ if [ -z "$OPENAI_KEY" ] && [ -t 0 ]; then
 fi
 if [ -n "$OPENAI_KEY" ]; then
   set_env "$WEB_ENV" OPENAI_API_KEY "$OPENAI_KEY"
-  set_env "$CRAWLER_ENV" OPENAI_API_KEY "$OPENAI_KEY"
-  echo "OpenAI key saved to $WEB_ENV and $CRAWLER_ENV."
+  echo "OpenAI key saved to $WEB_ENV (the crawler reads it from there too)."
 else
-  echo "No OpenAI key yet: add OPENAI_API_KEY to $WEB_ENV and $CRAWLER_ENV before using the AI features."
+  echo "No OpenAI key yet: add OPENAI_API_KEY to $WEB_ENV before using the AI features."
 fi
 
 bold "4/6 Installing the web app"
@@ -80,8 +73,8 @@ bold "6/6 Loading the list of IT companies"
 bold "Done."
 cat <<'NEXT'
 Next:
-  npm run crawl     collect today's jobs (first run: 10-30 minutes; uses your OpenAI key)
   npm run dev       start the app, then open http://localhost:3000
+                    upload your CV, then click "Preuzmi oglase" (Fetch jobs) to collect jobs for it
 
-See README.md for daily updates, email digests and costs.
+See README.md for costs and troubleshooting.
 NEXT

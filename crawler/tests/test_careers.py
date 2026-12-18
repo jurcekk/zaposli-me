@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from crawler.careers import crawl
+from crawler.target import make_target
 from crawler.careers.ai import CareerJob, CareersListing
 from crawler.careers.browser import PageLink, RenderedPage
 from crawler.careers.directory import (
@@ -200,3 +201,25 @@ def test_page_errors_are_recorded_per_company(fake_db):
     stats = crawl.crawl_careers(None, None, FailingBrowser(), SimpleNamespace(), [company(), company(id="c2")])
     assert stats.errors == 2 and stats.companies == 2
     assert all("timeout" in update["careers_error"] for update in fake_db["update"])
+
+
+def test_jobs_off_the_desired_position_are_not_fetched(fake_db):
+    board_links = [
+        PageLink("Senior Java Engineer", "https://firma.rs/jobs/1-java"),
+        PageLink("QA Engineer", "https://firma.rs/jobs/2-qa"),
+    ]
+    board = page("https://firma.rs/careers", "Senior Java Engineer\nQA Engineer", board_links)
+    job = page("https://firma.rs/jobs/1-java", LONG_JOB_TEXT)
+    ai = FakeAI({board.url: CareersListing(is_careers_page=True, more_jobs_link=None, jobs=[
+        CareerJob(title="Senior Java Engineer", link=0, location=None),
+        CareerJob(title="QA Engineer", link=1, location=None),
+    ])})
+    target = make_target("Java backend developer", [], None)
+    stats = crawl.CareersStats()
+    crawl.crawl_company(None, None, FakeBrowser({board.url: board, job.url: job}), ai, company(), stats, target=target)
+
+    assert [p.url for p in fake_db["raw"]] == ["https://firma.rs/jobs/1-java"]
+    assert fake_db["touch"] == ["https://firma.rs/jobs/2-qa"]  # an earlier job from it stays active
+    assert stats.off_target == 1
+    # The hash includes the position, so a new position reads the page again
+    assert fake_db["update"][-1]["careers_hash"] == crawl.page_hash(board.text, target) != crawl.page_hash(board.text)

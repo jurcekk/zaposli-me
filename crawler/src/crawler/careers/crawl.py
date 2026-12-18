@@ -31,6 +31,7 @@ from crawler.careers.finder import find_careers_url
 from crawler.careers.links import clean_links, strip_tracking
 from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
+from crawler.target import Target
 from crawler.text import company_slug, parse_job_page, slugify
 
 log = logging.getLogger(__name__)
@@ -44,8 +45,10 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
-def page_hash(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def page_hash(text: str, target: Target | None = None) -> str:
+    """The page text plus the desired position: a new position reads every careers page again once."""
+    key = target.key if target else "all"
+    return hashlib.sha256(f"{key}\n{text}".encode("utf-8")).hexdigest()
 
 
 # -- discovery -------------------------------------------------------------------
@@ -67,10 +70,15 @@ def discover_directory(conn: psycopg.Connection, client: PoliteClient, pages: in
 
 
 def enrich_companies(
-    conn: psycopg.Connection, client: PoliteClient, browser: Browser, ai: CareersAI | None, limit: int
+    conn: psycopg.Connection,
+    client: PoliteClient,
+    browser: Browser,
+    ai: CareersAI | None,
+    limit: int,
+    approved_only: bool = False,
 ) -> dict[str, int]:
     stats = {"websites": 0, "careers_found": 0, "careers_missing": 0, "errors": 0}
-    for company in db.companies_needing_website(conn, limit):
+    for company in db.companies_needing_website(conn, limit, approved_only):
         website = None
         if is_helloworld_profile(company["source_url"]):
             try:
@@ -85,7 +93,7 @@ def enrich_companies(
             stats["websites"] += 1
         db.update_company(conn, company["id"], **fields)
 
-    for company in db.companies_needing_careers(conn, limit):
+    for company in db.companies_needing_careers(conn, limit, approved_only=approved_only):
         try:
             hit = find_careers_url(client, browser, ai, company["name"], company["website"])
         except FETCH_ERRORS as exc:
@@ -113,6 +121,7 @@ class CareersStats:
     fetched: int = 0
     changed: int = 0
     skipped_recent: int = 0
+    off_target: int = 0
     errors: int = 0
 
     def as_dict(self) -> dict[str, int]:
@@ -136,9 +145,10 @@ def crawl_company(
     stats: CareersStats,
     *,
     refetch_days: int = 7,
+    target: Target | None = None,
 ) -> None:
     page = browser.render(company["careers_url"])
-    digest = page_hash(page.text)
+    digest = page_hash(page.text, target)
     if digest == company["careers_hash"]:
         db.touch_careers_links(conn, company["id"])
         db.update_company(conn, company["id"], careers_checked_at=now(), careers_error=None)
@@ -155,7 +165,7 @@ def crawl_company(
         listing = ai.read_listing(company["name"], page.url, page.text, links)
         if (listing.is_careers_page or listing.jobs) and company["careers_url_source"] != "manual":
             db.update_company(conn, company["id"], careers_url=page.url, careers_url_source="followed")
-            digest = page_hash(page.text)
+            digest = page_hash(page.text, target)
         # A hand-set careers URL stays, so the stored hash stays the one of that (landing) page
 
     if not listing.is_careers_page and not listing.jobs:
@@ -166,6 +176,10 @@ def crawl_company(
         stats.listed += 1
         inline = job.link is None or not 0 <= job.link < len(links)
         job_url = f"{strip_tracking(page.url)}#{slugify(job.title)}" if inline else links[job.link].href
+        if target is not None and not target.fits(job.title):
+            db.touch_seen(conn, job_url)  # still open: a job taken earlier stays active
+            stats.off_target += 1
+            continue
         if not inline and db.raw_seen_recently(conn, job_url, refetch_days):
             db.touch_seen(conn, job_url)
             stats.skipped_recent += 1
@@ -204,13 +218,15 @@ def crawl_careers(
     browser: Browser,
     ai: CareersAI,
     companies: list[dict[str, Any]],
+    target: Target | None = None,
 ) -> CareersStats:
-    """OpenAI errors propagate so the caller can stop the run; page errors are recorded per company."""
+    """OpenAI errors propagate so the caller can stop the run; page errors are recorded per company.
+    With a target, jobs whose title doesn't fit the desired position are skipped before their page is read."""
     stats = CareersStats()
     for company in companies:
         stats.companies += 1
         try:
-            crawl_company(conn, client, browser, ai, company, stats)
+            crawl_company(conn, client, browser, ai, company, stats, target=target)
         except FETCH_ERRORS as exc:
             log.warning("Careers page of %s: %s", company["name"], exc)
             db.update_company(conn, company["id"], careers_checked_at=now(), careers_error=str(exc)[:500])

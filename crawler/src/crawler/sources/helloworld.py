@@ -97,7 +97,7 @@ class HelloWorldSource:
         client: PoliteClient,
         *,
         max_pages: int | None = None,
-        should_fetch: ShouldFetch = lambda url: True,
+        should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
     ) -> Iterator[Posting]:
         seen: set[str] = set()
@@ -113,7 +113,7 @@ class HelloWorldSource:
                 break  # end of listing (or the page repeats the same postings)
             for job in listed:
                 seen.add(job.url)
-                if not should_fetch(job.url):
+                if not should_fetch(job.url, job.title):
                     on_seen(job.url)
                     continue
                 try:

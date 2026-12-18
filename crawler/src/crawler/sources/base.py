@@ -21,8 +21,9 @@ class ListedJob:
     meta: dict
 
 
-# Returns True if this URL's details should be fetched (e.g. not fetched recently).
-ShouldFetch = Callable[[str], bool]
+# (url, title) -> True if this posting's details should be fetched (e.g. not fetched recently and it fits
+# the desired position).
+ShouldFetch = Callable[[str, str], bool]
 
 
 class Source(Protocol):
@@ -33,7 +34,7 @@ class Source(Protocol):
         client: PoliteClient,
         *,
         max_pages: int | None = None,
-        should_fetch: ShouldFetch = lambda url: True,
+        should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
     ) -> Iterator[Posting]:
         """Yield postings with full text. Calls on_seen for postings whose details are not refetched."""

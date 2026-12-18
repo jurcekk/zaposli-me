@@ -37,17 +37,14 @@ export default async function CvPage() {
 
 async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const user = await getCurrentUser();
-  if (!user) notFound(); // the proxy sends signed-out visitors to the login page first
+  if (!user) notFound(); // only when Supabase isn't reachable: the proxy signs every browser in
   const supabase = await createClient();
-  const [{ data: resumes }, { data: profile }] = await Promise.all([
-    supabase
-      .from("resumes")
-      .select("id, title, source, file_type, language, is_primary, created_at, resume_reviews(overall, created_at)")
-      .order("created_at", { ascending: false })
-      .order("created_at", { referencedTable: "resume_reviews", ascending: false })
-      .limit(1, { referencedTable: "resume_reviews" }),
-    supabase.from("profiles").select("consent_cv_processing_at").eq("id", user.id).single(),
-  ]);
+  const { data: resumes } = await supabase
+    .from("resumes")
+    .select("id, title, source, file_type, language, is_primary, created_at, resume_reviews(overall, created_at)")
+    .order("created_at", { ascending: false })
+    .order("created_at", { referencedTable: "resume_reviews", ascending: false })
+    .limit(1, { referencedTable: "resume_reviews" });
   const text = dict.cv;
 
   return (
@@ -60,11 +57,10 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
         <UploadForm
           userId={user.id}
           locale={locale}
-          needsConsent={!profile?.consent_cv_processing_at}
           labels={{
             choose: text.upload.choose,
             submit: text.upload.submit,
-            consent: text.upload.consent,
+            privacy: text.upload.privacy,
             uploading: text.upload.uploading,
             processing: text.upload.processing,
             errors: text.errors,

@@ -63,7 +63,7 @@ class JoobleSource:
         client: PoliteClient,
         *,
         max_pages: int | None = None,
-        should_fetch: ShouldFetch = lambda url: True,
+        should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
     ) -> Iterator[Posting]:
         if not self.api_key:

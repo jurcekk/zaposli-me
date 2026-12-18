@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "applications": {
                   Row: {
-                    "applied_at": string | null,"company_name": string,"cover_letter_id": string | null,"created_at": string,"id": string,"job_id": string | null,"notes": string | null,"position": number,"remind_at": string | null,"reminded_at": string | null,"resume_version_id": string | null,"status": Database["public"]['Enums']["application_status"],"title": string,"updated_at": string,"url": string | null,"user_id": string
+                    "applied_at": string | null,"company_name": string,"cover_letter_id": string | null,"created_at": string,"id": string,"job_id": string | null,"notes": string | null,"position": number,"remind_at": string | null,"resume_version_id": string | null,"status": Database["public"]['Enums']["application_status"],"title": string,"updated_at": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_at"?: string | null,"company_name": string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"reminded_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title": string,"updated_at"?: string,"url"?: string | null,"user_id": string
+                    "applied_at"?: string | null,"company_name": string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title": string,"updated_at"?: string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "applied_at"?: string | null,"company_name"?: string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"reminded_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
+                    "applied_at"?: string | null,"company_name"?: string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -74,40 +74,6 @@ isOneToOne: false
       referencedRelation: "resumes"
       referencedColumns: ["id"]
     }
-                  ]
-                },"chat_messages": {
-                  Row: {
-                    "content": NonNullable<Json>,"created_at": string,"id": string,"role": string,"thread_id": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "content": NonNullable<Json>,"created_at"?: string,"id"?: string,"role": string,"thread_id": string,"user_id": string
-                  }
-                  Update: {
-                    "content"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"role"?: string,"thread_id"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "chat_messages_thread_id_fkey"
-      columns: ["thread_id"]
-isOneToOne: false
-      referencedRelation: "chat_threads"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"chat_threads": {
-                  Row: {
-                    "created_at": string,"id": string,"title": string | null,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"id"?: string,"title"?: string | null,"updated_at"?: string,"user_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"id"?: string,"title"?: string | null,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"companies": {
                   Row: {
@@ -163,20 +129,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"email_prefs": {
-                  Row: {
-                    "digest": Database["public"]['Enums']["digest_frequency"],"last_sent_at": string | null,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "digest"?: Database["public"]['Enums']["digest_frequency"],"last_sent_at"?: string | null,"updated_at"?: string,"user_id": string
-                  }
-                  Update: {
-                    "digest"?: Database["public"]['Enums']["digest_frequency"],"last_sent_at"?: string | null,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"job_links": {
                   Row: {
                     "external_id": string | null,"first_seen_at": string,"id": string,"job_id": string,"last_seen_at": string,"source": string,"url": string
@@ -199,9 +151,9 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "benefits": (string)[],"category": Database["public"]['Enums']["job_category"],"cities": (string)[],"company_id": string | null,"company_name": string,"created_at": string,"embedding": string | null,"fingerprint": string,"first_seen_at": string,"id": string,"is_active": boolean,"is_hidden": boolean,"language": string,"last_seen_at": string,"missed_runs": number,"nice_to_have": (string)[],"posted_at": string | null,"remote_abroad": boolean,"requirements": (string)[],"responsibilities": (string)[],"salary_currency": string | null,"salary_max": number | null,"salary_min": number | null,"salary_period": string | null,"salary_type": string | null,"search_text": string | null,"seniority": Database["public"]['Enums']["seniority"],"slug": string,"summary": string | null,"technologies": (string)[],"title": string,"updated_at": string,"valid_through": string | null,"work_mode": Database["public"]['Enums']["work_mode"] | null,"salary_eur_month": number | null
+                    "benefits": (string)[],"category": Database["public"]['Enums']["job_category"],"cities": (string)[],"company_id": string | null,"company_name": string,"created_at": string,"embedding": string | null,"fingerprint": string,"first_seen_at": string,"id": string,"is_active": boolean,"is_hidden": boolean,"language": string,"last_seen_at": string,"missed_runs": number,"nice_to_have": (string)[],"posted_at": string | null,"remote_abroad": boolean,"requirements": (string)[],"responsibilities": (string)[],"salary_currency": string | null,"salary_max": number | null,"salary_min": number | null,"salary_period": string | null,"salary_type": string | null,"search_text": string | null,"seniority": Database["public"]['Enums']["seniority"],"slug": string,"summary": string | null,"technologies": (string)[],"title": string,"updated_at": string,"valid_through": string | null,"work_mode": Database["public"]['Enums']["work_mode"] | null
                   }
-                  ComputedFields: "salary_eur_month"
+                  ComputedFields: never
                   Insert: {
                     "benefits"?: (string)[],"category"?: Database["public"]['Enums']["job_category"],"cities"?: (string)[],"company_id"?: string | null,"company_name": string,"created_at"?: string,"embedding"?: string | null,"fingerprint": string,"first_seen_at"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"language"?: string,"last_seen_at"?: string,"missed_runs"?: number,"nice_to_have"?: (string)[],"posted_at"?: string | null,"remote_abroad"?: boolean,"requirements"?: (string)[],"responsibilities"?: (string)[],"salary_currency"?: string | null,"salary_max"?: number | null,"salary_min"?: number | null,"salary_period"?: string | null,"salary_type"?: string | null,"search_text"?: never,"seniority"?: Database["public"]['Enums']["seniority"],"slug": string,"summary"?: string | null,"technologies"?: (string)[],"title": string,"updated_at"?: string,"valid_through"?: string | null,"work_mode"?: Database["public"]['Enums']["work_mode"] | null
                   }
@@ -214,26 +166,6 @@ isOneToOne: false
       columns: ["company_id"]
 isOneToOne: false
       referencedRelation: "companies"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"learning_plans": {
-                  Row: {
-                    "completed_steps": (number)[],"created_at": string,"id": string,"plan": NonNullable<Json>,"resume_id": string | null,"target_role": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "completed_steps"?: (number)[],"created_at"?: string,"id"?: string,"plan": NonNullable<Json>,"resume_id"?: string | null,"target_role": string,"user_id": string
-                  }
-                  Update: {
-                    "completed_steps"?: (number)[],"created_at"?: string,"id"?: string,"plan"?: NonNullable<Json>,"resume_id"?: string | null,"target_role"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "learning_plans_resume_id_fkey"
-      columns: ["resume_id"]
-isOneToOne: false
-      referencedRelation: "resumes"
       referencedColumns: ["id"]
     }
                   ]
@@ -265,14 +197,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "consent_cv_processing_at": string | null,"created_at": string,"full_name": string | null,"id": string,"is_admin": boolean,"locale": string,"open_to_remote_abroad": boolean,"preferred_cities": (string)[],"preferred_work_modes": (Database["public"]['Enums']["work_mode"])[],"target_role": string | null,"target_seniority": Database["public"]['Enums']["seniority"] | null,"updated_at": string
+                    "consent_cv_processing_at": string | null,"created_at": string,"full_name": string | null,"id": string,"locale": string,"open_to_remote_abroad": boolean,"preferred_cities": (string)[],"preferred_work_modes": (Database["public"]['Enums']["work_mode"])[],"target_categories": (Database["public"]['Enums']["job_category"])[],"target_embedding": string | null,"target_role": string | null,"target_seniority": Database["public"]['Enums']["seniority"] | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "consent_cv_processing_at"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"is_admin"?: boolean,"locale"?: string,"open_to_remote_abroad"?: boolean,"preferred_cities"?: (string)[],"preferred_work_modes"?: (Database["public"]['Enums']["work_mode"])[],"target_role"?: string | null,"target_seniority"?: Database["public"]['Enums']["seniority"] | null,"updated_at"?: string
+                    "consent_cv_processing_at"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"locale"?: string,"open_to_remote_abroad"?: boolean,"preferred_cities"?: (string)[],"preferred_work_modes"?: (Database["public"]['Enums']["work_mode"])[],"target_categories"?: (Database["public"]['Enums']["job_category"])[],"target_embedding"?: string | null,"target_role"?: string | null,"target_seniority"?: Database["public"]['Enums']["seniority"] | null,"updated_at"?: string
                   }
                   Update: {
-                    "consent_cv_processing_at"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"is_admin"?: boolean,"locale"?: string,"open_to_remote_abroad"?: boolean,"preferred_cities"?: (string)[],"preferred_work_modes"?: (Database["public"]['Enums']["work_mode"])[],"target_role"?: string | null,"target_seniority"?: Database["public"]['Enums']["seniority"] | null,"updated_at"?: string
+                    "consent_cv_processing_at"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"locale"?: string,"open_to_remote_abroad"?: boolean,"preferred_cities"?: (string)[],"preferred_work_modes"?: (Database["public"]['Enums']["work_mode"])[],"target_categories"?: (Database["public"]['Enums']["job_category"])[],"target_embedding"?: string | null,"target_role"?: string | null,"target_seniority"?: Database["public"]['Enums']["seniority"] | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -388,22 +320,6 @@ isOneToOne: false
               "job_id": string,"similarity": number
             }[]
                            },
-"salary_eur_month":
-{ Args: { "j": Omit<Database["public"]['Tables']["jobs"]['Row'], Database["public"]['Tables']["jobs"]['ComputedFields']> }; Returns: number
-                           },
-"salary_overview":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "category": Database["public"]['Enums']["job_category"],"median": number,"salary_type": string,"sample_size": number,"seniority": Database["public"]['Enums']["seniority"]
-            }[]
-                           },
-"salary_sample_count":
-{ Args: Record<PropertyKey, never>; Returns: number
-                           },
-"salary_stats":
-{ Args: { "p_category"?: Database["public"]['Enums']["job_category"],"p_city"?: string,"p_seniority"?: Database["public"]['Enums']["seniority"] }; Returns: {
-              "median": number,"p25": number,"p75": number,"salary_type": string,"sample_size": number
-            }[]
-                           },
 "top_technologies":
 { Args: { "p_category"?: Database["public"]['Enums']["job_category"],"p_limit"?: number }; Returns: {
               "job_count": number,"technology": string
@@ -411,7 +327,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "application_status": "saved"|"applied"|"interview"|"offer"|"rejected","company_status": "suggested"|"approved"|"excluded","digest_frequency": "off"|"daily"|"weekly","job_category": "frontend"|"backend"|"fullstack"|"mobile"|"devops_cloud"|"data"|"ml_ai"|"qa"|"security"|"embedded"|"game_dev"|"product_project"|"design_ux"|"other_tech","seniority": "intern"|"junior"|"mid"|"senior"|"lead"|"unknown","work_mode": "onsite"|"hybrid"|"remote"
+            "application_status": "saved"|"applied"|"interview"|"offer"|"rejected","company_status": "suggested"|"approved"|"excluded","job_category": "frontend"|"backend"|"fullstack"|"mobile"|"devops_cloud"|"data"|"ml_ai"|"qa"|"security"|"embedded"|"game_dev"|"product_project"|"design_ux"|"other_tech","seniority": "intern"|"junior"|"mid"|"senior"|"lead"|"unknown","work_mode": "onsite"|"hybrid"|"remote"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -531,7 +447,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "application_status": ["saved", "applied", "interview", "offer", "rejected"],"company_status": ["suggested", "approved", "excluded"],"digest_frequency": ["off", "daily", "weekly"],"job_category": ["frontend", "backend", "fullstack", "mobile", "devops_cloud", "data", "ml_ai", "qa", "security", "embedded", "game_dev", "product_project", "design_ux", "other_tech"],"seniority": ["intern", "junior", "mid", "senior", "lead", "unknown"],"work_mode": ["onsite", "hybrid", "remote"]
+            "application_status": ["saved", "applied", "interview", "offer", "rejected"],"company_status": ["suggested", "approved", "excluded"],"job_category": ["frontend", "backend", "fullstack", "mobile", "devops_cloud", "data", "ml_ai", "qa", "security", "embedded", "game_dev", "product_project", "design_ux", "other_tech"],"seniority": ["intern", "junior", "mid", "senior", "lead", "unknown"],"work_mode": ["onsite", "hybrid", "remote"]
           }
         }
 } as const

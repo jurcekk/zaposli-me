@@ -34,13 +34,19 @@ def start_run(conn: psycopg.Connection, source: str) -> str:
 
 
 def finish_run(
-    conn: psycopg.Connection, run_id: str, stats: dict[str, Any], error: str | None = None
+    conn: psycopg.Connection, run_id: str, stats: dict[str, Any], error: str | None = None, *, merge: bool = False
 ) -> None:
+    """merge keeps keys already in stats (the app stores the process id of a run there)."""
     conn.execute(
-        """update crawl_runs set finished_at = now(), status = %s, stats = %s, error = %s
-           where id = %s""",
+        f"""update crawl_runs set finished_at = now(), status = %s, stats = {"stats || %s" if merge else "%s"}, error = %s
+            where id = %s""",
         ("error" if error else "ok", Jsonb(stats), error, run_id),
     )
+
+
+def update_run(conn: psycopg.Connection, run_id: str, stats: dict[str, Any]) -> None:
+    """Progress of a running run (current step), merged into its stats."""
+    conn.execute("update crawl_runs set stats = stats || %s where id = %s", (Jsonb(stats), run_id))
 
 
 # -- raw_postings ------------------------------------------------------------
@@ -107,6 +113,13 @@ def unprocessed(
            order by fetched_at limit %s""",
         (include_heuristic, source, source, limit),
     ).fetchall()
+
+
+def requeue_off_target(conn: psycopg.Connection) -> int:
+    """Postings skipped for not fitting the desired position get another look (the position may have changed)."""
+    return conn.execute(
+        "update raw_postings set processed_at = null, process_error = null where process_error = 'off_target'"
+    ).rowcount
 
 
 def requeue(conn: psycopg.Connection, source: str | None = None) -> int:
@@ -261,24 +274,30 @@ def update_company(conn: psycopg.Connection, company_id: str, **fields: Any) -> 
     conn.execute(f"update companies set {sets} where id = %s", [*fields.values(), company_id])
 
 
-def companies_needing_website(conn: psycopg.Connection, limit: int) -> list[dict[str, Any]]:
+def _statuses(approved_only: bool) -> tuple[str, ...]:
+    return ("approved",) if approved_only else ("approved", "suggested")
+
+
+def companies_needing_website(conn: psycopg.Connection, limit: int, approved_only: bool = False) -> list[dict[str, Any]]:
     """Companies with a job-site profile we haven't read yet for their website."""
     return conn.execute(
         """select * from companies
-           where status <> 'excluded' and website is null and source_url is not null and profile_checked_at is null
+           where status::text = any(%s) and website is null and source_url is not null and profile_checked_at is null
            order by created_at limit %s""",
-        (limit,),
+        (list(_statuses(approved_only)), limit),
     ).fetchall()
 
 
-def companies_needing_careers(conn: psycopg.Connection, limit: int, retry_days: int = 30) -> list[dict[str, Any]]:
+def companies_needing_careers(
+    conn: psycopg.Connection, limit: int, retry_days: int = 30, approved_only: bool = False
+) -> list[dict[str, Any]]:
     """Companies with a website but no careers page yet; failed lookups are retried after retry_days."""
     return conn.execute(
         """select * from companies
-           where status <> 'excluded' and website is not null and careers_url is null
+           where status::text = any(%s) and website is not null and careers_url is null
              and (careers_searched_at is null or careers_searched_at < now() - make_interval(days => %s))
            order by careers_searched_at nulls first, created_at limit %s""",
-        (retry_days, limit),
+        (list(_statuses(approved_only)), retry_days, limit),
     ).fetchall()
 
 

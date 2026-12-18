@@ -1,37 +1,62 @@
 {
   "meta": {
-    "title": "Rezime: IT jobs in Serbia and AI CV review",
-    "description": "Every IT job in Serbia in one place. AI scores your CV, finds the jobs that fit you and writes a cover letter for each one."
+    "title": "rezime: IT jobs in Serbia and an AI CV review",
+    "description": "A local app: AI CV review and IT jobs in Serbia for the position you want."
   },
   "nav": {
     "jobs": "Jobs",
     "cv": "My CV",
     "tracker": "Applications",
-    "assistant": "Assistant",
-    "salaries": "Salaries",
-    "login": "Sign in",
-    "logout": "Sign out",
-    "language": "Srpski",
     "matches": "For you",
     "settings": "Settings",
     "ats": "ATS check",
-    "learn": "Learning",
-    "more": "Tools",
+    "crawler": "Fetch jobs",
+    "language": "Srpski",
+    "more": "More",
     "menu": "Menu"
   },
   "home": {
-    "headline": "IT jobs in Serbia, with AI that fixes your CV",
-    "subhead": "We collect jobs from HelloWorld, Infostud, Joberty and the career pages of hundreds of IT companies. AI scores your CV, finds the jobs that fit and writes a tailored CV and cover letter for each.",
-    "ctaJobs": "Browse jobs",
-    "ctaCv": "Score my CV for free",
-    "featureScoreTitle": "CV score from 1 to 5",
-    "featureScoreText": "Scores per category and concrete rewrites: what to remove, what to rephrase and which skills the market wants.",
-    "featureMatchTitle": "Jobs that fit you",
-    "featureMatchText": "Every job gets a match percentage against your CV, with an explanation of what you are missing.",
-    "featureTailorTitle": "A CV and letter for every job",
-    "featureTailorText": "Tailor your CV to a job and write a cover letter in one click, without inventing experience.",
-    "latestJobs": "Latest jobs",
-    "allJobs": "All jobs"
+    "title": "Your IT job search",
+    "subtitle": "Upload your CV for a 1–5 score, fetch IT jobs in Serbia for the position you want, and see which fit you best. Everything runs on your computer, with your own OpenAI key.",
+    "noDatabase": "The database isn't running. Start it with npm run db:start (Docker must be running) and reload the page.",
+    "bestMatches": "Best matches",
+    "steps": {
+      "key": {
+        "title": "OpenAI key",
+        "done": "Set. AI features use your key.",
+        "todo": "Not set. Add OPENAI_API_KEY to apps/web/.env.local and restart the app."
+      },
+      "cv": {
+        "title": "CV and score",
+        "todo": "Upload your CV (PDF or DOCX) for a 1–5 score with concrete tips.",
+        "uploaded": "CV uploaded.",
+        "score": "Your CV's score: {score}/5.",
+        "upload": "Upload CV",
+        "open": "Open review"
+      },
+      "target": {
+        "title": "Position you want",
+        "todo": "Enter a position (e.g. Java backend developer) or upload your CV, so the crawler knows which postings to process.",
+        "current": "Looking for:",
+        "fromCv": "From your CV:",
+        "set": "Set",
+        "change": "Change"
+      },
+      "crawl": {
+        "title": "Fetch jobs",
+        "todo": "The crawler hasn't run yet. Start it and give it a few minutes.",
+        "last": "Last fetch: {date}. Active jobs: {jobs}.",
+        "jobsOnly": "Active jobs: {jobs}. Fetch jobs to refresh them.",
+        "open": "Fetch jobs",
+        "running": "Running…"
+      },
+      "matches": {
+        "title": "Jobs for you",
+        "withCv": "The AI scores jobs against your CV (0–100) and explains what matches and what's missing.",
+        "withoutCv": "Without a CV, jobs are ranked by the position you want; with a CV you also get match scores.",
+        "open": "View"
+      }
+    }
   },
   "jobs": {
     "title": "IT jobs in Serbia",
@@ -79,7 +104,7 @@
     "aiNote": "This summary was written by AI from the original ad. Check the details on the original before applying.",
     "back": "Back to jobs",
     "matchCta": "Check how well this job fits you",
-    "matchHint": "Sign in and add your CV to see your match percentage, a tailored CV and a cover letter.",
+    "matchHint": "Add a CV to see the match score, a tailored CV and a cover letter.",
     "careersSource": "Company website"
   },
   "workMode": {
@@ -111,83 +136,15 @@
     "design_ux": "UX and UI design",
     "other_tech": "Other (IT)"
   },
-  "auth": {
-    "title": "Sign in",
-    "subtitle": "rezime runs on your computer: your CV, reviews and applications stay in your local database.",
-    "continueWith": "Continue with {provider}",
-    "accountNote": "Your account is created on first sign-in. No password: the app is reachable only from this computer.",
-    "error": "Sign-in failed. Please try again.",
-    "enter": "Enter",
-    "name": "What should we call you? (optional)",
-    "namePlaceholder": "e.g. Ana",
-    "or": "or",
-    "unavailable": "Local sign-in is off and no OAuth provider is set up. See the README."
-  },
   "footer": {
-    "tagline": "IT jobs in Serbia in one place.",
+    "tagline": "IT jobs in Serbia and an AI CV review, on your computer.",
     "sourcesNote": "Jobs are collected from public pages in line with their robots.txt rules. Every job links to its original.",
-    "openSource": "A free open-source project. Runs locally, with your own OpenAI key.",
+    "openSource": "Free open-source project. Runs locally, with your own OpenAI key.",
     "source": "Source code"
   },
   "notFound": {
     "text": "This page does not exist or the job has expired.",
     "back": "Back to jobs"
-  },
-  "admin": {
-    "nav": "Admin",
-    "overview": {
-      "title": "Admin overview",
-      "companies": "Companies",
-      "activeJobs": "Active jobs",
-      "jobsBySource": "Active jobs by source",
-      "runs": "Latest crawler runs",
-      "source": "Source",
-      "started": "Started",
-      "status": "Status",
-      "stats": "Result",
-      "error": "Error",
-      "noRuns": "The crawler hasn't run yet.",
-      "manageCompanies": "Manage companies →"
-    },
-    "companies": {
-      "title": "Companies",
-      "status": {
-        "suggested": "Suggested",
-        "approved": "Approved",
-        "excluded": "Excluded"
-      },
-      "searchPlaceholder": "Search companies by name",
-      "search": "Search",
-      "empty": "No companies in this group.",
-      "website": "Website",
-      "careersUrl": "Careers page",
-      "noCareers": "No careers page found",
-      "careersSource": {
-        "heuristic": "found automatically",
-        "ai": "found by AI",
-        "followed": "followed link",
-        "manual": "entered manually"
-      },
-      "lastChecked": "Last checked",
-      "never": "never",
-      "jobs": "active jobs",
-      "approve": "Approve",
-      "exclude": "Exclude",
-      "suggest": "Back to suggested",
-      "edit": "Edit links",
-      "save": "Save",
-      "add": "Add company",
-      "name": "Company name",
-      "addHint": "A company added by hand is approved right away. Without a careers page, the crawler looks for one on the website.",
-      "source": "Source",
-      "previous": "← Previous",
-      "next": "Next →"
-    },
-    "error": {
-      "title": "The action failed",
-      "text": "Check your input (links must start with http:// or https://) and try again.",
-      "retry": "Try again"
-    }
   },
   "cv": {
     "title": "My CV",
@@ -198,17 +155,16 @@
       "hint": "PDF or DOCX up to 10 MB. A LinkedIn profile PDF works too (More → Save to PDF).",
       "choose": "Choose a file",
       "submit": "Review my CV",
-      "consent": "I understand my CV is sent to the OpenAI API (with my key) for the review and job recommendations. I can delete the CV and reviews at any time.",
       "uploading": "Uploading…",
-      "processing": "Reading and reviewing your CV. This takes up to a minute…"
+      "processing": "Reading and reviewing your CV. This takes up to a minute…",
+      "privacy": "The CV's text is sent to OpenAI with your key to review it. The file stays in the database on your computer."
     },
     "errors": {
       "unsupported": "Only PDF and DOCX files are supported.",
       "unreadable": "The file can't be read. Check that it isn't damaged or password-protected.",
       "no_text": "The file has no text (it's probably scanned). Upload a PDF exported from Word, Google Docs or LinkedIn.",
       "too_large": "The file is larger than 10 MB.",
-      "auth": "Your session expired. Please sign in again.",
-      "consent": "The review needs your consent to process the CV.",
+      "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "service": "The AI service is unavailable right now. Try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
       "upload": "The upload failed. Please try again.",
@@ -412,11 +368,11 @@
   },
   "matches": {
     "title": "Jobs for you",
-    "subtitle": "Jobs that fit your primary CV best, with a match percentage and an explanation.",
+    "subtitle": "Jobs that fit your CV and the position you want best, with a match score and an explanation.",
     "find": "Find new jobs",
     "finding": "Finding and scoring jobs… (up to a minute)",
-    "noCv": "Upload a CV or create one in the editor first, then we'll find jobs for you.",
-    "uploadCv": "Go to My CV",
+    "noCv": "Upload your CV or enter the position you want, and we'll find jobs for you.",
+    "uploadCv": "Upload CV",
     "empty": "No scored jobs yet. Click “Find new jobs”.",
     "basedOn": "Based on the CV: {title}",
     "found": "New jobs scored: {count}.",
@@ -432,37 +388,41 @@
     },
     "check": "Check the match",
     "checking": "Checking…",
-    "signIn": "Sign in",
     "addCv": "Add a CV",
     "preferencesHint": "Set cities, work mode and remote work for foreign companies in",
     "preferencesLink": "settings",
     "jobTitle": "How well this job fits you",
     "errors": {
-      "auth": "Your session expired. Please sign in again.",
+      "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "service": "The AI service is unavailable right now. Try again in a few minutes.",
       "failed": "Something went wrong. Please try again.",
       "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
     },
     "checkHint": "AI compares the job with your primary CV: what matches, what's missing and what to highlight.",
-    "addCvHint": "Add your CV to see your match percentage and what you're missing for this job."
+    "addCvHint": "Add your CV to see your match percentage and what you're missing for this job.",
+    "setTarget": "Enter a position",
+    "byTarget": "Jobs closest to “{target}”, without AI scores.",
+    "addCvForScores": "Upload your CV to get match scores and tips →",
+    "noJobsYet": "No jobs yet. Fetch jobs first."
   },
   "settings": {
     "title": "Settings",
-    "matching": "Jobs for you",
-    "matchingHint": "We use this to pick the jobs we score for your CV.",
+    "target": "Position you want",
+    "targetHint": "The crawler sends only postings that fit this position to the AI, and jobs for you are ranked by it and your CV.",
+    "fromCv": "Until you enter one, your CV is used:",
+    "role": "Position",
+    "rolePlaceholder": "e.g. Java backend developer",
+    "categories": "Fields",
+    "categoriesHint": "None checked = the field comes from the position's name.",
+    "seniority": "Level",
+    "anySeniority": "As in the CV (or any)",
+    "matching": "Where and how you want to work",
+    "matchingHint": "Applies to jobs for you.",
     "cities": "Cities",
     "citiesHint": "Nothing selected = all cities. Remote jobs are always included.",
     "workModes": "Work mode",
     "workModesHint": "Nothing selected = any work mode.",
     "remoteAbroad": "I'm interested in remote work for foreign companies",
-    "email": "Email notifications",
-    "digest": "Digest of new jobs for you",
-    "digestHint": "Sent only when there are new jobs that fit you, at most 10. Every email has a one-click unsubscribe.",
-    "digestOptions": {
-      "daily": "Every day",
-      "weekly": "Once a week (Mondays)",
-      "off": "Don't send"
-    },
     "save": "Save",
     "saving": "Saving…",
     "saved": "Saved.",
@@ -477,30 +437,9 @@
         "tailor": "Tailored CVs",
         "cover_letter": "Cover letters",
         "letter_rewrite": "Paragraph rewrites",
-        "ats_check": "ATS checks",
-        "learning_plan": "Learning plans",
-        "chat": "Assistant messages"
+        "ats_check": "ATS checks"
       }
     }
-  },
-  "digest": {
-    "subject": "New IT jobs for you ({count})",
-    "greeting": "Hi {name},",
-    "greetingNoName": "Hi,",
-    "intro": "Here are the new jobs that fit your CV “{cv}” best.",
-    "view": "View the job",
-    "allMatches": "All jobs for you",
-    "why": "You're getting this email because the new jobs digest is on in your rezime account.",
-    "settings": "Settings",
-    "unsubscribe": "Unsubscribe"
-  },
-  "unsubscribe": {
-    "title": "Unsubscribe from the jobs digest",
-    "confirm": "Do you want to stop getting emails with new jobs?",
-    "button": "Unsubscribe me",
-    "done": "You're unsubscribed. We won't send you the jobs digest anymore.",
-    "resubscribe": "You can turn it back on in settings.",
-    "invalid": "This unsubscribe link isn't valid or has expired."
   },
   "tailor": {
     "button": "Tailor my CV to this job",
@@ -530,7 +469,7 @@
     "list": "CVs for jobs",
     "listEmpty": "No CV tailored to a job yet. Open a job and click “Tailor my CV to this job”.",
     "errors": {
-      "auth": "Your session expired. Please sign in again.",
+      "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "no_cv": "Add a CV first.",
       "no_job": "This job is no longer available.",
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
@@ -571,7 +510,7 @@
     "list": "Cover letters",
     "listEmpty": "No cover letter yet. Open a job and click “Write a cover letter”.",
     "errors": {
-      "auth": "Your session expired. Please sign in again.",
+      "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "no_cv": "Add a CV first.",
       "no_job": "This job is no longer available.",
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
@@ -612,7 +551,7 @@
     "tips": "Tips",
     "format": "CV format",
     "errors": {
-      "auth": "Your session expired. Please sign in again.",
+      "auth": "The database isn't running. Start it with npm run db:start and reload the page.",
       "no_cv": "Add a CV first.",
       "too_short": "Paste the whole posting (at least a few sentences) or enter a link.",
       "not_job": "This doesn't look like a job posting.",
@@ -664,140 +603,107 @@
     "tracked": "In applications: {status}",
     "position": "Position"
   },
-  "reminders": {
-    "subject": "Application reminders ({count})",
-    "intro": "Today is the day you picked for these applications:",
-    "open": "Open applications",
-    "why": "You're getting this email because you set a reminder in your application tracker."
-  },
-  "salaries": {
-    "title": "IT salaries",
-    "subtitle": "Salary ranges from IT job postings in Serbia that state a salary, by field, level and city.",
-    "show": "Show",
-    "types": {
-      "net": "Net",
-      "gross": "Gross",
-      "unknown": "Net or gross not stated"
-    },
-    "typesShort": {
-      "net": "net",
-      "gross": "gross",
-      "unknown": ""
-    },
-    "median": "Median monthly salary",
-    "range": "Middle half of postings: {low} to {high}",
-    "sample": "{count} postings",
-    "notEnough": "Not enough postings with a salary for this selection yet. We show a range only from 5 postings up, so it isn't random.",
-    "collected": "So far we have {count} postings with a salary from the last 12 months. The number grows with every new posting.",
-    "overview": "Median salaries by field and level",
-    "postings": "Postings",
-    "method": "Monthly amounts in EUR, converted roughly (1 € = 117 RSD). For a posting with a range we take its middle. Data from postings that state a salary in the last 12 months, expired ones included."
-  },
-  "learn": {
-    "title": "Learning plan",
-    "subtitle": "A week-by-week plan and portfolio project ideas, based on what Serbian IT postings for your target role ask for and your CV doesn't show yet.",
-    "cv": "CV",
-    "role": "Target field",
-    "level": "Target level",
-    "hours": "Time for learning",
-    "hoursOption": "{hours} h a week",
-    "goal": "Goal (optional)",
-    "goalPlaceholder": "e.g. moving from PHP to Java, a first DevOps job, getting ready for a senior role",
-    "submit": "Make a plan",
-    "pending": "Making the plan… (up to a minute)",
-    "errors": {
-      "auth": "Please sign in again.",
-      "service": "The AI service is unavailable. Try again a bit later.",
-      "failed": "Making the plan failed. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
-    },
-    "history": "Earlier plans",
-    "planFor": "Learning plan: {role}",
-    "meta": "about {weeks} weeks at {hours} h a week",
-    "progress": "{done} of {total} steps done",
-    "strengths": "What you already have",
-    "gaps": "What's missing",
-    "marketScope": "Based on {count} active postings in this field.",
-    "marketAll": "Based on {count} active IT postings (too few in this field yet).",
-    "share": "asked for in {share}% of postings",
-    "priority": {
-      "high": "important",
-      "medium": "useful",
-      "low": "extra"
-    },
-    "steps": "Steps",
-    "weeks": "{weeks} wk",
-    "markDone": "Step {step} done",
-    "resources": "Resources",
-    "kinds": {
-      "docs": "docs",
-      "course": "course",
-      "book": "book",
-      "practice": "practice",
-      "community": "community"
-    },
-    "doneWhen": "Done when",
-    "projects": "Portfolio projects",
-    "stretch": "Stretch"
-  },
-  "assistant": {
-    "title": "AI assistant",
-    "subtitle": "Ask about jobs, salaries, your CV and applications. The assistant uses the site's data and your CV.",
-    "newChat": "New conversation",
-    "history": "Conversations",
-    "untitled": "Conversation",
-    "delete": "Delete conversation",
-    "deleteConfirm": "Delete this conversation?",
-    "placeholder": "Ask a question… (Enter sends, Shift+Enter new line)",
-    "send": "Send",
-    "stop": "Stop",
-    "thinking": "Thinking…",
-    "usedTools": "Used",
-    "disclaimer": "The assistant can make mistakes. Check important details in the original posting.",
-    "suggestionsTitle": "For example:",
-    "suggestions": [
-      "Which jobs fit me best?",
-      "Find remote React jobs",
-      "What does a mid-level backend developer earn?",
-      "Which technologies should I learn for the next level?"
-    ],
-    "tools": {
-      "search_jobs": "Searching jobs…",
-      "get_job": "Reading the posting…",
-      "get_my_cv": "Reading your CV…",
-      "check_match": "Scoring the match…",
-      "my_matches": "Checking your matches…",
-      "salary_insights": "Checking salaries…",
-      "market_skills": "Checking skills in demand…",
-      "list_applications": "Checking your applications…",
-      "add_to_tracker": "Adding to applications…",
-      "tailor_cv": "Tailoring your CV… (up to half a minute)",
-      "write_cover_letter": "Writing the cover letter…"
-    },
-    "errors": {
-      "auth": "Please sign in again.",
-      "service": "The AI service is unavailable. Try again a bit later.",
-      "failed": "Something went wrong. Please try again.",
-      "no_key": "The OpenAI key is missing, invalid, or its account has no credit. Check OPENAI_API_KEY in apps/web/.env.local and restart the app (see the README)."
-    }
-  },
   "common": {
     "loading": "Loading…"
   },
-  "account": {
-    "title": "Your data",
-    "exportTitle": "Download your data",
-    "exportText": "Everything we keep about you (profile, CVs, reviews, letters, applications, assistant conversations, settings) in one JSON file.",
-    "exportButton": "Download JSON",
-    "deleteTitle": "Delete account",
-    "deleteText": "Deletes the account, all CV files and all data tied to it. This can't be undone.",
-    "deletePrompt": "To confirm, type DELETE:",
-    "deleteWord": "DELETE",
-    "deleteButton": "Delete account permanently",
-    "deleteConfirmError": "Type DELETE to confirm.",
-    "deleteError": "Deletion failed. Try again or write to us."
-  },
   "setup": {
-    "noKey": "No OpenAI key is set, so the AI features (CV review, matching, letters, assistant) don't work. Add OPENAI_API_KEY to apps/web/.env.local and restart the app."
+    "noKey": "No OpenAI key is set, so the AI features (CV review, processing jobs, matching, letters) don't work. Add OPENAI_API_KEY to apps/web/.env.local and restart the app."
+  },
+  "crawler": {
+    "title": "Fetch jobs",
+    "subtitle": "The crawler on your computer collects IT postings from HelloWorld, Infostud, Joberty and the careers pages of approved companies. Postings that don't fit the position you want are skipped before AI processing, so they don't use your key.",
+    "target": "Looking for:",
+    "targetFromCv": "Looking for (from your CV):",
+    "changeTarget": "Change",
+    "noTarget": "First enter the position you want or upload your CV, so the crawler knows which postings to process.",
+    "setTarget": "Enter a position",
+    "uploadCv": "Upload CV",
+    "costNote": "The first fetch takes 10–30 minutes, because the crawler pauses between requests to the same site. The AI only processes new postings and careers pages that changed.",
+    "start": "Fetch jobs",
+    "starting": "Starting…",
+    "stop": "Stop",
+    "running": "Fetching jobs. This page refreshes by itself.",
+    "errors": {
+      "running": "A fetch is already running.",
+      "no_uv": "uv (the Python tool that runs the crawler) wasn't found. Install it (see README) and restart the app.",
+      "failed": "The crawler didn't start. See the log below.",
+      "no_target": "First enter the position you want or upload your CV.",
+      "auth": "The database isn't running. Start it with npm run db:start."
+    },
+    "currentRun": "Fetch in progress",
+    "lastRun": "Last fetch",
+    "interrupted": "The fetch was interrupted (the app or the computer was shut down). Postings already fetched are saved; start it again to finish the rest.",
+    "stopped": "The fetch was stopped. Postings already fetched are saved.",
+    "openaiStopped": "AI processing stopped: the OpenAI key is invalid, out of credit, or the service is down. Unprocessed postings wait for the next fetch.",
+    "error": {
+      "title": "The action failed",
+      "text": "Check your input (links must start with http:// or https://) and try again.",
+      "retry": "Try again"
+    },
+    "summary": "New or updated jobs: {jobs}. Skipped as not fitting the position: {offTarget}. Dropped by the AI (not IT or not open to Serbia): {rejected}.",
+    "seeMatches": "See jobs for you",
+    "steps": {
+      "helloworld": "HelloWorld",
+      "infostud": "Infostud",
+      "joberty": "Joberty",
+      "careers": "Careers pages",
+      "process": "AI processing",
+      "expire": "Expired jobs"
+    },
+    "sources": {
+      "helloworld": "HelloWorld",
+      "infostud": "Infostud",
+      "joberty": "Joberty",
+      "jooble": "Jooble",
+      "careers": "Careers pages"
+    },
+    "stats": {
+      "listed": "listed",
+      "fetched": "fetched",
+      "changed": "new or changed",
+      "skipped_recent": "seen recently",
+      "off_target": "not fitting the position",
+      "companies": "companies",
+      "unchanged_pages": "unchanged pages",
+      "errors": "errors"
+    },
+    "log": "Crawler log",
+    "activeJobs": "Active jobs",
+    "approvedCompanies": "Approved companies",
+    "suggestedCompanies": "Suggested companies",
+    "companies": {
+      "title": "Companies",
+      "status": {
+        "suggested": "Suggested",
+        "approved": "Approved",
+        "excluded": "Excluded"
+      },
+      "searchPlaceholder": "Search companies by name",
+      "search": "Search",
+      "empty": "No companies in this group.",
+      "website": "Website",
+      "careersUrl": "Careers page",
+      "noCareers": "No careers page found",
+      "careersSource": {
+        "heuristic": "found automatically",
+        "ai": "found by AI",
+        "followed": "followed link",
+        "manual": "entered manually"
+      },
+      "lastChecked": "Last checked",
+      "never": "never",
+      "jobs": "active jobs",
+      "approve": "Approve",
+      "exclude": "Exclude",
+      "suggest": "Back to suggested",
+      "edit": "Edit links",
+      "save": "Save",
+      "add": "Add company",
+      "name": "Company name",
+      "addHint": "A company added by hand is approved right away. Without a careers page, the crawler looks for one on its website during the next fetch.",
+      "source": "Source",
+      "previous": "← Previous",
+      "next": "Next →"
+    }
   }
 }

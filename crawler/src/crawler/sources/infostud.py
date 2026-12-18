@@ -79,7 +79,7 @@ class InfostudSource:
         client: PoliteClient,
         *,
         max_pages: int | None = None,
-        should_fetch: ShouldFetch = lambda url: True,
+        should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
     ) -> Iterator[Posting]:
         seen: set[str] = set()
@@ -96,7 +96,7 @@ class InfostudSource:
                 seen.add(job.url)
                 if job.external_id in self.skip_external_ids or not looks_like_it(job.title):
                     continue
-                if not should_fetch(job.url):
+                if not should_fetch(job.url, job.title):
                     on_seen(job.url)
                     continue
                 try:

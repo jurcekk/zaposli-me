@@ -1,42 +1,43 @@
 # rezime
 
-**IT jobs in Serbia with an AI assistant for your CV.** Free and open source: it runs on your own computer
-and uses your own OpenAI API key. Nothing is hosted, nothing is sold, and your CV stays in a database on
-your machine.
+**Get your CV scored by AI, then find IT jobs in Serbia that fit it.** Free and open source: it runs on
+your own computer and uses your own OpenAI API key. Nothing is hosted, there are no accounts, and your CV
+stays in a database on your machine.
 
 The app is in Serbian (Latin script) and English, and works with CVs in both languages.
 
-## What it does
+## How it works
 
-- **Jobs from one place.** A crawler collects IT postings from HelloWorld.rs, Poslovi Infostud, Joberty
-  and the careers pages of 200+ IT companies in Serbia (the list ships with the project), and Jooble if
-  you have an API key. Each posting gets a short summary, technologies, level, city, work mode and
-  salary when stated, and links to the original. Filters by city, level, field and remote work.
-- **CV review, 1–5.** Upload a PDF or DOCX (a LinkedIn profile PDF works too). You get a score in four
-  areas (format and ATS, results and wording, skills vs. what Serbian postings ask for, local
-  conventions such as photo, JMBG or birth date) with concrete before/after suggestions.
-- **CV editor.** Three ATS-friendly templates, PDF and DOCX download, Serbian characters included.
-- **Jobs for you.** Postings scored 0–100 against your CV, with what matches, what's missing and tips.
-  Optional daily or weekly email.
-- **A CV tailored to a posting.** The AI proposes changes; you accept or reject each one. It never adds
+1. **Upload your CV** (PDF or DOCX, a LinkedIn profile PDF works too) and get a **score from 1 to 5** in
+   four areas: format and ATS, results and wording, skills vs. what Serbian postings ask for, and local
+   conventions (photo, JMBG, birth date…), with concrete before/after suggestions.
+2. **Say what you're looking for**, e.g. "Java backend developer", medior. Without it, the position and
+   level are taken from your CV.
+3. **Fetch jobs** with one button. A crawler on your computer reads HelloWorld.rs, Poslovi Infostud,
+   Joberty and the careers pages of 200+ IT companies in Serbia (the list ships with the project).
+   Postings whose title doesn't fit your position are skipped before any AI call, so you only pay for
+   the ones that could interest you. Each remaining posting gets a short summary, technologies, level,
+   city, work mode and salary when stated, with a link to the original.
+4. **Jobs for you**: postings scored 0–100 against your CV, with what matches, what's missing and tips.
+   Without a CV, jobs are ranked by the position you entered.
+
+Also included:
+
+- **CV editor** with three ATS-friendly templates, PDF and DOCX download (Serbian characters included).
+- **A CV tailored to a posting**: the AI proposes changes and you accept or reject each one. It never adds
   skills or experience your CV doesn't show: those are flagged and wait for your confirmation.
-- **Cover letters.** Tone, length and language; rewrite any paragraph with an instruction; DOCX download.
+- **Cover letters**: tone, length and language; rewrite any paragraph; DOCX download.
 - **ATS check** for any posting: paste its text (e.g. from LinkedIn) or a link.
-- **Application tracker.** A board from "saved" to "offer", with notes and reminders.
-- **Learning plan.** What postings for your target role ask for and your CV doesn't show yet, turned into
-  week-by-week steps and portfolio project ideas.
-- **Salary insights** from postings that state a salary.
-- **AI assistant.** A chat that searches jobs, checks your fit, looks up salaries and can tailor your CV
-  or write a letter when you ask.
+- **Application tracker**: a board from "saved" to "offer", with notes and reminder dates.
 
 ## Requirements
 
 - macOS, Linux, or Windows with [WSL2](https://learn.microsoft.com/windows/wsl/install)
 - [Node.js](https://nodejs.org) 20 or newer
 - [Docker Desktop](https://www.docker.com/products/docker-desktop) (or OrbStack / Colima), running. The
-  local database (Supabase) runs in Docker; the first start downloads a few GB of images.
-- [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager (it installs
-  Python 3.12 for the crawler by itself)
+  database (Supabase) runs in Docker; the first start downloads about 5 GB.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager the crawler
+  runs with (it installs Python 3.12 by itself)
 - An [OpenAI API key](https://platform.openai.com/api-keys) with some credit. This is separate from a
   ChatGPT subscription.
 
@@ -46,14 +47,17 @@ The app is in Serbian (Latin script) and English, and works with CVs in both lan
 git clone https://github.com/jurcekk/zaposli-me.git
 cd zaposli-me
 npm run setup     # checks the requirements, starts the database, asks for your OpenAI key, installs everything
-npm run crawl     # collects today's jobs (the first run takes a while)
 npm run dev       # starts the app
 ```
 
-Open http://localhost:3000, click **Uđi** (no password: the app only listens on your own computer), and
-upload your CV.
+Open http://localhost:3000. The start page walks you through the steps: upload your CV, check the
+position, then **Preuzmi oglase** (Fetch jobs). The first fetch takes 10–30 minutes because the crawler
+pauses a few seconds between requests to the same site; you can keep using the app meanwhile.
 
-`npm run setup` is safe to run again (for example after `git pull`): it keeps your keys and data and
+There is no sign-in: the app only listens on your own computer (127.0.0.1), so nobody else on your
+network can open it.
+
+`npm run setup` is safe to run again (for example after `git pull`): it keeps your key and data and
 applies new database migrations.
 
 ## Everyday use
@@ -62,76 +66,50 @@ applies new database migrations.
 |---|---|
 | `npm run dev` | Starts the app at http://localhost:3000 |
 | `npm run build` then `npm start` | The same, faster (an optimized build; rebuild after updates) |
-| `npm run crawl` | Collects new jobs, reads careers pages, marks expired postings |
-| `npm run emails` | Sends the job digest and reminders that are due (the app must be running) |
+| `npm run crawl` | Fetches jobs from the terminal, same as the button in the app |
 | `npm run db:stop` / `npm run db:start` | Stops or starts the database (your data is kept) |
 | `npm test` | Runs the web and crawler tests |
 
-To refresh jobs every morning, add a cron job (`crontab -e`; on macOS give your terminal Full Disk Access
-if cron can't read the folder). Cron has a minimal `PATH`, so set it:
-
-```cron
-PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
-0 7 * * * cd /path/to/zaposli-me && npm run crawl >> crawl.log 2>&1
-30 7 * * * cd /path/to/zaposli-me && npm run emails >> emails.log 2>&1
-```
+To process every IT posting regardless of your position (costs more): `cd crawler && uv run crawler run --all`.
 
 ## What it costs
 
-The app is free; the AI calls are billed to your OpenAI account. Settings in the app shows how many AI
-calls you made this month, and you can set a monthly spending limit at
+The app is free; the AI calls are billed to your OpenAI account. Settings shows how many AI calls you
+made this month, and you can set a monthly spending limit at
 [platform.openai.com](https://platform.openai.com/settings/organization/limits).
 
 | What | Model (env variable) | When |
 |---|---|---|
-| Reading postings and careers pages | small (`OPENAI_MODEL_FAST`) | Once per new posting; a careers page only when its text changed |
-| Matching jobs to your CV, ATS check, paragraph rewrites | small | When you ask, and for new postings in the email digest |
-| CV review, tailored CV, cover letter, learning plan, assistant | larger (`OPENAI_MODEL_SMART`) | When you ask |
-| Search vectors for jobs and your CV | embeddings (`OPENAI_EMBEDDING_MODEL`) | Once per posting and per CV change |
+| Reading postings that fit your position | small (`OPENAI_MODEL_FAST`) | Once per new posting |
+| Listing the jobs on a careers page | small | Only when the page changed, or after you change your position |
+| Matching jobs to your CV, ATS check, paragraph rewrites | small | When you ask |
+| CV review, tailored CV, cover letter | larger (`OPENAI_MODEL_SMART`) | When you ask |
+| Search vectors for jobs, your CV and your position | embeddings (`OPENAI_EMBEDDING_MODEL`) | Once per posting, per CV and per position change |
 
 To spend less, point `OPENAI_MODEL_SMART` at the smaller model in `apps/web/.env.local` (quality drops a
-little). Keep `OPENAI_EMBEDDING_MODEL` the same in both env files.
+little).
 
 ## Your data
 
 - Everything is stored in the local Supabase database and storage, in Docker on your computer.
-- Sent to OpenAI through your key: your CV's text, the postings being compared, and what you write to the
-  assistant or the letter editor. See [OpenAI's API data policy](https://openai.com/enterprise-privacy/).
-- Settings → "Tvoji podaci" downloads everything as JSON or deletes the account and its files.
+- Sent to OpenAI through your key: your CV's text, the postings being compared, and what you write in the
+  letter editor. See [OpenAI's API data policy](https://openai.com/enterprise-privacy/).
 - The crawler respects each site's robots.txt, waits 2–5 s between requests to the same site, and names
-  itself in the User-Agent with `CRAWLER_CONTACT_URL`. It stores a summary and a link to each original
+  itself in the User-Agent with a link to this project. It stores a summary and a link to each original
   posting, not a copy of it.
 
 ## Configuration
 
-`npm run setup` writes two files (both are git-ignored):
-
-**`apps/web/.env.local`**
+`npm run setup` writes `apps/web/.env.local` (git-ignored). The crawler reads the same file.
 
 | Variable | |
 |---|---|
 | `OPENAI_API_KEY` | Your OpenAI key (required for the AI features) |
 | `OPENAI_MODEL_SMART`, `OPENAI_MODEL_FAST`, `OPENAI_EMBEDDING_MODEL` | Models, see [What it costs](#what-it-costs) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Local database, from `npx supabase status -o env` |
-| `LOCAL_SIGN_IN` | `false` turns off the one-click sign-in |
-| `AUTH_GOOGLE_ENABLED` | `true` shows "Continue with Google" (see below) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Real email through [Resend](https://resend.com); without them mail goes to the local inbox at http://127.0.0.1:54324 |
-| `CRON_SECRET`, `EMAIL_LINK_SECRET` | Generated by the setup script |
 
-**`crawler/.env`**
-
-| Variable | |
-|---|---|
-| `OPENAI_API_KEY` | The same key |
-| `DATABASE_URL` | Local database |
-| `JOOBLE_API_KEY` | Optional, from [jooble.org/api/about](https://jooble.org/api/about) |
-| `CRAWLER_CONTACT_URL` | A page about you or this project, sent in the User-Agent |
-
-**Signing in with Google** (only if you share your install with others): create an OAuth client in
-Google Cloud with the redirect URI `http://127.0.0.1:54321/auth/v1/callback`, set `"enabled": true` for
-`google` in `supabase/config.jsonc`, put `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and
-`SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `supabase/.env`, restart the database, and set
-`AUTH_GOOGLE_ENABLED=true`.
+Optional crawler-only settings go in `crawler/.env` (see `crawler/.env.example`): a
+[Jooble API key](https://jooble.org/api/about) adds Jooble as a source.
 
 ## Job sources and companies
 
@@ -145,8 +123,9 @@ Google Cloud with the redirect URI `http://127.0.0.1:54321/auth/v1/callback`, se
 | LinkedIn | Not crawled. Search there and paste a posting into the ATS check |
 
 The company list is `crawler/data/companies.csv`; setup imports it, with every company that has a careers
-page approved. In the app, **Admin → Companies** (`/sr/admin/companies`) lets you approve or exclude
-companies, fix a careers URL, or add one. To find more companies:
+page approved. **Fetch jobs → Firme** (`/sr/crawler/companies`) lets you approve or exclude companies, fix
+a careers URL, or add one (without a careers URL, the next fetch looks for it on the company's website).
+To find more companies:
 
 ```bash
 cd crawler
@@ -155,19 +134,22 @@ uv run crawler companies enrich --limit 50     # find their websites and careers
 uv run crawler companies export                # write the list back to data/companies.csv
 ```
 
-Postings that aren't IT roles, or can't be done from Serbia, are dropped. A posting disappears when its
-source no longer lists it.
+Postings that aren't IT roles, or can't be done from Serbia, are dropped by the AI. A posting disappears
+when its source no longer lists it.
 
 ## Troubleshooting
 
-- **"Docker isn't running"**: start Docker Desktop and run `npm run setup` again.
-- **Ports in use**: the database uses 54321–54324 and the app 3000. Stop what's using them, or run
+- **"Docker isn't running"** or the start page says the database isn't available: start Docker Desktop,
+  then `npm run db:start`.
+- **Ports in use**: the database uses 54321–54322 and the app 3000. Stop what's using them, or run
   `npm run dev -- --port 3001`.
 - **Yellow "OpenAI ključ" banner, or AI actions say the key is missing or invalid**: put a valid key in
-  `apps/web/.env.local` and `crawler/.env`, check your credit on platform.openai.com, and restart the app.
-- **`npm run crawl` exits with an error about OpenAI**: same as above. Postings it couldn't process stay
-  queued for the next run.
+  `apps/web/.env.local`, check your credit on platform.openai.com, and restart the app.
+- **"uv nije pronađen"** when fetching jobs: install uv, then restart the app from a new terminal so it
+  sees uv on the `PATH`.
 - **Careers pages fail with a browser error**: `cd crawler && uv run playwright install chromium`.
+- **A fetch was interrupted** (app or computer shut down): start it again; what was already fetched is
+  kept, and postings that weren't processed yet wait in the queue.
 
 ## Development
 
@@ -175,32 +157,37 @@ source no longer lists it.
 apps/web/     Next.js 16 (App Router, Cache Components, TypeScript, Tailwind)
 crawler/      Python 3.12 (uv): sources, careers pages, AI normalization, database writes
 supabase/     config.jsonc and SQL migrations (Postgres, pgvector, row-level security, storage)
-scripts/      setup.sh, send-emails.sh
+scripts/      setup.sh
 ```
 
 - Code, comments and docs are in English; the app's UI text is in `apps/web/src/i18n/dictionaries`.
 - Database types: `npx supabase gen types typescript --local > apps/web/src/lib/database.types.ts`.
 - New migration: add a file to `supabase/migrations`, then `npm run db:migrate`.
 - Tests: `npm test` (web: Vitest; crawler: pytest against saved HTML/JSON fixtures).
-- Crawler commands: `cd crawler && uv run crawler --help` (`crawl <source>`, `process`, `careers`,
-  `companies …`, `expire`, `daily`).
+- Crawler commands: `cd crawler && uv run crawler --help`.
 
 How the main parts work:
 
+- **One local user** (`src/lib/local-user.ts`): the proxy signs every browser in as `me@rezime.local`,
+  created on first use, so Supabase row-level security and storage policies work without a sign-in page.
+  It only does this against a Supabase on the same machine.
+- **Desired position** (`src/lib/target.ts`, `crawler/src/crawler/target.py`): set in Settings, else taken
+  from the primary CV. The crawler checks each posting's title against it (the position's words, its
+  field and nearby fields, its level ±1) before fetching details or calling the AI.
+- **Fetch jobs** (`src/lib/crawler.ts`): the app starts `uv run crawler run` as a background process; the
+  crawler reports its step in `crawl_runs`, and its output goes to `crawler/logs/last-run.log`.
 - **CV review** (`src/lib/resume/`, `src/lib/ai/resume.ts`): the text, page count, links and photo are
   read from the file; the fast model structures the CV using its own words; deterministic checks
   (length, contact, dates, measurable results, JMBG with its control digit, photo…) cap the AI's scores;
   suggestions quote the CV and leave numbers to add as `[placeholders]`.
-- **Matching** (`src/lib/matching/`): the CV is embedded; `match_jobs` (pgvector) picks similar active
-  postings filtered by your cities; rules drop postings more than one level away or outside your
-  settings; the fast model scores the rest.
+- **Matching** (`src/lib/matching/`): the CV (plus the desired position) is embedded; `match_jobs`
+  (pgvector) picks similar active postings filtered by your cities; rules drop postings more than one
+  level away or outside your settings; the fast model scores the rest.
 - **Tailoring** (`src/lib/tailor/changes.ts`): every proposed change is checked in code: a rewrite that
   introduces a technology or number not in the original CV is flagged and starts unaccepted; new skills
   always need your confirmation.
 - **ATS check links** (`src/lib/ats/fetch-job.ts`): fetched server-side with SSRF guards (http(s) on
   default ports, private addresses blocked before and after DNS, size and time limits, robots.txt).
-- **Assistant** (`src/lib/assistant/`): OpenAI function calling over the app's own data; replies stream
-  from `POST /api/assistant`; requests use `store: false`.
 - Serbian text addressed to the person never assumes their gender (`SERBIAN_STYLE` in
   `src/lib/ai/client.ts`).
 

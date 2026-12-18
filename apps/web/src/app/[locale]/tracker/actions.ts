@@ -84,7 +84,6 @@ export async function updateApplication(input: { id: string; notes: string; remi
     .update({
       notes: parsed.data.notes.trim() || null,
       remind_at: day(parsed.data.remindAt),
-      reminded_at: null, // a new date gets its own email
       applied_at: day(parsed.data.appliedAt),
       updated_at: new Date().toISOString(),
     })

@@ -14,7 +14,7 @@ const TYPES: Record<string, "pdf" | "docx"> = {
 export type UploadLabels = {
   choose: string;
   submit: string;
-  consent: string;
+  privacy: string;
   uploading: string;
   processing: string;
   errors: Record<ResumeActionError | "upload", string>;
@@ -23,16 +23,13 @@ export type UploadLabels = {
 export function UploadForm({
   userId,
   locale,
-  needsConsent,
   labels,
 }: {
   userId: string;
   locale: Locale;
-  needsConsent: boolean;
   labels: UploadLabels;
 }) {
   const [file, setFile] = useState<File | null>(null);
-  const [consent, setConsent] = useState(!needsConsent);
   const [stage, setStage] = useState<"idle" | "uploading" | "processing">("idle");
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -50,7 +47,6 @@ export function UploadForm({
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (!file || busy) return;
-    if (!consent) return setError(labels.errors.consent);
     setError(null);
     setStage("uploading");
 
@@ -67,7 +63,7 @@ export function UploadForm({
 
     setStage("processing");
     startTransition(async () => {
-      const result = await processUploadedResume({ path, consent, locale });
+      const result = await processUploadedResume({ path, locale });
       // Success redirects to the review; only failures come back
       if (result?.error) {
         setStage("idle");
@@ -88,12 +84,7 @@ export function UploadForm({
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
         />
       </label>
-      {needsConsent && (
-        <label className="flex items-start gap-2 text-xs text-slate-600">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} disabled={busy} className="mt-0.5" />
-          <span>{labels.consent}</span>
-        </label>
-      )}
+      <p className="text-xs text-slate-500">{labels.privacy}</p>
       <button
         type="submit"
         disabled={!file || busy}

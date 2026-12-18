@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { JobCard } from "@/components/job-card";
 import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
 import { fitsPreferences } from "@/lib/matching/rules";
-import { primaryResume, readMatch, userPreferences } from "@/lib/matching/service";
+import { primaryResume, readMatch, targetJobs, userPreferences } from "@/lib/matching/service";
 import { createClient } from "@/lib/supabase/server";
+import { loadTarget, type Target } from "@/lib/target";
 import { FindMatchesButton } from "./match-buttons";
 
 // Scoring ten jobs runs several AI calls
@@ -43,12 +45,19 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const text = dict.matches;
 
   if (!resume) {
+    const target = await loadTarget(supabase, user.id);
+    if (target) return <TargetOnly target={target} userId={user.id} locale={locale} dict={dict} />;
     return (
-      <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
+      <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
         <p>{text.noCv}</p>
-        <Link href={`/${locale}/cv`} className="mt-3 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500">
-          {text.uploadCv}
-        </Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={`/${locale}/cv`} className="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500">
+            {text.uploadCv}
+          </Link>
+          <Link href={`/${locale}/settings#target`} className="rounded-md bg-white px-4 py-2 font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
+            {text.setTarget}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -125,6 +134,40 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             );
           })}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** No CV yet: jobs closest to the desired position, without AI scores. */
+async function TargetOnly({ target, userId, locale, dict }: { target: Target; userId: string; locale: Locale; dict: Dictionary }) {
+  const text = dict.matches;
+  let jobs: Awaited<ReturnType<typeof targetJobs>> = [];
+  let failed = false;
+  try {
+    jobs = await targetJobs(await createClient(), userId, target, 30);
+  } catch (error) {
+    console.error("Matching by position failed", error);
+    failed = true;
+  }
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+        <p>{t(text.byTarget, { target: target.role ?? target.categories.map((c) => dict.category[c]).join(", ") })}</p>
+        <Link href={`/${locale}/cv`} className="mt-2 inline-block font-medium underline">
+          {text.addCvForScores}
+        </Link>
+      </div>
+      {failed ? (
+        <p className="text-sm text-red-700">{text.errors.no_key}</p>
+      ) : !jobs.length ? (
+        <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{text.noJobsYet}</p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {jobs.map((job) => (
+            <JobCard key={job.id} job={job} locale={locale} dict={dict} />
+          ))}
+        </div>
       )}
     </div>
   );

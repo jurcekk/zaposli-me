@@ -81,7 +81,7 @@ class JobertySource:
         client: PoliteClient,
         *,
         max_pages: int | None = None,
-        should_fetch: ShouldFetch = lambda url: True,
+        should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
     ) -> Iterator[Posting]:
         page = 0
@@ -97,7 +97,7 @@ class JobertySource:
                 if not item.get("id") or not is_serbian_job(item):
                     continue
                 url = public_url(item)
-                if not should_fetch(url):
+                if not should_fetch(url, item.get("jobTitle") or ""):
                     on_seen(url)
                     continue
                 detail_resp = client.get(f"{API}/{item['id']}")

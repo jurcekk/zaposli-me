@@ -19,6 +19,7 @@ from crawler.pipeline.normalize import (
     normalize_cities,
     parse_date,
 )
+from crawler.target import Target
 from crawler.text import company_slug, fingerprint, normalize_website, slugify
 
 log = logging.getLogger(__name__)
@@ -136,28 +137,49 @@ def process_one(conn: psycopg.Connection, normalizer: Normalizer | None, raw: di
     return job_id
 
 
+BATCH = 200
+
+
 def process_pending(
-    conn: psycopg.Connection, normalizer: Normalizer | None, limit: int = 200, source: str | None = None
+    conn: psycopg.Connection,
+    normalizer: Normalizer | None,
+    limit: int = 200,
+    source: str | None = None,
+    target: Target | None = None,
 ) -> dict[str, Any]:
-    stats: dict[str, Any] = {"processed": 0, "jobs": 0, "rejected": 0, "errors": 0, "stopped": None}
-    for raw in db.unprocessed(conn, limit, source, include_heuristic=normalizer is not None):
-        try:
-            job_id = process_one(conn, normalizer, raw)
-            stats["processed"] += 1
-            if job_id:
-                stats["jobs"] += 1
-            else:
-                stats["rejected"] += 1
-        except openai.APIError as exc:
-            if not is_posting_error(exc):
-                # No credits, bad key, API outage...: stop the run and leave the posting
-                # untouched so the next run picks it up again
-                log.error("OpenAI unavailable, processing stopped: %s", exc)
-                stats["stopped"] = str(exc)[:300]
+    """Processes up to `limit` postings. With a target, postings whose title doesn't fit the desired position
+    are set aside as "off_target" (no AI call, not counted in the limit) and looked at again next time."""
+    stats: dict[str, Any] = {"processed": 0, "jobs": 0, "rejected": 0, "off_target": 0, "errors": 0, "stopped": None}
+    db.requeue_off_target(conn)
+    while stats["processed"] + stats["errors"] < limit and not stats["stopped"]:
+        # Every posting in a batch leaves the queue (processed, set aside or failed), so this ends
+        batch = db.unprocessed(conn, BATCH, source, include_heuristic=normalizer is not None)
+        if not batch:
+            break
+        for raw in batch:
+            if stats["processed"] + stats["errors"] >= limit:
                 break
-            _record_error(conn, raw, exc, stats)
-        except Exception as exc:  # noqa: BLE001 -- one bad posting must not stop the run
-            _record_error(conn, raw, exc, stats)
+            if target is not None and not target.fits(raw["title"]):
+                db.mark_processed(conn, str(raw["id"]), raw.get("job_id"), error="off_target")
+                stats["off_target"] += 1
+                continue
+            try:
+                job_id = process_one(conn, normalizer, raw)
+                stats["processed"] += 1
+                if job_id:
+                    stats["jobs"] += 1
+                else:
+                    stats["rejected"] += 1
+            except openai.APIError as exc:
+                if not is_posting_error(exc):
+                    # No credits, bad key, API outage...: stop the run and leave the posting
+                    # untouched so the next run picks it up again
+                    log.error("OpenAI unavailable, processing stopped: %s", exc)
+                    stats["stopped"] = str(exc)[:300]
+                    break
+                _record_error(conn, raw, exc, stats)
+            except Exception as exc:  # noqa: BLE001 -- one bad posting must not stop the run
+                _record_error(conn, raw, exc, stats)
     return stats
 
 

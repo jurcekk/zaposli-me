@@ -14,7 +14,7 @@ import { ResumeData } from "@/lib/resume/schema";
 import { createResumeFromUpload, createReview, json, RESUME_BUCKET, UPLOAD_PATH } from "@/lib/resume/service";
 import { createClient } from "@/lib/supabase/server";
 
-export type ResumeActionError = ResumeFileErrorCode | "auth" | "consent" | "no_key" | "service" | "failed";
+export type ResumeActionError = ResumeFileErrorCode | "auth" | "no_key" | "service" | "failed";
 export type ResumeActionResult = { error: ResumeActionError } | undefined;
 
 const locale = z.string().refine(isLocale).transform((value) => value as Locale);
@@ -25,34 +25,17 @@ function failure(error: unknown): { error: ResumeActionError } {
   return { error: aiErrorCode(error) };
 }
 
-const uploadSchema = z.object({ path: z.string().regex(UPLOAD_PATH), consent: z.boolean(), locale });
+const uploadSchema = z.object({ path: z.string().regex(UPLOAD_PATH), locale });
 
 /** Called after the browser uploaded the file to the user's storage folder: parse, save and review it. */
 export async function processUploadedResume(input: z.input<typeof uploadSchema>): Promise<ResumeActionResult> {
   const user = await getCurrentUser();
   if (!user) return { error: "auth" };
-  const { path, consent, locale } = uploadSchema.parse(input);
+  const { path, locale } = uploadSchema.parse(input);
   if (!path.startsWith(`${user.id}/`)) return { error: "auth" };
 
   const supabase = await createClient();
   const removeUpload = () => supabase.storage.from(RESUME_BUCKET).remove([path]);
-
-  // Consent to CV processing (Serbian data protection law) is given once and stored on the profile
-  const { data: profile } = await supabase.from("profiles").select("consent_cv_processing_at").eq("id", user.id).single();
-  if (!profile?.consent_cv_processing_at) {
-    if (!consent) {
-      await removeUpload();
-      return { error: "consent" };
-    }
-    const { error } = await supabase
-      .from("profiles")
-      .update({ consent_cv_processing_at: new Date().toISOString() })
-      .eq("id", user.id);
-    if (error) {
-      await removeUpload();
-      return failure(error);
-    }
-  }
 
   let resumeId: string;
   try {

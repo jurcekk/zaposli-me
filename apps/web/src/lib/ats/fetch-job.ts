@@ -3,7 +3,7 @@ import { lookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
-import { siteUrl } from "@/lib/email/links";
+import { REPO_URL } from "@/lib/project";
 import { isBlockedAddress } from "./address";
 import { robotsAllows } from "./robots";
 
@@ -65,7 +65,7 @@ function request(url: URL): Promise<Response> {
       {
         lookup: safeLookup,
         timeout: TIMEOUT_MS,
-        headers: { "User-Agent": `${AGENT} (+${siteUrl()})`, Accept: "text/html,text/plain;q=0.9", "Accept-Encoding": "identity" },
+        headers: { "User-Agent": `${AGENT} (+${REPO_URL})`, Accept: "text/html,text/plain;q=0.9", "Accept-Encoding": "identity" },
       },
       (res) => {
         const chunks: Buffer[] = [];

@@ -1,18 +1,18 @@
 import "server-only";
 import { cache } from "react";
 import { io } from "next/cache";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type CurrentUser = {
   id: string;
   email: string | null;
   name: string | null;
-  isAdmin: boolean;
 };
 
 /**
- * The signed-in user, or null. Reads cookies, so the calling component must be
- * inside a <Suspense> boundary. Always verify the user in Server Actions too.
+ * The local user (the proxy signs every browser in, see lib/local-user.ts), or null when Supabase isn't
+ * reachable. Reads cookies, so the calling component must be inside a <Suspense> boundary.
  * Cached per request, so the header and the page share one lookup.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -23,12 +23,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  const { data: profile } = await supabase.from("profiles").select("is_admin").eq("id", claims.sub).maybeSingle();
   const meta = (claims.user_metadata ?? {}) as Record<string, unknown>;
   return {
     id: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     name: (meta.full_name as string) ?? (meta.name as string) ?? null,
-    isAdmin: profile?.is_admin ?? false,
   };
 });
+
+/** The local user, or a 404 when there is none (Supabase not reachable). */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) notFound();
+  return user;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume } from "@/lib/resume/document";
-import { digestSince, fitsPreferences, isCandidate, isDigestDue, matchLevel, resumeEmbeddingText, seniorityFits } from "./rules";
+import { fitsPreferences, isCandidate, matchLevel, resumeEmbeddingText, seniorityFits } from "./rules";
 
 const anyPrefs = { cities: [], workModes: [], remoteAbroad: true };
 const job = { seniority: "mid", work_mode: "hybrid", remote_abroad: false, cities: ["Beograd"] };
@@ -45,31 +45,6 @@ describe("fitsPreferences", () => {
   });
 });
 
-describe("digest schedule", () => {
-  // 2026-12-21 is a Monday; 07:00 UTC = 08:00 in Belgrade
-  const monday = new Date("2026-12-21T07:00:00Z");
-  const tuesday = new Date("2026-12-22T07:00:00Z");
-  it("never sends when off", () => {
-    expect(isDigestDue("off", null, monday)).toBe(false);
-  });
-  it("daily: every run that is at least 20 hours after the last one", () => {
-    expect(isDigestDue("daily", null, tuesday)).toBe(true);
-    expect(isDigestDue("daily", "2026-12-21T07:01:00Z", tuesday)).toBe(true);
-    expect(isDigestDue("daily", "2026-12-22T01:00:00Z", tuesday)).toBe(false);
-  });
-  it("weekly: Mondays only, at most every 6 days", () => {
-    expect(isDigestDue("weekly", null, monday)).toBe(true);
-    expect(isDigestDue("weekly", null, tuesday)).toBe(false);
-    expect(isDigestDue("weekly", "2026-12-14T07:02:00Z", monday)).toBe(true);
-    expect(isDigestDue("weekly", "2026-12-17T07:00:00Z", monday)).toBe(false);
-  });
-  it("starts from the last digest, or one day / one week back", () => {
-    expect(digestSince("daily", "2026-12-20T07:00:00.000Z", monday)).toBe("2026-12-20T07:00:00.000Z");
-    expect(digestSince("daily", null, monday)).toBe("2026-12-20T07:00:00.000Z");
-    expect(digestSince("weekly", null, monday)).toBe("2026-12-14T07:00:00.000Z");
-  });
-});
-
 describe("matchLevel", () => {
   it("follows the rubric bands", () => {
     expect([90, 85, 84, 70, 69, 50, 49, 0].map(matchLevel)).toEqual(
@@ -91,5 +66,12 @@ describe("resumeEmbeddingText", () => {
       "Technologies: Java, SQL, React",
     ]);
     expect(text).not.toMatch(/\n\n/);
+  });
+
+  it("puts the desired position first when there is one", () => {
+    const data = emptyResume();
+    data.basics.headline = "Backend Developer";
+    const text = resumeEmbeddingText(data, "backend", "mid", "Looking for: Data engineer; data");
+    expect(text.split("\n").slice(0, 2)).toEqual(["Looking for: Data engineer; data", "Backend Developer"]);
   });
 });

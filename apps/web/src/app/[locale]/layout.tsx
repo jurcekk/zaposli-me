@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
-import { Suspense } from "react";
 import Link from "next/link";
 import "../globals.css";
 import { locales } from "@/i18n/config";
@@ -9,7 +8,6 @@ import { MainNav } from "@/components/main-nav";
 import { REPO_URL } from "@/lib/project";
 import { hasOpenAIKey } from "@/lib/ai/client";
 import { LanguageSwitch } from "@/components/language-switch";
-import { UserMenu } from "@/components/user-menu";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
 
@@ -20,9 +18,9 @@ export async function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
   return {
-    title: { default: dict.meta.title, template: "%s | Rezime" },
+    title: { default: dict.meta.title, template: "%s | rezime" },
     description: dict.meta.description,
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    robots: { index: false, follow: false },
   };
 }
 
@@ -40,28 +38,24 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             </Link>
             <MainNav
               items={[
-                { href: `/${locale}/jobs`, label: dict.nav.jobs },
-                { href: `/${locale}/salaries`, label: dict.nav.salaries },
-                { href: `/${locale}/matches`, label: dict.nav.matches },
                 { href: `/${locale}/cv`, label: dict.nav.cv },
+                { href: `/${locale}/matches`, label: dict.nav.matches },
+                { href: `/${locale}/jobs`, label: dict.nav.jobs },
                 { href: `/${locale}/tracker`, label: dict.nav.tracker },
-                { href: `/${locale}/assistant`, label: dict.nav.assistant },
+                { href: `/${locale}/crawler`, label: dict.nav.crawler },
               ]}
               more={[
                 { href: `/${locale}/ats`, label: dict.nav.ats },
-                { href: `/${locale}/learn`, label: dict.nav.learn },
+                { href: `/${locale}/settings`, label: dict.nav.settings },
               ]}
               moreLabel={dict.nav.more}
               menuLabel={dict.nav.menu}
             >
               <LanguageSwitch label={dict.nav.language} />
             </MainNav>
-            <div className="hidden md:block">
+            <div className="ml-auto hidden md:block">
               <LanguageSwitch label={dict.nav.language} />
             </div>
-            <Suspense fallback={<span className="h-8 w-20" />}>
-              <UserMenu locale={locale} loginLabel={dict.nav.login} logoutLabel={dict.nav.logout} adminLabel={dict.admin.nav} settingsLabel={dict.nav.settings} />
-            </Suspense>
           </div>
         </header>
         {!hasOpenAIKey() && (

@@ -5,10 +5,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Log of AI actions (usage_events.kind), so people can see how much they use their own OpenAI key.
  * There are no limits: everyone runs the app with their own key.
  */
-// match: one event per job scored against a CV (page, job page or email digest)
+// match: one event per job scored against a CV (matches page or job page)
 // letter_rewrite: one rewritten cover letter paragraph
-export type UsageKind =
-  | "review" | "match" | "tailor" | "cover_letter" | "letter_rewrite" | "chat" | "ats_check" | "learning_plan";
+export type UsageKind = "review" | "match" | "tailor" | "cover_letter" | "letter_rewrite" | "ats_check";
 
 export async function recordUsage(userId: string, kind: UsageKind, count = 1): Promise<void> {
   if (count < 1) return;

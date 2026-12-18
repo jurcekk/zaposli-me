@@ -134,7 +134,7 @@ async function JobDetail({
             </div>
           )}
           <Suspense fallback={<div className="h-24 rounded-lg border border-indigo-200 bg-indigo-50" />}>
-            <JobMatch jobId={job.id} slug={job.slug} locale={locale} dict={dict} />
+            <JobMatch jobId={job.id} locale={locale} dict={dict} />
           </Suspense>
           <Suspense fallback={null}>
             <JobTailor jobId={job.id} locale={locale} dict={dict} />
@@ -160,8 +160,8 @@ async function JobDetail({
   );
 }
 
-/** The signed-in user's match with this job: stored score, a button to score it, or a sign-in prompt. */
-async function JobMatch({ jobId, slug, locale, dict }: { jobId: string; slug: string; locale: Locale; dict: Dictionary }) {
+/** The user's match with this job: stored score, a button to score it, or a prompt to add a CV. */
+async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
   const user = await getCurrentUser();
   const box = "rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm";
   const prompt = (href: string, label: string, hint: string) => (
@@ -173,7 +173,7 @@ async function JobMatch({ jobId, slug, locale, dict }: { jobId: string; slug: st
       </Link>
     </div>
   );
-  if (!user) return prompt(`/${locale}/login?next=${encodeURIComponent(`/${locale}/jobs/${slug}`)}`, dict.matches.signIn, dict.job.matchHint);
+  if (!user) return null;
 
   const supabase = await createClient();
   const resume = await primaryResume(supabase, user.id);

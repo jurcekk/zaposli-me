@@ -1,71 +1,67 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
-import { isLocale } from "@/i18n/config";
-import { deleteUserAccount } from "@/lib/account/service";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
-import { CITIES, WORK_MODES } from "@/lib/jobs";
+import { CATEGORIES, CITIES, SENIORITIES, WORK_MODES } from "@/lib/jobs";
 import { createClient } from "@/lib/supabase/server";
 
 export type SettingsState = { status: "saved" | "error" } | null;
 
 const Settings = z.object({
+  role: z.string().trim().max(120),
+  categories: z.array(z.enum(CATEGORIES)),
+  seniority: z.union([z.literal(""), z.enum(SENIORITIES)]),
   cities: z.array(z.enum(CITIES)),
   workModes: z.array(z.enum(WORK_MODES)),
   remoteAbroad: z.boolean(),
-  digest: z.enum(["off", "daily", "weekly"]),
 });
 
 export async function saveSettings(_previous: SettingsState, form: FormData): Promise<SettingsState> {
   const user = await getCurrentUser();
   if (!user) return { status: "error" };
   const parsed = Settings.safeParse({
+    role: form.get("role") ?? "",
+    categories: form.getAll("categories"),
+    seniority: form.get("seniority") ?? "",
     cities: form.getAll("cities"),
     workModes: form.getAll("workModes"),
     remoteAbroad: form.get("remoteAbroad") === "on",
-    digest: form.get("digest"),
   });
   if (!parsed.success) return { status: "error" };
+  const { role, categories, seniority, cities, workModes, remoteAbroad } = parsed.data;
 
   const supabase = await createClient();
-  const [profile, prefs] = await Promise.all([
-    supabase
-      .from("profiles")
-      .update({
-        preferred_cities: parsed.data.cities,
-        preferred_work_modes: parsed.data.workModes,
-        open_to_remote_abroad: parsed.data.remoteAbroad,
-      })
-      .eq("id", user.id),
-    supabase
-      .from("email_prefs")
-      .upsert({ user_id: user.id, digest: parsed.data.digest, updated_at: new Date().toISOString() }),
-  ]);
-  if (profile.error || prefs.error) {
-    console.error("Failed to save settings", profile.error ?? prefs.error);
+  const { data: before } = await supabase
+    .from("profiles")
+    .select("target_role, target_categories, target_seniority")
+    .eq("id", user.id)
+    .single();
+  const target = { target_role: role || null, target_categories: categories, target_seniority: seniority || null };
+  const targetChanged =
+    (before?.target_role ?? null) !== target.target_role ||
+    (before?.target_seniority ?? null) !== target.target_seniority ||
+    [...(before?.target_categories ?? [])].sort().join() !== [...categories].sort().join();
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      ...target,
+      // The position is part of the matching vectors: they are made again on next use
+      ...(targetChanged && { target_embedding: null }),
+      preferred_cities: cities,
+      preferred_work_modes: workModes,
+      open_to_remote_abroad: remoteAbroad,
+    })
+    .eq("id", user.id);
+  if (!error && targetChanged) {
+    const cleared = await supabase.from("resumes").update({ embedding: null }).eq("user_id", user.id);
+    if (cleared.error) console.error("Failed to clear CV vectors", cleared.error);
+  }
+  if (error) {
+    console.error("Failed to save settings", error);
     return { status: "error" };
   }
   refresh();
   return { status: "saved" };
-}
-
-export type DeleteAccountState = { status: "confirm" | "error" } | null;
-
-/** Deletes the account and all its data, after the person typed the confirmation word. */
-export async function deleteAccount(_previous: DeleteAccountState, form: FormData): Promise<DeleteAccountState> {
-  const user = await getCurrentUser();
-  if (!user) return { status: "error" };
-  const confirmation = String(form.get("confirm") ?? "").trim().toUpperCase();
-  if (confirmation !== "OBRIŠI" && confirmation !== "OBRISI" && confirmation !== "DELETE") return { status: "confirm" };
-  const locale = String(form.get("locale"));
-  try {
-    await deleteUserAccount(user.id);
-  } catch (error) {
-    console.error("Account deletion failed", error);
-    return { status: "error" };
-  }
-  await (await createClient()).auth.signOut(); // clears the session cookies
-  redirect(`/${isLocale(locale) ? locale : "sr"}?account=deleted`);
 }

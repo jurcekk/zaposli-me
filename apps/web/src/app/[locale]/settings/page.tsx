@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
-import { AccountSection } from "./account-section";
 import { getCurrentUser } from "@/lib/auth";
-import { CITIES, WORK_MODES } from "@/lib/jobs";
+import { CATEGORIES, CITIES, SENIORITIES, WORK_MODES } from "@/lib/jobs";
 import { createClient } from "@/lib/supabase/server";
+import { loadTarget } from "@/lib/target";
 import { monthlyUsage, type UsageKind } from "@/lib/usage";
 import { SettingsForm } from "./settings-form";
 
@@ -23,7 +23,6 @@ export default async function SettingsPage() {
       <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Settings dict={dict} />
         <AiUsage dict={dict} />
-        <AccountSection locale={locale} labels={dict.account} />
       </Suspense>
     </div>
   );
@@ -33,18 +32,34 @@ async function Settings({ dict }: { dict: Dictionary }) {
   const user = await getCurrentUser();
   if (!user) notFound();
   const supabase = await createClient();
-  const [{ data: profile }, { data: prefs }] = await Promise.all([
-    supabase.from("profiles").select("preferred_cities, preferred_work_modes, open_to_remote_abroad").eq("id", user.id).single(),
-    supabase.from("email_prefs").select("digest").eq("user_id", user.id).maybeSingle(),
+  const [{ data: profile }, target] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("target_role, target_categories, target_seniority, preferred_cities, preferred_work_modes, open_to_remote_abroad")
+      .eq("id", user.id)
+      .single(),
+    loadTarget(supabase, user.id),
   ]);
+  // What the CV suggests, shown while the person hasn't set a position of their own
+  const fromCv =
+    target?.source === "cv"
+      ? [target.role, ...target.categories.map((c) => dict.category[c]), target.seniority ? dict.seniority[target.seniority] : null]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
   return (
     <SettingsForm
       values={{
+        role: profile?.target_role ?? "",
+        categories: profile?.target_categories ?? [],
+        seniority: profile?.target_seniority ?? "",
         cities: profile?.preferred_cities ?? [],
         workModes: profile?.preferred_work_modes ?? [],
         remoteAbroad: profile?.open_to_remote_abroad ?? true,
-        digest: prefs?.digest ?? "weekly",
       }}
+      fromCv={fromCv}
+      categories={CATEGORIES.filter((c) => c !== "other_tech").map((c) => ({ value: c, label: dict.category[c] }))}
+      seniorities={SENIORITIES.map((s) => ({ value: s, label: dict.seniority[s] }))}
       cities={CITIES}
       workModes={WORK_MODES.map((mode) => ({ value: mode, label: dict.workMode[mode] }))}
       labels={dict.settings}
@@ -52,7 +67,7 @@ async function Settings({ dict }: { dict: Dictionary }) {
   );
 }
 
-const USAGE_ORDER: UsageKind[] = ["review", "match", "tailor", "cover_letter", "letter_rewrite", "ats_check", "learning_plan", "chat"];
+const USAGE_ORDER: UsageKind[] = ["review", "match", "tailor", "cover_letter", "letter_rewrite", "ats_check"];
 
 /** How much the person used their own OpenAI key this month (cost is on their OpenAI dashboard). */
 async function AiUsage({ dict }: { dict: Dictionary }) {

@@ -1,8 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
-
-const SIGNED_IN_SECTIONS = new Set(["admin", "assistant", "ats", "cv", "letters", "matches", "learn", "settings", "tracker"]);
+import type { Database } from "@/lib/database.types";
+import { signInLocalUser } from "@/lib/local-user";
 
 function preferredLocale(request: NextRequest) {
   const cookie = request.cookies.get("locale")?.value;
@@ -18,9 +18,8 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1) Locale in the path: /jobs -> /sr/jobs
-  const isAuthRoute = pathname.startsWith("/auth/");
   const firstSegment = pathname.split("/")[1];
-  if (!isAuthRoute && !isLocale(firstSegment)) {
+  if (!isLocale(firstSegment)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${preferredLocale(request)}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);
@@ -28,7 +27,7 @@ export async function proxy(request: NextRequest) {
 
   // 2) Refresh the Supabase session (cookies)
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
@@ -49,25 +48,23 @@ export async function proxy(request: NextRequest) {
   // Don't put code between createServerClient and getClaims (Supabase recommendation)
   const { data } = await supabase.auth.getClaims();
 
-  // 3) Signed-in area: send visitors to the login page first (pages check admin rights themselves)
-  if (isLocale(firstSegment) && SIGNED_IN_SECTIONS.has(pathname.split("/")[2]) && !data?.claims) {
-    const url = request.nextUrl.clone();
-    url.pathname = `/${firstSegment}/login`;
-    url.search = `?next=${encodeURIComponent(pathname)}`;
-    const redirect = NextResponse.redirect(url);
-    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-    return redirect;
+  // 3) No session yet: sign in as the local user (see lib/local-user.ts). The new session cookies go on
+  // both the request (for this render) and the response, through setAll above.
+  if (!data?.claims) {
+    try {
+      await signInLocalUser(supabase);
+    } catch (error) {
+      console.error("Local sign-in failed (is Supabase running? npm run db:start)", error);
+    }
   }
 
-  if (isLocale(firstSegment)) {
-    response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
-  }
+  response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   return response;
 }
 
 export const config = {
   matcher: [
-    // Everything except API routes (no locale, no session), static files and Next.js internals
-    "/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    // Everything except static files and Next.js internals
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
   ],
 };

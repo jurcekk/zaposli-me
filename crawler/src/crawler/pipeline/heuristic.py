@@ -10,7 +10,7 @@ import re
 
 from crawler.pipeline.normalize import JobExtraction
 
-_CATEGORY_RULES: list[tuple[str, str]] = [
+CATEGORY_RULES: list[tuple[str, str]] = [
     (r"\b(qa|test|tester|quality)\b", "qa"),
     (r"\b(devops|sre|cloud|platform|infrastructure|sistem|system administrator|sysadmin)\b", "devops_cloud"),
     (r"\b(machine learning|ml|ai|llm|nlp|computer vision)\b", "ml_ai"),
@@ -18,14 +18,14 @@ _CATEGORY_RULES: list[tuple[str, str]] = [
     (r"\b(security|bezbednost|soc|pentest)\b", "security"),
     (r"\b(android|ios|mobile|flutter|react native)\b", "mobile"),
     (r"\b(full ?stack)\b", "fullstack"),
-    (r"\b(frontend|front-end|react|angular|vue)\b", "frontend"),
-    (r"\b(backend|back-end|java|\.net|python|golang|go|node|php)\b", "backend"),
+    (r"\b(frontend|front-end|react|angular|vue|javascript|typescript)\b", "frontend"),
+    (r"\b(backend|back-end|java|\.net|python|golang|go|node|php|spring|django|laravel|symfony|ruby|rails|scala|rust|elixir)\b", "backend"),
     (r"\b(embedded|firmware|fpga)\b", "embedded"),
     (r"\b(game|unity|unreal)\b", "game_dev"),
     (r"\b(ux|ui|designer|dizajner)\b", "design_ux"),
     (r"\b(product|project|scrum|owner|manager|menadzer)\b", "product_project"),
 ]
-_SENIORITY_RULES: list[tuple[str, str]] = [
+SENIORITY_RULES: list[tuple[str, str]] = [
     (r"\b(intern|internship|praksa|praktikant|student)\b", "intern"),
     (r"\b(junior|jr)\b", "junior"),
     (r"\b(medior|mid|intermediate)\b", "mid"),
@@ -48,8 +48,8 @@ def heuristic_extract(title: str, meta: dict) -> JobExtraction:
     return JobExtraction(
         daily_work="",
         role_family="software_development",
-        category=_first_match(_CATEGORY_RULES, lower, "other_tech"),
-        seniority=_first_match(_SENIORITY_RULES, lower, "unknown"),
+        category=_first_match(CATEGORY_RULES, lower, "other_tech"),
+        seniority=_first_match(SENIORITY_RULES, lower, "unknown"),
         technologies=meta.get("tags") or [],
         locations=meta.get("localities") or [],
         available_in_serbia=True,
