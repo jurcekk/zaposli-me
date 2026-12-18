@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"resume_reviews": {
                   Row: {
-                    "categories": NonNullable<Json>,"checks": NonNullable<Json>,"created_at": string,"id": string,"model": string | null,"overall": number,"resume_id": string,"suggestions": NonNullable<Json>,"user_id": string
+                    "categories": NonNullable<Json>,"checks": NonNullable<Json>,"created_at": string,"id": string,"locale": string | null,"model": string | null,"overall": number,"resume_id": string,"strengths": NonNullable<Json>,"suggestions": NonNullable<Json>,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "categories": NonNullable<Json>,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"model"?: string | null,"overall": number,"resume_id": string,"suggestions": NonNullable<Json>,"user_id": string
+                    "categories": NonNullable<Json>,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"locale"?: string | null,"model"?: string | null,"overall": number,"resume_id": string,"strengths"?: NonNullable<Json>,"suggestions": NonNullable<Json>,"user_id": string
                   }
                   Update: {
-                    "categories"?: NonNullable<Json>,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"model"?: string | null,"overall"?: number,"resume_id"?: string,"suggestions"?: NonNullable<Json>,"user_id"?: string
+                    "categories"?: NonNullable<Json>,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"locale"?: string | null,"model"?: string | null,"overall"?: number,"resume_id"?: string,"strengths"?: NonNullable<Json>,"suggestions"?: NonNullable<Json>,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -325,14 +325,14 @@ isOneToOne: false
                   ]
                 },"resumes": {
                   Row: {
-                    "created_at": string,"data": NonNullable<Json>,"embedding": string | null,"file_path": string | null,"file_type": string | null,"id": string,"is_primary": boolean,"language": string | null,"raw_text": string | null,"source": string,"template": string,"title": string,"updated_at": string,"user_id": string
+                    "created_at": string,"data": NonNullable<Json>,"embedding": string | null,"file_facts": NonNullable<Json>,"file_path": string | null,"file_type": string | null,"id": string,"is_primary": boolean,"language": string | null,"raw_text": string | null,"role_category": Database["public"]['Enums']["job_category"] | null,"seniority": Database["public"]['Enums']["seniority"] | null,"source": string,"template": string,"title": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"embedding"?: string | null,"file_path"?: string | null,"file_type"?: string | null,"id"?: string,"is_primary"?: boolean,"language"?: string | null,"raw_text"?: string | null,"source"?: string,"template"?: string,"title"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"embedding"?: string | null,"file_facts"?: NonNullable<Json>,"file_path"?: string | null,"file_type"?: string | null,"id"?: string,"is_primary"?: boolean,"language"?: string | null,"raw_text"?: string | null,"role_category"?: Database["public"]['Enums']["job_category"] | null,"seniority"?: Database["public"]['Enums']["seniority"] | null,"source"?: string,"template"?: string,"title"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"embedding"?: string | null,"file_path"?: string | null,"file_type"?: string | null,"id"?: string,"is_primary"?: boolean,"language"?: string | null,"raw_text"?: string | null,"source"?: string,"template"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"embedding"?: string | null,"file_facts"?: NonNullable<Json>,"file_path"?: string | null,"file_type"?: string | null,"id"?: string,"is_primary"?: boolean,"language"?: string | null,"raw_text"?: string | null,"role_category"?: Database["public"]['Enums']["job_category"] | null,"seniority"?: Database["public"]['Enums']["seniority"] | null,"source"?: string,"template"?: string,"title"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

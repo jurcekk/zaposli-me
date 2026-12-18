@@ -70,6 +70,24 @@ update public.profiles set is_admin = true
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
+## CV review
+
+`/sr/cv` (signed in): the browser uploads a PDF or DOCX (also a LinkedIn profile PDF) straight to the private
+`resumes` storage bucket, into the user's own folder; a Server Action then:
+
+1. sniffs the real file type and extracts the text, page count, links and whether there is a photo
+   (`src/lib/resume/extract.ts`); scanned PDFs without text are rejected;
+2. parses the CV into structured data with the fast model (`src/lib/ai/resume.ts`), copying the CV's own words;
+3. runs deterministic checks (`src/lib/resume/checks.ts`): length, contact, profile links, sections, dates,
+   measurable results, JMBG (with control digit), birth date / marital status / nationality, photo;
+4. reviews it with the smart model against the most requested technologies in active jobs of the same field;
+   four categories score 1–5 (format & ATS, impact, skills vs. market, local conventions), the checks cap
+   them (e.g. a JMBG caps local conventions at 1), and the overall score is their weighted average.
+
+Suggestions quote the CV and never invent facts: numbers to add are left as `[placeholders]`.
+Consent to CV processing is asked once and stored on the profile. Free accounts get 3 reviews a month
+(`src/lib/usage.ts`); admins have no limit. Web unit tests: `npm test` in `apps/web`.
+
 ## Job sources
 
 | Source | Method | Notes |

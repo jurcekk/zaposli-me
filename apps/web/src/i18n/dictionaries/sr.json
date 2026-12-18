@@ -178,5 +178,151 @@
       "text": "Proveri unos (linkovi moraju počinjati sa http:// ili https://) i pokušaj ponovo.",
       "retry": "Pokušaj ponovo"
     }
+  },
+  "cv": {
+    "title": "Moj CV",
+    "subtitle": "Otpremi CV i dobij ocenu od 1 do 5 sa konkretnim predlozima, prilagođenu IT tržištu u Srbiji.",
+    "defaultTitle": "CV",
+    "upload": {
+      "title": "Otpremi CV",
+      "hint": "PDF ili DOCX do 10 MB. Može i PDF izvoz LinkedIn profila (Više → Sačuvaj kao PDF).",
+      "choose": "Izaberi fajl",
+      "submit": "Oceni CV",
+      "consent": "Saglasan/na sam da se moj CV obrađuje radi ocene i preporuka oglasa, uključujući obradu putem OpenAI API-ja. CV i sve ocene mogu da obrišem u svakom trenutku.",
+      "uploading": "Otpremamo fajl…",
+      "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…",
+      "quota": "Ocene ovog meseca: {used} od {limit}"
+    },
+    "errors": {
+      "unsupported": "Podržani su samo PDF i DOCX fajlovi.",
+      "unreadable": "Fajl ne može da se pročita. Proveri da li je oštećen ili zaštićen lozinkom.",
+      "no_text": "U fajlu nema teksta (verovatno je skeniran). Otpremi PDF izvezen iz Worda, Google Docs-a ili LinkedIn-a.",
+      "too_large": "Fajl je veći od 10 MB.",
+      "auth": "Sesija je istekla. Prijavi se ponovo.",
+      "consent": "Za ocenu je potrebna saglasnost za obradu CV-a.",
+      "quota": "Iskoristio/la si besplatne ocene za ovaj mesec.",
+      "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
+      "failed": "Nešto nije u redu. Pokušaj ponovo.",
+      "upload": "Otpremanje nije uspelo. Pokušaj ponovo."
+    },
+    "list": {
+      "title": "Moji CV-jevi",
+      "empty": "Još nisi otpremio/la nijedan CV.",
+      "primary": "Glavni",
+      "linkedin": "LinkedIn",
+      "noReview": "Bez ocene",
+      "uploaded": "Otpremljen {date}"
+    },
+    "review": {
+      "back": "← Moji CV-jevi",
+      "score": "Ukupna ocena",
+      "outOf": "od 5",
+      "levels": {
+        "low": "Treba dosta rada",
+        "fair": "Solidno, ima prostora za napredak",
+        "good": "Dobar CV",
+        "great": "Odličan CV"
+      },
+      "inferred": "Prepoznata oblast: {category} · nivo: {seniority}",
+      "categoriesTitle": "Ocene po kategorijama",
+      "categories": {
+        "ats_format": "Format i ATS",
+        "impact": "Rezultati i formulacije",
+        "market_skills": "Veštine prema tržištu",
+        "local_conventions": "Lokalni običaji"
+      },
+      "strengths": "Šta je već dobro",
+      "suggestions": "Predlozi za poboljšanje",
+      "priority": {
+        "high": "Važno",
+        "medium": "Srednje",
+        "low": "Sitnica"
+      },
+      "before": "Sada",
+      "after": "Predlog",
+      "placeholderNote": "Delove u [uglastim zagradama] popuni svojim podacima. AI ne izmišlja iskustvo ni brojeve.",
+      "checksTitle": "Provere",
+      "marketTitle": "Najtraženije tehnologije: {category}",
+      "marketNote": "Iz {jobs} aktivnih oglasa. Zeleno: ima ih u tvom CV-u.",
+      "again": "Oceni ponovo",
+      "againPending": "Ocenjujemo…",
+      "delete": "Obriši CV",
+      "deleteConfirm": "Obrisati ovaj CV i sve njegove ocene?",
+      "missing": "Ocena nije napravljena. Pokušaj ponovo.",
+      "reviewedAt": "Ocenjeno {date}",
+      "aiNote": "Ocenu je napravio AI na osnovu teksta tvog CV-a i aktuelnih oglasa. Koristi je kao savet, ne kao presudu."
+    },
+    "checks": {
+      "length": {
+        "label": "Dužina",
+        "pass": "Broj strana: {value}. Idealno je 1–2.",
+        "warn": "Broj strana: {value}. Skrati na 1–2 ako možeš.",
+        "fail": "Broj strana: {value}. Predugačko, skrati na 1–2."
+      },
+      "contact": {
+        "label": "Kontakt",
+        "pass": "Email i telefon su navedeni.",
+        "warn": "Nedostaje email ili telefon.",
+        "fail": "Nema kontakt podataka."
+      },
+      "links": {
+        "label": "Profili",
+        "pass": "Ima link ka LinkedIn ili GitHub profilu.",
+        "warn": "Dodaj link ka LinkedIn ili GitHub profilu.",
+        "fail": ""
+      },
+      "sections": {
+        "label": "Sekcije",
+        "pass": "Ima iskustvo, obrazovanje i veštine.",
+        "warn": "Nedostaje: {value}.",
+        "fail": "Nedostaje: {value}."
+      },
+      "summary": {
+        "label": "Profil",
+        "pass": "Ima kratak profil ili naslov.",
+        "warn": "Dodaj kratak profil (2–3 rečenice) ili naslov ispod imena.",
+        "fail": ""
+      },
+      "experience_dates": {
+        "label": "Datumi",
+        "pass": "Sva iskustva imaju datume.",
+        "warn": "Iskustva bez datuma: {value}.",
+        "fail": ""
+      },
+      "quantified": {
+        "label": "Merljivi rezultati",
+        "pass": "{value}% stavki ima brojeve ili merljive rezultate.",
+        "warn": "Samo {value}% stavki ima brojeve. Dodaj merljive rezultate.",
+        "fail": "Samo {value}% stavki ima brojeve. Dodaj merljive rezultate."
+      },
+      "jmbg": {
+        "label": "JMBG",
+        "pass": "Nema JMBG-a.",
+        "warn": "",
+        "fail": "CV sadrži JMBG. Obavezno ga ukloni: JMBG se nikad ne šalje uz CV."
+      },
+      "personal_data": {
+        "label": "Lični podaci",
+        "pass": "Nema nepotrebnih ličnih podataka.",
+        "warn": "Ukloni: {value}. IT firme to ne traže.",
+        "fail": ""
+      },
+      "photo": {
+        "label": "Fotografija",
+        "pass": "Bez fotografije.",
+        "warn": "CV ima fotografiju. Strane i mnoge domaće IT firme je ne očekuju.",
+        "fail": ""
+      }
+    },
+    "sections": {
+      "experience": "radno iskustvo",
+      "education": "obrazovanje",
+      "skills": "veštine"
+    },
+    "personalData": {
+      "birth_date": "datum rođenja",
+      "marital_status": "bračno stanje",
+      "nationality": "državljanstvo"
+    }
   }
 }

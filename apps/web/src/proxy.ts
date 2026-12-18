@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
 
+const SIGNED_IN_SECTIONS = new Set(["admin", "cv"]);
+
 function preferredLocale(request: NextRequest) {
   const cookie = request.cookies.get("locale")?.value;
   if (isLocale(cookie)) return cookie;
@@ -48,7 +50,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   // 3) Signed-in area: send visitors to the login page first (pages check admin rights themselves)
-  if (isLocale(firstSegment) && pathname.split("/")[2] === "admin" && !data?.claims) {
+  if (isLocale(firstSegment) && SIGNED_IN_SECTIONS.has(pathname.split("/")[2]) && !data?.claims) {
     const url = request.nextUrl.clone();
     url.pathname = `/${firstSegment}/login`;
     url.search = `?next=${encodeURIComponent(pathname)}`;

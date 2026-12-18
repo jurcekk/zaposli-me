@@ -178,5 +178,151 @@
       "text": "Check your input (links must start with http:// or https://) and try again.",
       "retry": "Try again"
     }
+  },
+  "cv": {
+    "title": "My CV",
+    "subtitle": "Upload your CV and get a 1–5 score with specific suggestions, tuned to the IT job market in Serbia.",
+    "defaultTitle": "CV",
+    "upload": {
+      "title": "Upload a CV",
+      "hint": "PDF or DOCX up to 10 MB. A LinkedIn profile PDF works too (More → Save to PDF).",
+      "choose": "Choose a file",
+      "submit": "Review my CV",
+      "consent": "I agree that my CV is processed for the review and job recommendations, including processing through the OpenAI API. I can delete the CV and all reviews at any time.",
+      "uploading": "Uploading…",
+      "processing": "Reading and reviewing your CV. This takes up to a minute…",
+      "quota": "Reviews this month: {used} of {limit}"
+    },
+    "errors": {
+      "unsupported": "Only PDF and DOCX files are supported.",
+      "unreadable": "The file can't be read. Check that it isn't damaged or password-protected.",
+      "no_text": "The file has no text (it's probably scanned). Upload a PDF exported from Word, Google Docs or LinkedIn.",
+      "too_large": "The file is larger than 10 MB.",
+      "auth": "Your session expired. Please sign in again.",
+      "consent": "The review needs your consent to process the CV.",
+      "quota": "You've used this month's free reviews.",
+      "service": "The AI service is unavailable right now. Try again in a few minutes.",
+      "failed": "Something went wrong. Please try again.",
+      "upload": "The upload failed. Please try again."
+    },
+    "list": {
+      "title": "My CVs",
+      "empty": "You haven't uploaded a CV yet.",
+      "primary": "Primary",
+      "linkedin": "LinkedIn",
+      "noReview": "Not reviewed",
+      "uploaded": "Uploaded {date}"
+    },
+    "review": {
+      "back": "← My CVs",
+      "score": "Overall score",
+      "outOf": "out of 5",
+      "levels": {
+        "low": "Needs a lot of work",
+        "fair": "Solid, with room to improve",
+        "good": "Good CV",
+        "great": "Excellent CV"
+      },
+      "inferred": "Detected field: {category} · level: {seniority}",
+      "categoriesTitle": "Scores by category",
+      "categories": {
+        "ats_format": "Format & ATS",
+        "impact": "Impact & wording",
+        "market_skills": "Skills vs. market",
+        "local_conventions": "Local conventions"
+      },
+      "strengths": "What already works",
+      "suggestions": "Suggestions",
+      "priority": {
+        "high": "Important",
+        "medium": "Medium",
+        "low": "Minor"
+      },
+      "before": "Now",
+      "after": "Suggested",
+      "placeholderNote": "Fill in the parts in [square brackets] with your own data. The AI doesn't invent experience or numbers.",
+      "checksTitle": "Checks",
+      "marketTitle": "Most requested technologies: {category}",
+      "marketNote": "From {jobs} active jobs. Green: already in your CV.",
+      "again": "Review again",
+      "againPending": "Reviewing…",
+      "delete": "Delete CV",
+      "deleteConfirm": "Delete this CV and all its reviews?",
+      "missing": "The review wasn't created. Please try again.",
+      "reviewedAt": "Reviewed {date}",
+      "aiNote": "This review was made by AI from your CV's text and current job postings. Treat it as advice, not a verdict."
+    },
+    "checks": {
+      "length": {
+        "label": "Length",
+        "pass": "Pages: {value}. 1–2 is ideal.",
+        "warn": "Pages: {value}. Shorten it to 1–2 if you can.",
+        "fail": "Pages: {value}. Too long, shorten it to 1–2."
+      },
+      "contact": {
+        "label": "Contact",
+        "pass": "Email and phone are listed.",
+        "warn": "Email or phone is missing.",
+        "fail": "No contact details."
+      },
+      "links": {
+        "label": "Profiles",
+        "pass": "Links to a LinkedIn or GitHub profile.",
+        "warn": "Add a link to your LinkedIn or GitHub profile.",
+        "fail": ""
+      },
+      "sections": {
+        "label": "Sections",
+        "pass": "Has experience, education and skills.",
+        "warn": "Missing: {value}.",
+        "fail": "Missing: {value}."
+      },
+      "summary": {
+        "label": "Profile",
+        "pass": "Has a short profile or headline.",
+        "warn": "Add a short profile (2–3 sentences) or a headline under your name.",
+        "fail": ""
+      },
+      "experience_dates": {
+        "label": "Dates",
+        "pass": "Every role has dates.",
+        "warn": "Roles without dates: {value}.",
+        "fail": ""
+      },
+      "quantified": {
+        "label": "Measurable results",
+        "pass": "{value}% of bullets have numbers or measurable results.",
+        "warn": "Only {value}% of bullets have numbers. Add measurable results.",
+        "fail": "Only {value}% of bullets have numbers. Add measurable results."
+      },
+      "jmbg": {
+        "label": "Personal ID (JMBG)",
+        "pass": "No JMBG.",
+        "warn": "",
+        "fail": "The CV contains a JMBG. Remove it: never send your personal ID number with a CV."
+      },
+      "personal_data": {
+        "label": "Personal data",
+        "pass": "No unnecessary personal data.",
+        "warn": "Remove: {value}. IT companies don't ask for it.",
+        "fail": ""
+      },
+      "photo": {
+        "label": "Photo",
+        "pass": "No photo.",
+        "warn": "The CV has a photo. Foreign and many local IT companies don't expect one.",
+        "fail": ""
+      }
+    },
+    "sections": {
+      "experience": "work experience",
+      "education": "education",
+      "skills": "skills"
+    },
+    "personalData": {
+      "birth_date": "birth date",
+      "marital_status": "marital status",
+      "nationality": "nationality"
+    }
   }
 }
