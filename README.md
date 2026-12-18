@@ -106,7 +106,7 @@ Consent to CV processing is asked once and stored on the profile. Free accounts 
 
 Each scored job counts toward the monthly `match` quota (`src/lib/usage.ts`). Settings live at `/sr/settings`.
 
-The digest (`src/lib/matching/digest.ts`) runs from `GET /api/cron/digest` with
+The digest (`src/lib/matching/digest.ts`) and tracker reminders run from `GET /api/cron/digest` with
 `Authorization: Bearer $CRON_SECRET`, once a day (`vercel.json`: 07:00 UTC). Daily digests go out every day,
 weekly ones on Mondays. It scores jobs first seen since the last digest and emails up to 10 matches of 50%
 or more. Every email has a signed unsubscribe link (`EMAIL_LINK_SECRET`) and a one-click
@@ -136,6 +136,11 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/dig
   server-side with SSRF guards (`src/lib/ats/fetch-job.ts`: http(s) on default ports, internal addresses
   blocked for IP literals and at connect time after DNS, size and time limits, robots.txt respected);
   LinkedIn links are refused with a request to paste the text.
+
+- **Application tracker** (`/sr/tracker`): a board with five statuses (drag a card or use its status menu).
+  Jobs from our listings are added from the job page, linked to the CV and letter made for them; jobs from
+  elsewhere are added by hand. Notes, applied date and a reminder date; reminders are emailed once on
+  their day by the same daily cron as the digest (`src/lib/tracker/reminders.ts`).
 
 Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
 

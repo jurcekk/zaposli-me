@@ -606,5 +606,47 @@
       "not_html": "The link doesn't lead to a text page. Paste the job text.",
       "no_text": "We found no job text on the page (it's probably loaded later). Paste the job text."
     }
+  },
+  "tracker": {
+    "title": "Applications",
+    "subtitle": "Track where you've applied and what's next. Drag a card to another column or change its status.",
+    "statuses": {
+      "saved": "Saved",
+      "applied": "Applied",
+      "interview": "Interview",
+      "offer": "Offer",
+      "rejected": "Rejected"
+    },
+    "empty": "No applications yet. Save a job from its page or add one manually.",
+    "add": "Add application",
+    "addTitle": "Application for a job from another site (e.g. LinkedIn)",
+    "company": "Company",
+    "url": "Link to the job (optional)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "details": "Details",
+    "notes": "Notes",
+    "appliedAt": "Applied on",
+    "remindAt": "Reminder",
+    "delete": "Delete",
+    "deleteConfirm": "Remove this application from the tracker?",
+    "moveTo": "Status",
+    "job": "Job",
+    "original": "Original",
+    "tailoredCv": "Tailored CV",
+    "letter": "Letter",
+    "remindToday": "Reminder: today",
+    "remindIn": "Reminder in {days} d",
+    "remindOverdue": "Reminder is past",
+    "failed": "Saving failed. Please try again.",
+    "track": "Save to applications",
+    "tracked": "In applications: {status}",
+    "position": "Position"
+  },
+  "reminders": {
+    "subject": "Application reminders ({count})",
+    "intro": "Today is the day you picked for these applications:",
+    "open": "Open applications",
+    "why": "You're getting this email because you set a reminder in your application tracker."
   }
 }

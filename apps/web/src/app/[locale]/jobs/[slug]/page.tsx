@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getDictionary, getLocale, type Dictionary } from "@/i18n";
+import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { TailorButton } from "@/app/[locale]/cv/[id]/tailored/tailor-button";
 import { LetterForm } from "@/app/[locale]/letters/letter-form";
 import { CheckMatchButton } from "@/app/[locale]/matches/match-buttons";
+import { TrackButton } from "@/app/[locale]/tracker/track-button";
 import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
 import { getCurrentUser } from "@/lib/auth";
 import { getJob } from "@/lib/jobs";
@@ -88,16 +89,21 @@ async function JobDetail({
           {posted && <span>{posted}</span>}
           {deadline && <span>{deadline}</span>}
         </div>
+        <div className="flex flex-wrap items-center gap-3 pt-3">
         {primaryLink && (
           <a
             href={primaryLink.url}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="mt-3 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
+            className="inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
           >
             {dict.job.apply} ↗
           </a>
         )}
+        <Suspense fallback={null}>
+          <JobTrack jobId={job.id} locale={locale} dict={dict} />
+        </Suspense>
+        </div>
       </header>
 
       <div className="grid gap-6 md:grid-cols-[1fr_260px]">
@@ -266,4 +272,19 @@ async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; 
       )}
     </div>
   );
+}
+
+/** Save the job to the application tracker, or show where it is there. Signed-in users only. */
+async function JobTrack({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
+  if (!(await getCurrentUser())) return null;
+  const supabase = await createClient();
+  const { data: application } = await supabase.from("applications").select("status").eq("job_id", jobId).maybeSingle();
+  if (application) {
+    return (
+      <Link href={`/${locale}/tracker`} className="text-sm text-indigo-700 hover:underline">
+        {t(dict.tracker.tracked, { status: dict.tracker.statuses[application.status] })}
+      </Link>
+    );
+  }
+  return <TrackButton jobId={jobId} label={dict.tracker.track} failed={dict.tracker.failed} />;
 }

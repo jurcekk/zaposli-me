@@ -606,5 +606,47 @@
       "not_html": "Link ne vodi na stranicu sa tekstom. Nalepi tekst oglasa.",
       "no_text": "Na stranici nismo našli tekst oglasa (verovatno se učitava naknadno). Nalepi tekst oglasa."
     }
+  },
+  "tracker": {
+    "title": "Prijave",
+    "subtitle": "Sve prijave na jednom mestu, sa sledećim korakom. Prevuci karticu u drugu kolonu ili promeni status.",
+    "statuses": {
+      "saved": "Sačuvano",
+      "applied": "Prijava poslata",
+      "interview": "Intervju",
+      "offer": "Ponuda",
+      "rejected": "Odbijeno"
+    },
+    "empty": "Još nema prijava. Sačuvaj oglas sa stranice oglasa ili dodaj prijavu ručno.",
+    "add": "Dodaj prijavu",
+    "addTitle": "Prijava za oglas sa drugog sajta (npr. LinkedIn)",
+    "company": "Firma",
+    "url": "Link ka oglasu (nije obavezno)",
+    "save": "Sačuvaj",
+    "cancel": "Otkaži",
+    "details": "Detalji",
+    "notes": "Beleške",
+    "appliedAt": "Datum prijave",
+    "remindAt": "Podsetnik",
+    "delete": "Obriši",
+    "deleteConfirm": "Obrisati ovu prijavu iz praćenja?",
+    "moveTo": "Status",
+    "job": "Oglas",
+    "original": "Original",
+    "tailoredCv": "CV za oglas",
+    "letter": "Pismo",
+    "remindToday": "Podsetnik: danas",
+    "remindIn": "Podsetnik za {days} d.",
+    "remindOverdue": "Podsetnik je prošao",
+    "failed": "Čuvanje nije uspelo. Pokušaj ponovo.",
+    "track": "Sačuvaj u prijave",
+    "tracked": "U prijavama: {status}",
+    "position": "Pozicija"
+  },
+  "reminders": {
+    "subject": "Podsetnik za prijave ({count})",
+    "intro": "Za ove prijave danas je dan podsetnika:",
+    "open": "Otvori prijave",
+    "why": "Ovaj email stiže jer je u praćenju prijava postavljen podsetnik."
   }
 }

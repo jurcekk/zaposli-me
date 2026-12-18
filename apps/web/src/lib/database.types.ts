@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "applications": {
                   Row: {
-                    "applied_at": string | null,"company_name": string,"cover_letter_id": string | null,"created_at": string,"id": string,"job_id": string | null,"notes": string | null,"position": number,"remind_at": string | null,"resume_version_id": string | null,"status": Database["public"]['Enums']["application_status"],"title": string,"updated_at": string,"url": string | null,"user_id": string
+                    "applied_at": string | null,"company_name": string,"cover_letter_id": string | null,"created_at": string,"id": string,"job_id": string | null,"notes": string | null,"position": number,"remind_at": string | null,"reminded_at": string | null,"resume_version_id": string | null,"status": Database["public"]['Enums']["application_status"],"title": string,"updated_at": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_at"?: string | null,"company_name": string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title": string,"updated_at"?: string,"url"?: string | null,"user_id": string
+                    "applied_at"?: string | null,"company_name": string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"reminded_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title": string,"updated_at"?: string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "applied_at"?: string | null,"company_name"?: string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
+                    "applied_at"?: string | null,"company_name"?: string,"cover_letter_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string | null,"notes"?: string | null,"position"?: number,"remind_at"?: string | null,"reminded_at"?: string | null,"resume_version_id"?: string | null,"status"?: Database["public"]['Enums']["application_status"],"title"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {

@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { runDigest } from "@/lib/matching/digest";
+import { runReminders } from "@/lib/tracker/reminders";
 
-// Scores new jobs for every user whose digest is due, then emails them
+// Daily emails: the jobs digest (scores new jobs for users whose digest is due) and tracker reminders
 export const maxDuration = 300;
 
 function authorized(request: Request): boolean {
@@ -13,11 +14,16 @@ function authorized(request: Request): boolean {
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
-/** GET /api/cron/digest[?user=<id>&force=1] (force ignores the daily/weekly schedule, for testing). */
+/**
+ * GET /api/cron/digest: digests and reminders. For testing, ?user=<id>[&force=1] runs only that user's
+ * digest (force ignores the daily/weekly schedule).
+ */
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response("Unauthorized", { status: 401 });
   const params = new URL(request.url).searchParams;
-  const stats = await runDigest({ userId: params.get("user") ?? undefined, force: params.get("force") === "1" });
-  console.info("Digest run", stats);
-  return Response.json(stats);
+  const userId = params.get("user") ?? undefined;
+  const digest = await runDigest({ userId, force: params.get("force") === "1" });
+  const reminders = userId ? null : await runReminders();
+  console.info("Daily emails", { digest, reminders });
+  return Response.json({ digest, reminders });
 }
