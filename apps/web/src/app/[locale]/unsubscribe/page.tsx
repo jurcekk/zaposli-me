@@ -18,7 +18,7 @@ export default async function UnsubscribePage({ searchParams }: PageProps<"/[loc
     <div className="mx-auto max-w-lg px-4 py-16">
       <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
         <h1 className="text-xl font-bold">{dict.unsubscribe.title}</h1>
-        <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+        <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
           <Unsubscribe searchParams={searchParams} locale={locale} dict={dict} />
         </Suspense>
       </div>

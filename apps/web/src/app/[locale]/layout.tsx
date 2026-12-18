@@ -5,6 +5,7 @@ import Link from "next/link";
 import "../globals.css";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n";
+import { MainNav } from "@/components/main-nav";
 import { LanguageSwitch } from "@/components/language-switch";
 import { UserMenu } from "@/components/user-menu";
 
@@ -31,34 +32,31 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
     <html lang={locale} className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
         <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+          <div className="relative mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 md:gap-6">
             <Link href={`/${locale}`} className="text-lg font-bold tracking-tight text-indigo-700">
               rezime
             </Link>
-            <nav className="flex flex-1 items-center gap-4 text-sm font-medium text-slate-600">
-              <Link href={`/${locale}/jobs`} className="hover:text-slate-900">
-                {dict.nav.jobs}
-              </Link>
-              <Link href={`/${locale}/salaries`} className="hover:text-slate-900">
-                {dict.nav.salaries}
-              </Link>
-              <Link href={`/${locale}/matches`} className="hover:text-slate-900">
-                {dict.nav.matches}
-              </Link>
-              <Link href={`/${locale}/cv`} className="hover:text-slate-900">
-                {dict.nav.cv}
-              </Link>
-              <Link href={`/${locale}/tracker`} className="hover:text-slate-900">
-                {dict.nav.tracker}
-              </Link>
-              <Link href={`/${locale}/ats`} className="hover:text-slate-900">
-                {dict.nav.ats}
-              </Link>
-              <Link href={`/${locale}/learn`} className="hover:text-slate-900">
-                {dict.nav.learn}
-              </Link>
-            </nav>
-            <LanguageSwitch label={dict.nav.language} />
+            <MainNav
+              items={[
+                { href: `/${locale}/jobs`, label: dict.nav.jobs },
+                { href: `/${locale}/salaries`, label: dict.nav.salaries },
+                { href: `/${locale}/matches`, label: dict.nav.matches },
+                { href: `/${locale}/cv`, label: dict.nav.cv },
+                { href: `/${locale}/tracker`, label: dict.nav.tracker },
+                { href: `/${locale}/assistant`, label: dict.nav.assistant },
+              ]}
+              more={[
+                { href: `/${locale}/ats`, label: dict.nav.ats },
+                { href: `/${locale}/learn`, label: dict.nav.learn },
+              ]}
+              moreLabel={dict.nav.more}
+              menuLabel={dict.nav.menu}
+            >
+              <LanguageSwitch label={dict.nav.language} />
+            </MainNav>
+            <div className="hidden md:block">
+              <LanguageSwitch label={dict.nav.language} />
+            </div>
             <Suspense fallback={<span className="h-8 w-20" />}>
               <UserMenu locale={locale} loginLabel={dict.nav.login} logoutLabel={dict.nav.logout} adminLabel={dict.admin.nav} settingsLabel={dict.nav.settings} />
             </Suspense>

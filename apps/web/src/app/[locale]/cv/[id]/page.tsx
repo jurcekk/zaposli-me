@@ -28,7 +28,7 @@ export default async function CvReviewPage({ params }: PageProps<"/[locale]/cv/[
       <Link href={`/${locale}/cv`} className="text-sm text-indigo-700 hover:underline">
         {dict.cv.review.back}
       </Link>
-      <Suspense fallback={<p className="mt-6 text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="mt-6 text-sm text-slate-500">{dict.common.loading}</p>}>
         <ReviewContent params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>

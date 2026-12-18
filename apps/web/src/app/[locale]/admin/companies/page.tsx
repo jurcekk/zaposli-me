@@ -25,7 +25,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/[
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{dict.admin.companies.title}</h1>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Companies searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
     </div>

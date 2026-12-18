@@ -20,7 +20,7 @@ export default async function AtsResultPage({ params }: PageProps<"/[locale]/ats
   const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Result params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>

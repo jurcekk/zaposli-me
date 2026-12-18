@@ -11,7 +11,7 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">{dict.admin.overview.title}</h1>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Overview locale={locale} dict={dict} />
       </Suspense>
     </div>

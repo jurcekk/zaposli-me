@@ -15,7 +15,9 @@
     "matches": "For you",
     "settings": "Settings",
     "ats": "ATS check",
-    "learn": "Learning"
+    "learn": "Learning",
+    "more": "Tools",
+    "menu": "Menu"
   },
   "home": {
     "headline": "IT jobs in Serbia, with AI that fixes your CV",
@@ -719,5 +721,50 @@
     "doneWhen": "Done when",
     "projects": "Portfolio projects",
     "stretch": "Stretch"
+  },
+  "assistant": {
+    "title": "AI assistant",
+    "subtitle": "Ask about jobs, salaries, your CV and applications. The assistant uses the site's data and your CV.",
+    "newChat": "New conversation",
+    "history": "Conversations",
+    "untitled": "Conversation",
+    "quota": "Messages left today: {remaining} of {limit}",
+    "delete": "Delete conversation",
+    "deleteConfirm": "Delete this conversation?",
+    "placeholder": "Ask a question… (Enter sends, Shift+Enter new line)",
+    "send": "Send",
+    "stop": "Stop",
+    "thinking": "Thinking…",
+    "usedTools": "Used",
+    "disclaimer": "The assistant can make mistakes. Check important details in the original posting.",
+    "suggestionsTitle": "For example:",
+    "suggestions": [
+      "Which jobs fit me best?",
+      "Find remote React jobs",
+      "What does a mid-level backend developer earn?",
+      "Which technologies should I learn for the next level?"
+    ],
+    "tools": {
+      "search_jobs": "Searching jobs…",
+      "get_job": "Reading the posting…",
+      "get_my_cv": "Reading your CV…",
+      "check_match": "Scoring the match…",
+      "my_matches": "Checking your matches…",
+      "salary_insights": "Checking salaries…",
+      "market_skills": "Checking skills in demand…",
+      "list_applications": "Checking your applications…",
+      "add_to_tracker": "Adding to applications…",
+      "tailor_cv": "Tailoring your CV… (up to half a minute)",
+      "write_cover_letter": "Writing the cover letter…"
+    },
+    "errors": {
+      "auth": "Please sign in again.",
+      "quota": "You've used today's messages. The assistant is available again tomorrow.",
+      "service": "The AI service is unavailable. Try again a bit later.",
+      "failed": "Something went wrong. Please try again."
+    }
+  },
+  "common": {
+    "loading": "Loading…"
   }
 }

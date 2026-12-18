@@ -152,6 +152,12 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/dig
   the larger model turns that into steps sized to the hours per week, with resources named (linked to a
   web search, never invented URLs), and 3-5 portfolio projects. Steps can be ticked off.
 
+- **AI assistant** (`/sr/assistant`): a chat that answers with the site's data through tools
+  (`src/lib/assistant/tools.ts`): job search, job details, the CV, match scores, salaries, skills in demand,
+  the tracker, and, only when asked, tailoring a CV or writing a letter (those use their monthly credits).
+  `POST /api/assistant` streams NDJSON events; conversations are stored in `chat_threads`/`chat_messages`
+  and sent to OpenAI with `store: false`. Free accounts get 20 messages a day.
+
 Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
 
 ## Job sources

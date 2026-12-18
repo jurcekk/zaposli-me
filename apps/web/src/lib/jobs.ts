@@ -90,6 +90,19 @@ export function searchTerms(q: string): string[] {
     .slice(0, 6);
 }
 
+// Words that are the start of other, unrelated words ("scala" in "scalable")
+const WHOLE_WORDS = new Set(["scala"]);
+
+/**
+ * Regex for one search word in search_text: it must start a word ("rust" not in "trust"), and short
+ * words must be whole ("java" not in "javascript", "ai" not in "mail"). Longer words match as prefixes.
+ */
+export function searchPattern(term: string): string {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\#]/g, "\\$&");
+  const whole = term.length <= 4 || WHOLE_WORDS.has(term);
+  return `(^|[^a-z0-9])${escaped}${whole ? "([^a-z0-9]|$)" : ""}`;
+}
+
 export async function listJobs(filters: JobFilters): Promise<{ jobs: JobListItem[]; total: number }> {
   "use cache";
   cacheLife("minutes");
@@ -103,8 +116,9 @@ export async function listJobs(filters: JobFilters): Promise<{ jobs: JobListItem
     .order("first_seen_at", { ascending: false });
 
   // Every word must appear in the title, company, technologies or summary
+  // (like narrows with the trigram index; the regex checks word boundaries)
   for (const term of searchTerms(filters.q ?? "")) {
-    query = query.like("search_text", `%${term}%`);
+    query = query.like("search_text", `%${term}%`).filter("search_text", "match", searchPattern(term));
   }
   if (filters.city) query = query.contains("cities", [filters.city]);
   if (filters.mode) query = query.eq("work_mode", filters.mode);

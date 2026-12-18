@@ -20,7 +20,7 @@ export default async function SalariesPage({ searchParams }: PageProps<"/[locale
         <h1 className="text-2xl font-bold">{dict.salaries.title}</h1>
         <p className="text-slate-600">{dict.salaries.subtitle}</p>
       </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Salaries searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
       <p className="text-xs text-slate-500">{dict.salaries.method}</p>

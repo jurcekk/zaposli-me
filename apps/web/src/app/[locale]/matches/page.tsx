@@ -28,7 +28,7 @@ export default async function MatchesPage() {
         <h1 className="text-2xl font-bold">{dict.matches.title}</h1>
         <p className="text-slate-600">{dict.matches.subtitle}</p>
       </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Matches locale={locale} dict={dict} />
       </Suspense>
     </div>

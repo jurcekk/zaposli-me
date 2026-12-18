@@ -15,7 +15,9 @@
     "matches": "Za tebe",
     "settings": "Podešavanja",
     "ats": "ATS provera",
-    "learn": "Plan učenja"
+    "learn": "Plan učenja",
+    "more": "Alati",
+    "menu": "Meni"
   },
   "home": {
     "headline": "IT poslovi u Srbiji, uz AI koji ti sređuje CV",
@@ -719,5 +721,50 @@
     "doneWhen": "Gotovo kad",
     "projects": "Portfolio projekti",
     "stretch": "Za više"
+  },
+  "assistant": {
+    "title": "AI asistent",
+    "subtitle": "Pitaj o oglasima, platama, svom CV-u i prijavama. Asistent koristi podatke sa sajta i tvoj CV.",
+    "newChat": "Novi razgovor",
+    "history": "Razgovori",
+    "untitled": "Razgovor",
+    "quota": "Danas preostalo poruka: {remaining} od {limit}",
+    "delete": "Obriši razgovor",
+    "deleteConfirm": "Obrisati ovaj razgovor?",
+    "placeholder": "Napiši pitanje… (Enter šalje, Shift+Enter novi red)",
+    "send": "Pošalji",
+    "stop": "Zaustavi",
+    "thinking": "Razmišljam…",
+    "usedTools": "Korišćeno",
+    "disclaimer": "Asistent može da pogreši. Proveri važne podatke u originalnom oglasu.",
+    "suggestionsTitle": "Na primer:",
+    "suggestions": [
+      "Koji oglasi mi najviše odgovaraju?",
+      "Nađi remote React oglase",
+      "Kolika je plata za medior backend developera?",
+      "Koje tehnologije da naučim za sledeći nivo?"
+    ],
+    "tools": {
+      "search_jobs": "Tražim oglase…",
+      "get_job": "Čitam oglas…",
+      "get_my_cv": "Čitam tvoj CV…",
+      "check_match": "Računam poklapanje…",
+      "my_matches": "Gledam tvoja poklapanja…",
+      "salary_insights": "Gledam plate…",
+      "market_skills": "Gledam tražene veštine…",
+      "list_applications": "Gledam tvoje prijave…",
+      "add_to_tracker": "Dodajem u prijave…",
+      "tailor_cv": "Prilagođavam CV oglasu… (do pola minuta)",
+      "write_cover_letter": "Pišem propratno pismo…"
+    },
+    "errors": {
+      "auth": "Prijavi se ponovo.",
+      "quota": "Iskorišćen je današnji broj poruka. Asistent je ponovo dostupan sutra.",
+      "service": "AI servis trenutno ne radi. Pokušaj malo kasnije.",
+      "failed": "Nešto nije uspelo. Pokušaj ponovo."
+    }
+  },
+  "common": {
+    "loading": "Učitavanje…"
   }
 }

@@ -29,7 +29,7 @@ export default async function CvPage() {
         <h1 className="text-2xl font-bold">{dict.cv.title}</h1>
         <p className="text-slate-600">{dict.cv.subtitle}</p>
       </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <CvContent locale={locale} dict={dict} />
       </Suspense>
     </div>

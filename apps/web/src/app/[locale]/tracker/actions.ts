@@ -3,9 +3,9 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
-import { primaryResume } from "@/lib/matching/service";
 import { createClient } from "@/lib/supabase/server";
 import { appliedAtFor, STATUSES } from "@/lib/tracker/board";
+import { trackJobFor } from "@/lib/tracker/service";
 
 type Result = { error: "auth" | "failed" } | { ok: true; id?: string };
 
@@ -28,34 +28,13 @@ export async function trackJob(input: { jobId: string }): Promise<Result> {
   const session = await signedIn();
   if (!session) return { error: "auth" };
   const { jobId } = z.object({ jobId: z.uuid() }).parse(input);
-  const { user, supabase } = session;
-
-  const { data: existing } = await supabase.from("applications").select("id").eq("job_id", jobId).maybeSingle();
-  if (existing) return { ok: true, id: existing.id };
-  const { data: job } = await supabase.from("jobs").select("id, title, company_name, job_links(url)").eq("id", jobId).maybeSingle();
-  if (!job) return { error: "failed" };
-
-  const resume = await primaryResume(supabase, user.id);
-  const [{ data: version }, { data: letter }] = await Promise.all([
-    resume
-      ? supabase.from("resume_versions").select("id").eq("resume_id", resume.id).eq("job_id", jobId).order("created_at", { ascending: false }).limit(1).maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase.from("cover_letters").select("id").eq("job_id", jobId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-  ]);
-  const { data, error } = await supabase
-    .from("applications")
-    .insert({
-      user_id: user.id,
-      job_id: job.id,
-      title: job.title,
-      company_name: job.company_name,
-      url: job.job_links[0]?.url ?? null,
-      resume_version_id: version?.id ?? null,
-      cover_letter_id: letter?.id ?? null,
-    })
-    .select("id")
-    .single();
-  return done(error, data?.id);
+  try {
+    const card = await trackJobFor(session.supabase, session.user.id, jobId);
+    return card ? done(null, card.id) : { error: "failed" };
+  } catch (error) {
+    console.error("Tracking the job failed", error);
+    return { error: "failed" };
+  }
 }
 
 /** Adds a job from elsewhere (LinkedIn, a friend's tip…). */

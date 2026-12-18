@@ -14,12 +14,25 @@ export const MONTHLY_LIMITS: Record<"free" | "pro", Partial<Record<UsageKind, nu
   pro: { review: 30, match: 1000, tailor: 60, cover_letter: 60, letter_rewrite: 600, ats_check: 100, learning_plan: 10 },
 };
 
+// Daily limits: assistant messages (one event per message the person sends)
+export const DAILY_LIMITS: Record<"free" | "pro", Partial<Record<UsageKind, number>>> = {
+  free: { chat: 20 },
+  pro: { chat: 200 },
+};
+
 export type Quota = { used: number; limit: number | null; allowed: boolean; remaining: number };
 
 function monthStart(): string {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
 }
+
+function dayStart(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+}
+
+const isDaily = (kind: UsageKind) => kind in DAILY_LIMITS.free;
 
 async function plan(userId: string): Promise<"free" | "pro"> {
   const { data } = await createAdminClient()
@@ -36,10 +49,11 @@ export async function getQuota(user: CurrentUser, kind: UsageKind): Promise<Quot
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id)
     .eq("kind", kind)
-    .gte("created_at", monthStart());
+    .gte("created_at", isDaily(kind) ? dayStart() : monthStart());
   const used = count ?? 0;
   if (user.isAdmin) return { used, limit: null, allowed: true, remaining: Infinity };
-  const limit = MONTHLY_LIMITS[await plan(user.id)][kind] ?? null;
+  const tier = await plan(user.id);
+  const limit = (isDaily(kind) ? DAILY_LIMITS : MONTHLY_LIMITS)[tier][kind] ?? null;
   const remaining = limit === null ? Infinity : Math.max(0, limit - used);
   return { used, limit, allowed: remaining > 0, remaining };
 }

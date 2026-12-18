@@ -20,7 +20,7 @@ export default async function PlanPage({ params }: PageProps<"/[locale]/learn/[i
   const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-8">
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Plan params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
