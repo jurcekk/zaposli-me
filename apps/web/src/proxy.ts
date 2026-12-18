@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
 
-const SIGNED_IN_SECTIONS = new Set(["admin", "cv"]);
+const SIGNED_IN_SECTIONS = new Set(["admin", "cv", "matches", "settings"]);
 
 function preferredLocale(request: NextRequest) {
   const cookie = request.cookies.get("locale")?.value;

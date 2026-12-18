@@ -11,7 +11,9 @@
     "salaries": "Salaries",
     "login": "Sign in",
     "logout": "Sign out",
-    "language": "Srpski"
+    "language": "Srpski",
+    "matches": "For you",
+    "settings": "Settings"
   },
   "home": {
     "headline": "IT jobs in Serbia, with AI that fixes your CV",
@@ -400,5 +402,63 @@
     "languages": "Languages",
     "certifications": "Certifications",
     "present": "present"
+  },
+  "matches": {
+    "title": "Jobs for you",
+    "subtitle": "Jobs that fit your primary CV best, with a match percentage and an explanation.",
+    "find": "Find new jobs",
+    "finding": "Finding and scoring jobs… (up to a minute)",
+    "noCv": "Upload a CV or create one in the editor first, then we'll find jobs for you.",
+    "uploadCv": "Go to My CV",
+    "empty": "No scored jobs yet. Click “Find new jobs”.",
+    "basedOn": "Based on the CV: {title}",
+    "found": "New jobs scored: {count}.",
+    "noneNew": "No new jobs that fit you. Try again when new ones arrive.",
+    "matched": "Matches",
+    "missing": "Missing",
+    "tips": "Tips",
+    "levels": {
+      "strong": "Strong match",
+      "good": "Good match",
+      "partial": "Partial match",
+      "weak": "Weak match"
+    },
+    "check": "Check the match",
+    "checking": "Checking…",
+    "signIn": "Sign in",
+    "addCv": "Add a CV",
+    "preferencesHint": "Set cities, work mode and remote work for foreign companies in",
+    "preferencesLink": "settings",
+    "jobTitle": "How well this job fits you",
+    "errors": {
+      "auth": "Your session expired. Please sign in again.",
+      "service": "The AI service is unavailable right now. Try again in a few minutes.",
+      "failed": "Something went wrong. Please try again.",
+      "quota": "You've used this month's job match checks."
+    },
+    "checkHint": "AI compares the job with your primary CV: what matches, what's missing and what to highlight.",
+    "addCvHint": "Add your CV to see your match percentage and what you're missing for this job."
+  },
+  "settings": {
+    "title": "Settings",
+    "matching": "Jobs for you",
+    "matchingHint": "We use this to pick the jobs we score for your CV.",
+    "cities": "Cities",
+    "citiesHint": "Nothing selected = all cities. Remote jobs are always included.",
+    "workModes": "Work mode",
+    "workModesHint": "Nothing selected = any work mode.",
+    "remoteAbroad": "I'm interested in remote work for foreign companies",
+    "email": "Email notifications",
+    "digest": "Digest of new jobs for you",
+    "digestHint": "Sent only when there are new jobs that fit you, at most 10. Every email has a one-click unsubscribe.",
+    "digestOptions": {
+      "daily": "Every day",
+      "weekly": "Once a week (Mondays)",
+      "off": "Don't send"
+    },
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "failed": "Saving failed. Please try again."
   }
 }

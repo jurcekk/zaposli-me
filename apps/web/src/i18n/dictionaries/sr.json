@@ -11,7 +11,9 @@
     "salaries": "Plate",
     "login": "Prijava",
     "logout": "Odjava",
-    "language": "English"
+    "language": "English",
+    "matches": "Za tebe",
+    "settings": "Podešavanja"
   },
   "home": {
     "headline": "IT poslovi u Srbiji, uz AI koji ti sređuje CV",
@@ -400,5 +402,63 @@
     "languages": "Jezici",
     "certifications": "Sertifikati",
     "present": "danas"
+  },
+  "matches": {
+    "title": "Oglasi za tebe",
+    "subtitle": "Oglasi koji najbolje odgovaraju tvom glavnom CV-u, sa procentom poklapanja i objašnjenjem.",
+    "find": "Pronađi nove oglase",
+    "finding": "Tražimo i ocenjujemo oglase… (do minut)",
+    "noCv": "Prvo otpremi CV ili ga napravi u uređivaču, pa ćemo pronaći oglase za tebe.",
+    "uploadCv": "Idi na Moj CV",
+    "empty": "Još nema ocenjenih oglasa. Klikni „Pronađi nove oglase“.",
+    "basedOn": "Na osnovu CV-a: {title}",
+    "found": "Ocenjeno novih oglasa: {count}.",
+    "noneNew": "Nema novih oglasa koji ti odgovaraju. Pokušaj ponovo kad stignu novi.",
+    "matched": "Poklapa se",
+    "missing": "Nedostaje",
+    "tips": "Saveti",
+    "levels": {
+      "strong": "Odlično poklapanje",
+      "good": "Dobro poklapanje",
+      "partial": "Delimično poklapanje",
+      "weak": "Slabo poklapanje"
+    },
+    "check": "Proveri poklapanje",
+    "checking": "Proveravamo…",
+    "signIn": "Prijavi se",
+    "addCv": "Dodaj CV",
+    "preferencesHint": "Gradove, način rada i rad za strane firme podešavaš u",
+    "preferencesLink": "podešavanjima",
+    "jobTitle": "Koliko ti odgovara ovaj oglas",
+    "errors": {
+      "auth": "Sesija je istekla. Prijavi se ponovo.",
+      "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
+      "failed": "Nešto nije u redu. Pokušaj ponovo.",
+      "quota": "Iskoristio/la si mesečni broj provera poklapanja."
+    },
+    "checkHint": "AI upoređuje oglas sa tvojim glavnim CV-om: šta se poklapa, šta nedostaje i šta da istakneš.",
+    "addCvHint": "Dodaj CV da vidiš procenat poklapanja i šta ti nedostaje za ovaj oglas."
+  },
+  "settings": {
+    "title": "Podešavanja",
+    "matching": "Oglasi za tebe",
+    "matchingHint": "Na osnovu ovoga biramo oglase koje ocenjujemo za tvoj CV.",
+    "cities": "Gradovi",
+    "citiesHint": "Ništa označeno = svi gradovi. Remote oglasi se uvek prikazuju.",
+    "workModes": "Način rada",
+    "workModesHint": "Ništa označeno = svi načini rada.",
+    "remoteAbroad": "Zanima me remote rad za strane firme",
+    "email": "Email obaveštenja",
+    "digest": "Pregled novih oglasa za tebe",
+    "digestHint": "Šaljemo samo kad ima novih oglasa koji ti odgovaraju, najviše 10. Odjava je jednim klikom iz svakog email-a.",
+    "digestOptions": {
+      "daily": "Svaki dan",
+      "weekly": "Jednom nedeljno (ponedeljkom)",
+      "off": "Ne šalji"
+    },
+    "save": "Sačuvaj",
+    "saving": "Čuvamo…",
+    "saved": "Sačuvano.",
+    "failed": "Čuvanje nije uspelo. Pokušaj ponovo."
   }
 }

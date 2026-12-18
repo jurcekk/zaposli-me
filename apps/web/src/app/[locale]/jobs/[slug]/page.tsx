@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
+import { CheckMatchButton } from "@/app/[locale]/matches/match-buttons";
+import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
+import { getCurrentUser } from "@/lib/auth";
 import { getJob } from "@/lib/jobs";
+import { primaryResume, readMatch } from "@/lib/matching/service";
+import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatSalary } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
@@ -117,10 +122,9 @@ async function JobDetail({
               </ul>
             </div>
           )}
-          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm">
-            <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
-            <p className="mt-1 text-indigo-800">{dict.job.matchHint}</p>
-          </div>
+          <Suspense fallback={<div className="h-24 rounded-lg border border-indigo-200 bg-indigo-50" />}>
+            <JobMatch jobId={job.id} slug={job.slug} locale={locale} dict={dict} />
+          </Suspense>
           <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
             <h2 className="mb-2 font-semibold">{dict.job.sources}</h2>
             <ul className="space-y-1">
@@ -136,5 +140,56 @@ async function JobDetail({
         </aside>
       </div>
     </article>
+  );
+}
+
+/** The signed-in user's match with this job: stored score, a button to score it, or a sign-in prompt. */
+async function JobMatch({ jobId, slug, locale, dict }: { jobId: string; slug: string; locale: Locale; dict: Dictionary }) {
+  const user = await getCurrentUser();
+  const box = "rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm";
+  const prompt = (href: string, label: string, hint: string) => (
+    <div className={box}>
+      <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
+      <p className="mt-1 text-indigo-800">{hint}</p>
+      <Link href={href} className="mt-3 inline-block rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500">
+        {label}
+      </Link>
+    </div>
+  );
+  if (!user) return prompt(`/${locale}/login?next=${encodeURIComponent(`/${locale}/jobs/${slug}`)}`, dict.matches.signIn, dict.job.matchHint);
+
+  const supabase = await createClient();
+  const resume = await primaryResume(supabase, user.id);
+  if (!resume) return prompt(`/${locale}/cv`, dict.matches.addCv, dict.matches.addCvHint);
+
+  const { data: row } = await supabase
+    .from("matches")
+    .select("job_id, score, explanation, created_at")
+    .eq("resume_id", resume.id)
+    .eq("job_id", jobId)
+    .maybeSingle();
+  if (!row) {
+    return (
+      <div className={box}>
+        <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
+        <p className="mt-1 mb-3 text-indigo-800">{dict.matches.checkHint}</p>
+        <CheckMatchButton
+          jobId={jobId}
+          locale={locale}
+          labels={{ idle: dict.matches.check, pending: dict.matches.checking, errors: dict.matches.errors }}
+        />
+      </div>
+    );
+  }
+  const match = readMatch(row);
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">{dict.matches.jobTitle}</h2>
+        <MatchBadge score={match.score} />
+      </div>
+      <p className="text-xs font-medium text-slate-500">{dict.matches.levels[matchLevel(match.score)]}</p>
+      <MatchDetails explanation={match.explanation} dict={dict} />
+    </div>
   );
 }

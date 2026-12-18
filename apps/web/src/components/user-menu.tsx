@@ -7,11 +7,13 @@ export async function UserMenu({
   loginLabel,
   logoutLabel,
   adminLabel,
+  settingsLabel,
 }: {
   locale: Locale;
   loginLabel: string;
   logoutLabel: string;
   adminLabel: string;
+  settingsLabel: string;
 }) {
   const user = await getCurrentUser();
   if (!user) {
@@ -31,7 +33,10 @@ export async function UserMenu({
           {adminLabel}
         </Link>
       )}
-      <span className="hidden text-slate-600 sm:inline">{user.name ?? user.email}</span>
+      <Link href={`/${locale}/settings`} title={settingsLabel} className="text-slate-600 hover:text-slate-900">
+        <span className="sm:hidden">{settingsLabel}</span>
+        <span className="hidden sm:inline">{user.name ?? user.email}</span>
+      </Link>
       <input type="hidden" name="next" value={`/${locale}`} />
       <button type="submit" className="text-slate-500 hover:text-slate-900">
         {logoutLabel}

@@ -3,15 +3,16 @@ import type { CurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** AI actions that count toward the monthly limits (usage_events.kind). */
-export type UsageKind = "review" | "tailor" | "cover_letter" | "chat" | "ats_check" | "learning_plan";
+// match: one event per job scored against a CV (page, job page or email digest)
+export type UsageKind = "review" | "match" | "tailor" | "cover_letter" | "chat" | "ats_check" | "learning_plan";
 
 // Monthly limits; final numbers are set before launch (plan: step 8).
 export const MONTHLY_LIMITS: Record<"free" | "pro", Partial<Record<UsageKind, number>>> = {
-  free: { review: 3, tailor: 3, cover_letter: 2, ats_check: 5, learning_plan: 1 },
-  pro: { review: 30, tailor: 60, cover_letter: 60, ats_check: 100, learning_plan: 10 },
+  free: { review: 3, match: 100, tailor: 3, cover_letter: 2, ats_check: 5, learning_plan: 1 },
+  pro: { review: 30, match: 1000, tailor: 60, cover_letter: 60, ats_check: 100, learning_plan: 10 },
 };
 
-export type Quota = { used: number; limit: number | null; allowed: boolean };
+export type Quota = { used: number; limit: number | null; allowed: boolean; remaining: number };
 
 function monthStart(): string {
   const now = new Date();
@@ -35,12 +36,15 @@ export async function getQuota(user: CurrentUser, kind: UsageKind): Promise<Quot
     .eq("kind", kind)
     .gte("created_at", monthStart());
   const used = count ?? 0;
-  if (user.isAdmin) return { used, limit: null, allowed: true };
+  if (user.isAdmin) return { used, limit: null, allowed: true, remaining: Infinity };
   const limit = MONTHLY_LIMITS[await plan(user.id)][kind] ?? null;
-  return { used, limit, allowed: limit === null || used < limit };
+  const remaining = limit === null ? Infinity : Math.max(0, limit - used);
+  return { used, limit, allowed: remaining > 0, remaining };
 }
 
-export async function recordUsage(userId: string, kind: UsageKind): Promise<void> {
-  const { error } = await createAdminClient().from("usage_events").insert({ user_id: userId, kind });
+export async function recordUsage(userId: string, kind: UsageKind, count = 1): Promise<void> {
+  if (count < 1) return;
+  const rows = Array.from({ length: count }, () => ({ user_id: userId, kind }));
+  const { error } = await createAdminClient().from("usage_events").insert(rows);
   if (error) console.error("Failed to record usage", error);
 }

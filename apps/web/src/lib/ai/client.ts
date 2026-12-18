@@ -5,6 +5,8 @@ import OpenAI from "openai";
 export const MODELS = {
   smart: process.env.OPENAI_MODEL_SMART || "gpt-5.5",
   fast: process.env.OPENAI_MODEL_FAST || "gpt-5.4-mini",
+  // Must be the crawler's model too: job and CV vectors are compared with each other
+  embedding: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
 };
 
 let client: OpenAI | null = null;
@@ -17,4 +19,10 @@ export function openai(): OpenAI {
 /** OpenAI failures the user can't fix by changing their input (quota, outage, auth). */
 export function isServiceError(error: unknown): boolean {
   return error instanceof OpenAI.APIError && !(error instanceof OpenAI.BadRequestError);
+}
+
+/** Embedding as pgvector's text form ("[0.1,0.2,...]"), ready to store or pass to match_jobs. */
+export async function embed(text: string): Promise<string> {
+  const response = await openai().embeddings.create({ model: MODELS.embedding, input: text.slice(0, 8000) });
+  return JSON.stringify(response.data[0].embedding);
 }

@@ -145,9 +145,12 @@ export async function saveResume(input: z.input<typeof saveSchema>): Promise<{ e
       data: json(data),
       raw_text: text,
       file_facts: json(facts),
+      embedding: null, // recomputed for the edited CV at the next matching
     })
     .eq("id", resumeId); // RLS: only the owner's row updates
   if (error) return failure(error);
+  // Scores were for the old content
+  await supabase.from("matches").delete().eq("resume_id", resumeId);
   return { savedAt: new Date().toISOString() };
 }
 
