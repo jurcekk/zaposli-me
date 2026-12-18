@@ -13,7 +13,8 @@
     "logout": "Sign out",
     "language": "Srpski",
     "matches": "For you",
-    "settings": "Settings"
+    "settings": "Settings",
+    "ats": "ATS check"
   },
   "home": {
     "headline": "IT jobs in Serbia, with AI that fixes your CV",
@@ -555,6 +556,55 @@
       "quota": "You've used this month's limit for this AI feature.",
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
       "failed": "Something went wrong. Please try again."
+    }
+  },
+  "ats": {
+    "title": "ATS check",
+    "subtitle": "Paste a job from any site (LinkedIn too) and see how well your CV covers the keywords applicant tracking systems look for.",
+    "cv": "CV",
+    "text": "Job text",
+    "textPlaceholder": "Paste the whole job posting…",
+    "or": "or",
+    "url": "Link to the job",
+    "urlPlaceholder": "https://…",
+    "urlHint": "For LinkedIn and sites that don't allow reading, paste the text above.",
+    "submit": "Check",
+    "pending": "Checking… (up to a minute)",
+    "history": "Earlier checks",
+    "untitled": "Untitled job",
+    "source": "Original posting",
+    "levels": {
+      "high": "Your CV covers the job well",
+      "medium": "Your CV partly covers the job",
+      "low": "Your CV covers little of the job"
+    },
+    "scoreHint": "Share of the posting's keywords found in your CV. Must-haves count double.",
+    "keywords": "Keywords",
+    "must": "Must-have",
+    "nice": "Nice to have",
+    "found": {
+      "yes": "in your CV",
+      "partly": "in other words",
+      "no": "not in your CV"
+    },
+    "partlyHint": "“In other words”: the experience is there, but not with the posting's term. An ATS may miss it. If it's true, use the posting's term.",
+    "tips": "Tips",
+    "format": "CV format",
+    "errors": {
+      "auth": "Your session expired. Please sign in again.",
+      "no_cv": "Add a CV first.",
+      "quota": "You've used this month's ATS checks.",
+      "too_short": "Paste the whole posting (at least a few sentences) or enter a link.",
+      "not_job": "This doesn't look like a job posting.",
+      "service": "The AI service is unavailable right now. Please try again in a few minutes.",
+      "failed": "Something went wrong. Please try again.",
+      "invalid_url": "This link isn't valid.",
+      "linkedin": "LinkedIn doesn't allow reading its jobs. Open the job, copy the text and paste it here.",
+      "blocked": "We can't open this link.",
+      "robots": "This site doesn't allow automated reading. Paste the job text instead.",
+      "unreachable": "The page isn't reachable. Check the link or paste the job text.",
+      "not_html": "The link doesn't lead to a text page. Paste the job text.",
+      "no_text": "We found no job text on the page (it's probably loaded later). Paste the job text."
     }
   }
 }

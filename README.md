@@ -120,6 +120,25 @@ digest now, ignoring the schedule:
 curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/digest?user=<user id>&force=1"
 ```
 
+## Applying: tailored CV, cover letter, ATS check
+
+- **Tailored CV** (job page → "Prilagodi CV za ovaj oglas"): the larger model proposes a headline,
+  summary, bullet rewrites and skills the job asks for (`src/lib/ai/tailor.ts`). `src/lib/tailor/changes.ts`
+  checks every proposal: a rewrite that adds a technology or number the original CV doesn't contain is
+  flagged and starts unaccepted, new skills always wait for confirmation, and claimed evidence must be a
+  real quote. A version (`resume_versions`) stores the original CV and the changes; the tailored CV is the
+  original plus the accepted changes, exported with `/<locale>/cv/<id>/export?version=<version id>`.
+- **Cover letter** (job page): tone, length and language (the posting's by default), written from the
+  tailored CV when there is one. Each paragraph can be edited or rewritten with an instruction; DOCX
+  download at `/<locale>/letters/<id>/export`.
+- **ATS check** (`/sr/ats`): pasted posting text or a link. Keywords count as found only when the CV has
+  them literally (that's how ATS search works); experience in other words counts 40%. Links are read
+  server-side with SSRF guards (`src/lib/ats/fetch-job.ts`: http(s) on default ports, internal addresses
+  blocked for IP literals and at connect time after DNS, size and time limits, robots.txt respected);
+  LinkedIn links are refused with a request to paste the text.
+
+Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
+
 ## Job sources
 
 | Source | Method | Notes |

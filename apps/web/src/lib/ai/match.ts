@@ -2,7 +2,7 @@ import "server-only";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai } from "@/lib/ai/client";
+import { MODELS, openai, SERBIAN_STYLE } from "@/lib/ai/client";
 
 const LANGUAGE_NAMES: Record<Locale, string> = { sr: "Serbian (Latin script)", en: "English" };
 
@@ -61,7 +61,7 @@ export async function scoreMatch(job: MatchJob, cvText: string, locale: Locale):
 
   const response = await openai().responses.parse({
     model: MODELS.fast,
-    instructions: MATCH_PROMPT,
+    instructions: `${MATCH_PROMPT}\n${SERBIAN_STYLE}`,
     input: [
       `Write verdict, matched, missing and tips in ${LANGUAGE_NAMES[locale]}.`,
       `Job posting:\n"""\n${posting}\n"""`,

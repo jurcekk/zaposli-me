@@ -55,6 +55,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ats_checks": {
+                  Row: {
+                    "company_name": string | null,"created_at": string,"id": string,"job_text": string,"job_title": string | null,"result": NonNullable<Json>,"resume_id": string | null,"score": number,"source_url": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_name"?: string | null,"created_at"?: string,"id"?: string,"job_text": string,"job_title"?: string | null,"result": NonNullable<Json>,"resume_id"?: string | null,"score": number,"source_url"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "company_name"?: string | null,"created_at"?: string,"id"?: string,"job_text"?: string,"job_title"?: string | null,"result"?: NonNullable<Json>,"resume_id"?: string | null,"score"?: number,"source_url"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ats_checks_resume_id_fkey"
+      columns: ["resume_id"]
+isOneToOne: false
+      referencedRelation: "resumes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"chat_messages": {
                   Row: {
                     "content": NonNullable<Json>,"created_at": string,"id": string,"role": string,"thread_id": string,"user_id": string

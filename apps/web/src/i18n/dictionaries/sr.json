@@ -13,7 +13,8 @@
     "logout": "Odjava",
     "language": "English",
     "matches": "Za tebe",
-    "settings": "Podešavanja"
+    "settings": "Podešavanja",
+    "ats": "ATS provera"
   },
   "home": {
     "headline": "IT poslovi u Srbiji, uz AI koji ti sređuje CV",
@@ -555,6 +556,55 @@
       "quota": "Iskoristio/la si mesečni broj za ovu AI funkciju.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo."
+    }
+  },
+  "ats": {
+    "title": "ATS provera",
+    "subtitle": "Nalepi oglas sa bilo kog sajta (i sa LinkedIn-a) i vidi koliko tvoj CV pokriva ključne reči koje ATS sistemi traže.",
+    "cv": "CV",
+    "text": "Tekst oglasa",
+    "textPlaceholder": "Nalepi ceo tekst oglasa…",
+    "or": "ili",
+    "url": "Link ka oglasu",
+    "urlPlaceholder": "https://…",
+    "urlHint": "Za LinkedIn i sajtove koji ne dozvoljavaju čitanje, nalepi tekst iznad.",
+    "submit": "Proveri",
+    "pending": "Proveravamo… (do minut)",
+    "history": "Ranije provere",
+    "untitled": "Oglas bez naslova",
+    "source": "Originalni oglas",
+    "levels": {
+      "high": "CV dobro pokriva oglas",
+      "medium": "CV delimično pokriva oglas",
+      "low": "CV slabo pokriva oglas"
+    },
+    "scoreHint": "Udeo ključnih reči iz oglasa koje se nalaze u CV-u. Obavezne se računaju duplo.",
+    "keywords": "Ključne reči",
+    "must": "Obavezno",
+    "nice": "Poželjno",
+    "found": {
+      "yes": "ima u CV-u",
+      "partly": "drugim rečima",
+      "no": "nema u CV-u"
+    },
+    "partlyHint": "„Drugim rečima“: iskustvo postoji, ali ne istim izrazom kao u oglasu. ATS ga možda neće prepoznati. Ako je tačno, upotrebi izraz iz oglasa.",
+    "tips": "Saveti",
+    "format": "Format CV-a",
+    "errors": {
+      "auth": "Sesija je istekla. Prijavi se ponovo.",
+      "no_cv": "Prvo dodaj CV.",
+      "quota": "Iskoristio/la si mesečni broj ATS provera.",
+      "too_short": "Nalepi ceo tekst oglasa (najmanje nekoliko rečenica) ili unesi link.",
+      "not_job": "Ovo ne liči na oglas za posao.",
+      "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
+      "failed": "Nešto nije u redu. Pokušaj ponovo.",
+      "invalid_url": "Link nije ispravan.",
+      "linkedin": "LinkedIn ne dozvoljava čitanje oglasa. Otvori oglas, kopiraj tekst i nalepi ga ovde.",
+      "blocked": "Ovaj link ne možemo da otvorimo.",
+      "robots": "Ovaj sajt ne dozvoljava automatsko čitanje. Nalepi tekst oglasa.",
+      "unreachable": "Stranica nije dostupna. Proveri link ili nalepi tekst oglasa.",
+      "not_html": "Link ne vodi na stranicu sa tekstom. Nalepi tekst oglasa.",
+      "no_text": "Na stranici nismo našli tekst oglasa (verovatno se učitava naknadno). Nalepi tekst oglasa."
     }
   }
 }

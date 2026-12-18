@@ -9,6 +9,15 @@ export const MODELS = {
   embedding: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
 };
 
+/**
+ * Style for Serbian text addressed to the person (tips, reviews, verdicts). Appended to prompts whose
+ * output may be Serbian: we don't know the person's gender, so the text must not assume it.
+ */
+export const SERBIAN_STYLE = `When writing Serbian (Latin script): address the person with "ti" and never assume
+their gender. Avoid gendered past-tense verbs and adjectives (radio/radila, bio/bila, siguran/sigurna,
+spreman/spremna); rephrase with nouns or the present tense ("Ako imaš iskustva sa testiranjem…",
+"Iskustvo sa Dockerom…", "Navedi…"). "Kandidat" as a generic noun is fine.`;
+
 let client: OpenAI | null = null;
 
 export function openai(): OpenAI {

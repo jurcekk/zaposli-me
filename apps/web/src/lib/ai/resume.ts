@@ -2,7 +2,7 @@ import "server-only";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai } from "@/lib/ai/client";
+import { MODELS, openai, SERBIAN_STYLE } from "@/lib/ai/client";
 import { REVIEW_CATEGORIES, type CheckResult } from "@/lib/resume/checks";
 import { ParsedResume } from "@/lib/resume/schema";
 
@@ -112,7 +112,7 @@ export async function reviewResume(input: ReviewInput): Promise<ReviewOutput> {
 
   const response = await openai().responses.parse({
     model: MODELS.smart,
-    instructions: REVIEW_PROMPT,
+    instructions: `${REVIEW_PROMPT}\n${SERBIAN_STYLE}`,
     input: prompt,
     text: { format: zodTextFormat(ReviewOutput, "cv_review") },
   });
