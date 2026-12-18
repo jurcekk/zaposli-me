@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getDictionary, getLocale, t } from "@/i18n";
 import { OAUTH_PROVIDERS, PROVIDER_NAMES, devLoginEnabled, type OAuthProvider } from "@/lib/auth-providers";
@@ -33,7 +34,21 @@ export default async function LoginPage() {
           devLogin={devLoginEnabled()}
         />
         <p className="text-xs text-slate-500">{dict.auth.accountNote}</p>
-        <p className="text-xs text-slate-400">{dict.auth.terms}</p>
+        <p className="text-xs text-slate-500">
+          {dict.auth.terms.split(/(\{terms\}|\{privacy\})/).map((part, index) =>
+            part === "{terms}" ? (
+              <Link key={index} href={`/${locale}/terms`} className="underline hover:text-slate-900">
+                {dict.legal.termsLower}
+              </Link>
+            ) : part === "{privacy}" ? (
+              <Link key={index} href={`/${locale}/privacy`} className="underline hover:text-slate-900">
+                {dict.legal.privacyLower}
+              </Link>
+            ) : (
+              part
+            ),
+          )}
+        </p>
       </div>
     </div>
   );

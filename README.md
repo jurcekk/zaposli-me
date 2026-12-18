@@ -158,6 +158,13 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/dig
   `POST /api/assistant` streams NDJSON events; conversations are stored in `chat_threads`/`chat_messages`
   and sent to OpenAI with `store: false`. Free accounts get 20 messages a day.
 
+- **Personal data** (ZZPL): Settings → "Tvoji podaci" downloads everything stored about the person as JSON
+  (`/api/account/export`) and deletes the account (CV files first, then the auth user; every table cascades).
+  `/privacy` and `/terms` are **drafts** (`src/lib/legal/content.ts`) to be reviewed by a lawyer; operator
+  details come from the `LEGAL_*` env variables. `robots.txt` hides signed-in pages; `sitemap.xml` lists the
+  public pages and every active posting.
+- Dev sign-in (local only) accepts `email=<name>@rezime.local` for throwaway users, e.g. to test deletion.
+
 Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
 
 ## Job sources

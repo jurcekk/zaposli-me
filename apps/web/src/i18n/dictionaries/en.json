@@ -117,7 +117,7 @@
     "continueWith": "Continue with {provider}",
     "accountNote": "No sign-up form: your account is created the first time you sign in.",
     "error": "Sign-in failed. Please try again.",
-    "terms": "By signing in you accept the terms of use and the privacy policy."
+    "terms": "By signing in you accept the {terms} and the {privacy}."
   },
   "footer": {
     "tagline": "IT jobs in Serbia in one place.",
@@ -766,5 +766,24 @@
   },
   "common": {
     "loading": "Loading…"
+  },
+  "account": {
+    "title": "Your data",
+    "exportTitle": "Download your data",
+    "exportText": "Everything we keep about you (profile, CVs, reviews, letters, applications, assistant conversations, settings) in one JSON file.",
+    "exportButton": "Download JSON",
+    "deleteTitle": "Delete account",
+    "deleteText": "Deletes the account, all CV files and all data tied to it. This can't be undone.",
+    "deletePrompt": "To confirm, type DELETE:",
+    "deleteWord": "DELETE",
+    "deleteButton": "Delete account permanently",
+    "deleteConfirmError": "Type DELETE to confirm.",
+    "deleteError": "Deletion failed. Try again or write to us."
+  },
+  "legal": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "privacyLower": "privacy policy",
+    "termsLower": "terms of use"
   }
 }

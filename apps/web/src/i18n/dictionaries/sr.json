@@ -117,7 +117,7 @@
     "continueWith": "Nastavi sa {provider} nalogom",
     "accountNote": "Nema registracije: nalog se pravi automatski pri prvoj prijavi.",
     "error": "Prijava nije uspela. Pokušaj ponovo.",
-    "terms": "Prijavom prihvataš uslove korišćenja i politiku privatnosti."
+    "terms": "Prijavom prihvataš {terms} i {privacy}."
   },
   "footer": {
     "tagline": "IT poslovi u Srbiji na jednom mestu.",
@@ -766,5 +766,24 @@
   },
   "common": {
     "loading": "Učitavanje…"
+  },
+  "account": {
+    "title": "Tvoji podaci",
+    "exportTitle": "Preuzmi svoje podatke",
+    "exportText": "Sve što čuvamo o tebi (profil, CV-jevi, ocene, pisma, prijave, razgovori sa asistentom, podešavanja) u jednom JSON fajlu.",
+    "exportButton": "Preuzmi JSON",
+    "deleteTitle": "Obriši nalog",
+    "deleteText": "Brišu se nalog, svi CV fajlovi i svi podaci vezani za nalog. Ovo ne može da se poništi.",
+    "deletePrompt": "Za potvrdu ukucaj OBRIŠI:",
+    "deleteWord": "OBRIŠI",
+    "deleteButton": "Trajno obriši nalog",
+    "deleteConfirmError": "Ukucaj OBRIŠI za potvrdu.",
+    "deleteError": "Brisanje nije uspelo. Pokušaj ponovo ili nam piši."
+  },
+  "legal": {
+    "privacy": "Politika privatnosti",
+    "terms": "Uslovi korišćenja",
+    "privacyLower": "politiku privatnosti",
+    "termsLower": "uslove korišćenja"
   }
 }

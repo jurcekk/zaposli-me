@@ -67,6 +67,14 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
           <div className="mx-auto max-w-6xl space-y-1 px-4 py-6 text-sm text-slate-500">
             <p className="font-medium text-slate-700">rezime · {dict.footer.tagline}</p>
             <p>{dict.footer.sourcesNote}</p>
+            <p className="flex gap-4 pt-2">
+              <Link href={`/${locale}/privacy`} className="hover:text-slate-900">
+                {dict.legal.privacy}
+              </Link>
+              <Link href={`/${locale}/terms`} className="hover:text-slate-900">
+                {dict.legal.terms}
+              </Link>
+            </p>
           </div>
         </footer>
       </body>

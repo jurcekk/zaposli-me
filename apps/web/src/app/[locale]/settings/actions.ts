@@ -1,6 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { isLocale } from "@/i18n/config";
+import { deleteUserAccount } from "@/lib/account/service";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { CITIES, WORK_MODES } from "@/lib/jobs";
@@ -46,4 +49,23 @@ export async function saveSettings(_previous: SettingsState, form: FormData): Pr
   }
   refresh();
   return { status: "saved" };
+}
+
+export type DeleteAccountState = { status: "confirm" | "error" } | null;
+
+/** Deletes the account and all its data, after the person typed the confirmation word. */
+export async function deleteAccount(_previous: DeleteAccountState, form: FormData): Promise<DeleteAccountState> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "error" };
+  const confirmation = String(form.get("confirm") ?? "").trim().toUpperCase();
+  if (confirmation !== "OBRIŠI" && confirmation !== "OBRISI" && confirmation !== "DELETE") return { status: "confirm" };
+  const locale = String(form.get("locale"));
+  try {
+    await deleteUserAccount(user.id);
+  } catch (error) {
+    console.error("Account deletion failed", error);
+    return { status: "error" };
+  }
+  await (await createClient()).auth.signOut(); // clears the session cookies
+  redirect(`/${isLocale(locale) ? locale : "sr"}?account=deleted`);
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
+import { AccountSection } from "./account-section";
 import { getCurrentUser } from "@/lib/auth";
 import { CITIES, WORK_MODES } from "@/lib/jobs";
 import { createClient } from "@/lib/supabase/server";
@@ -13,12 +14,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SettingsPage() {
-  const dict = await getDictionary(await getLocale());
+  const locale = await getLocale();
+  const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="text-2xl font-bold">{dict.settings.title}</h1>
       <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
         <Settings dict={dict} />
+        <AccountSection locale={locale} labels={dict.account} />
       </Suspense>
     </div>
   );
