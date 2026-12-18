@@ -142,6 +142,11 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/dig
   elsewhere are added by hand. Notes, applied date and a reminder date; reminders are emailed once on
   their day by the same daily cron as the digest (`src/lib/tracker/reminders.ts`).
 
+- **Salary insights** (`/sr/salaries`, public): median and middle-half range per salary type (net/gross),
+  filtered by field, level and city, plus a median table by field and level. Built from postings that
+  state a salary in the last 12 months (expired ones too), via `salary_stats()` / `salary_overview()`:
+  security-definer functions that return aggregates of at least 5 postings only.
+
 Serbian text never assumes the person's gender (`SERBIAN_STYLE` in `src/lib/ai/client.ts`).
 
 ## Job sources

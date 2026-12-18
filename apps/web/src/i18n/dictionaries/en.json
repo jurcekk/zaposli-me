@@ -648,5 +648,28 @@
     "intro": "Today is the day you picked for these applications:",
     "open": "Open applications",
     "why": "You're getting this email because you set a reminder in your application tracker."
+  },
+  "salaries": {
+    "title": "IT salaries",
+    "subtitle": "Salary ranges from IT job postings in Serbia that state a salary, by field, level and city.",
+    "show": "Show",
+    "types": {
+      "net": "Net",
+      "gross": "Gross",
+      "unknown": "Net or gross not stated"
+    },
+    "typesShort": {
+      "net": "net",
+      "gross": "gross",
+      "unknown": ""
+    },
+    "median": "Median monthly salary",
+    "range": "Middle half of postings: {low} to {high}",
+    "sample": "{count} postings",
+    "notEnough": "Not enough postings with a salary for this selection yet. We show a range only from 5 postings up, so it isn't random.",
+    "collected": "So far we have {count} postings with a salary from the last 12 months. The number grows with every new posting.",
+    "overview": "Median salaries by field and level",
+    "postings": "Postings",
+    "method": "Monthly amounts in EUR, converted roughly (1 € = 117 RSD). For a posting with a range we take its middle. Data from postings that state a salary in the last 12 months, expired ones included."
   }
 }

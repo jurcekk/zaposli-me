@@ -199,9 +199,9 @@ isOneToOne: false
                   ]
                 },"jobs": {
                   Row: {
-                    "benefits": (string)[],"category": Database["public"]['Enums']["job_category"],"cities": (string)[],"company_id": string | null,"company_name": string,"created_at": string,"embedding": string | null,"fingerprint": string,"first_seen_at": string,"id": string,"is_active": boolean,"is_hidden": boolean,"language": string,"last_seen_at": string,"missed_runs": number,"nice_to_have": (string)[],"posted_at": string | null,"remote_abroad": boolean,"requirements": (string)[],"responsibilities": (string)[],"salary_currency": string | null,"salary_max": number | null,"salary_min": number | null,"salary_period": string | null,"salary_type": string | null,"search_text": string | null,"seniority": Database["public"]['Enums']["seniority"],"slug": string,"summary": string | null,"technologies": (string)[],"title": string,"updated_at": string,"valid_through": string | null,"work_mode": Database["public"]['Enums']["work_mode"] | null
+                    "benefits": (string)[],"category": Database["public"]['Enums']["job_category"],"cities": (string)[],"company_id": string | null,"company_name": string,"created_at": string,"embedding": string | null,"fingerprint": string,"first_seen_at": string,"id": string,"is_active": boolean,"is_hidden": boolean,"language": string,"last_seen_at": string,"missed_runs": number,"nice_to_have": (string)[],"posted_at": string | null,"remote_abroad": boolean,"requirements": (string)[],"responsibilities": (string)[],"salary_currency": string | null,"salary_max": number | null,"salary_min": number | null,"salary_period": string | null,"salary_type": string | null,"search_text": string | null,"seniority": Database["public"]['Enums']["seniority"],"slug": string,"summary": string | null,"technologies": (string)[],"title": string,"updated_at": string,"valid_through": string | null,"work_mode": Database["public"]['Enums']["work_mode"] | null,"salary_eur_month": number | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "salary_eur_month"
                   Insert: {
                     "benefits"?: (string)[],"category"?: Database["public"]['Enums']["job_category"],"cities"?: (string)[],"company_id"?: string | null,"company_name": string,"created_at"?: string,"embedding"?: string | null,"fingerprint": string,"first_seen_at"?: string,"id"?: string,"is_active"?: boolean,"is_hidden"?: boolean,"language"?: string,"last_seen_at"?: string,"missed_runs"?: number,"nice_to_have"?: (string)[],"posted_at"?: string | null,"remote_abroad"?: boolean,"requirements"?: (string)[],"responsibilities"?: (string)[],"salary_currency"?: string | null,"salary_max"?: number | null,"salary_min"?: number | null,"salary_period"?: string | null,"salary_type"?: string | null,"search_text"?: never,"seniority"?: Database["public"]['Enums']["seniority"],"slug": string,"summary"?: string | null,"technologies"?: (string)[],"title": string,"updated_at"?: string,"valid_through"?: string | null,"work_mode"?: Database["public"]['Enums']["work_mode"] | null
                   }
@@ -388,15 +388,7 @@ isOneToOne: false
                 }
           }
           Views: {
-            "salary_insights": {
-                  Row: {
-                    "category": Database["public"]['Enums']["job_category"],"city": string,"median": number | null,"p25": number | null,"p75": number | null,"salary_type": string | null,"sample_size": number,"seniority": Database["public"]['Enums']["seniority"]
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    
-                  ]
-                }
+            [_ in never]: never
           }
           Functions: {
             "immutable_unaccent_lower":
@@ -408,6 +400,22 @@ isOneToOne: false
 "match_jobs":
 { Args: { "filter_cities"?: (string)[],"filter_include_remote"?: boolean,"filter_since"?: string,"match_count"?: number,"query_embedding": string }; Returns: {
               "job_id": string,"similarity": number
+            }[]
+                           },
+"salary_eur_month":
+{ Args: { "j": Omit<Database["public"]['Tables']["jobs"]['Row'], Database["public"]['Tables']["jobs"]['ComputedFields']> }; Returns: number
+                           },
+"salary_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category": Database["public"]['Enums']["job_category"],"median": number,"salary_type": string,"sample_size": number,"seniority": Database["public"]['Enums']["seniority"]
+            }[]
+                           },
+"salary_sample_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"salary_stats":
+{ Args: { "p_category"?: Database["public"]['Enums']["job_category"],"p_city"?: string,"p_seniority"?: Database["public"]['Enums']["seniority"] }; Returns: {
+              "median": number,"p25": number,"p75": number,"salary_type": string,"sample_size": number
             }[]
                            },
 "top_technologies":

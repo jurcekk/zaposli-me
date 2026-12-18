@@ -648,5 +648,28 @@
     "intro": "Za ove prijave danas je dan podsetnika:",
     "open": "Otvori prijave",
     "why": "Ovaj email stiže jer je u praćenju prijava postavljen podsetnik."
+  },
+  "salaries": {
+    "title": "Plate u IT-u",
+    "subtitle": "Rasponi plata iz IT oglasa u Srbiji koji navode platu, po oblasti, nivou i gradu.",
+    "show": "Prikaži",
+    "types": {
+      "net": "Neto",
+      "gross": "Bruto",
+      "unknown": "Nije navedeno da li je neto ili bruto"
+    },
+    "typesShort": {
+      "net": "neto",
+      "gross": "bruto",
+      "unknown": ""
+    },
+    "median": "Srednja plata (medijana) mesečno",
+    "range": "Polovina oglasa: od {low} do {high}",
+    "sample": "{count} oglasa",
+    "notEnough": "Za ovaj izbor još nema dovoljno oglasa sa platom. Raspon prikazujemo tek kad imamo bar 5 oglasa, da ne bi bio slučajan.",
+    "collected": "Do sada imamo {count} oglasa sa platom iz poslednjih 12 meseci. Broj raste sa svakim novim oglasom.",
+    "overview": "Srednje plate po oblasti i nivou",
+    "postings": "Oglasa",
+    "method": "Iznosi su mesečni, u evrima, preračunati okvirno (1 € = 117 RSD). Za oglas sa rasponom uzimamo sredinu raspona. Podaci su iz oglasa sa navedenom platom u poslednjih 12 meseci, uključujući istekle."
   }
 }
