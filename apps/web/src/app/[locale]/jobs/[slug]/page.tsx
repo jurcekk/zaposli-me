@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { TailorButton } from "@/app/[locale]/cv/[id]/tailored/tailor-button";
+import { LetterForm } from "@/app/[locale]/letters/letter-form";
 import { CheckMatchButton } from "@/app/[locale]/matches/match-buttons";
 import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
 import { getCurrentUser } from "@/lib/auth";
@@ -132,6 +133,9 @@ async function JobDetail({
           <Suspense fallback={null}>
             <JobTailor jobId={job.id} locale={locale} dict={dict} />
           </Suspense>
+          <Suspense fallback={null}>
+            <JobLetter jobId={job.id} jobLanguage={job.language} locale={locale} dict={dict} />
+          </Suspense>
           <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
             <h2 className="mb-2 font-semibold">{dict.job.sources}</h2>
             <ul className="space-y-1">
@@ -228,6 +232,37 @@ async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Local
         </Link>
       ) : (
         <TailorButton jobId={jobId} locale={locale} labels={{ button: dict.tailor.button, pending: dict.tailor.pending, errors: dict.tailor.errors }} />
+      )}
+    </div>
+  );
+}
+
+/** Write a cover letter for this job, or open the newest one. Signed-in users with a CV only. */
+async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; jobLanguage: string | null; locale: Locale; dict: Dictionary }) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  if (!(await primaryResume(supabase, user.id))) return null;
+  const { data: letter } = await supabase
+    .from("cover_letters")
+    .select("id")
+    .eq("job_id", jobId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const text = dict.letters;
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
+      <p className="text-slate-600">{text.hint}</p>
+      {letter ? (
+        <Link
+          href={`/${locale}/letters/${letter.id}`}
+          className="inline-block rounded-md bg-white px-3 py-1.5 font-medium text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50"
+        >
+          {text.open}
+        </Link>
+      ) : (
+        <LetterForm jobId={jobId} locale={locale} defaultLanguage={jobLanguage === "en" ? "en" : "sr"} labels={text} />
       )}
     </div>
   );

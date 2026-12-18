@@ -4,12 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 /** AI actions that count toward the monthly limits (usage_events.kind). */
 // match: one event per job scored against a CV (page, job page or email digest)
-export type UsageKind = "review" | "match" | "tailor" | "cover_letter" | "chat" | "ats_check" | "learning_plan";
+// letter_rewrite: one rewritten cover letter paragraph
+export type UsageKind =
+  | "review" | "match" | "tailor" | "cover_letter" | "letter_rewrite" | "chat" | "ats_check" | "learning_plan";
 
 // Monthly limits; final numbers are set before launch (plan: step 8).
 export const MONTHLY_LIMITS: Record<"free" | "pro", Partial<Record<UsageKind, number>>> = {
-  free: { review: 3, match: 100, tailor: 3, cover_letter: 2, ats_check: 5, learning_plan: 1 },
-  pro: { review: 30, match: 1000, tailor: 60, cover_letter: 60, ats_check: 100, learning_plan: 10 },
+  free: { review: 3, match: 100, tailor: 3, cover_letter: 2, letter_rewrite: 30, ats_check: 5, learning_plan: 1 },
+  pro: { review: 30, match: 1000, tailor: 60, cover_letter: 60, letter_rewrite: 600, ats_check: 100, learning_plan: 10 },
 };
 
 export type Quota = { used: number; limit: number | null; allowed: boolean; remaining: number };

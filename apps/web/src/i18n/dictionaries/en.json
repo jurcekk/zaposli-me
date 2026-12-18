@@ -515,5 +515,46 @@
       "service": "The AI service is unavailable right now. Please try again in a few minutes.",
       "failed": "Something went wrong. Please try again."
     }
+  },
+  "letters": {
+    "title": "Cover letter",
+    "for": "For the job: {job}",
+    "write": "Write a cover letter",
+    "writing": "Writing your letter… (up to a minute)",
+    "hint": "The letter is written from your CV (or the CV tailored to this job), with nothing made up.",
+    "open": "Open the cover letter",
+    "tone": "Tone",
+    "tones": {
+      "formal": "Formal",
+      "friendly": "Friendly",
+      "enthusiastic": "Enthusiastic"
+    },
+    "length": "Length",
+    "lengths": {
+      "short": "Short",
+      "standard": "Standard"
+    },
+    "language": "Language",
+    "languages": {
+      "sr": "Serbian",
+      "en": "English"
+    },
+    "rewrite": "Rewrite paragraph",
+    "rewriting": "Rewriting…",
+    "hintPlaceholder": "What should change? (optional)",
+    "copy": "Copy text",
+    "copied": "Copied",
+    "download": "Download DOCX",
+    "words": "{count} words",
+    "list": "Cover letters",
+    "listEmpty": "No cover letter yet. Open a job and click “Write a cover letter”.",
+    "errors": {
+      "auth": "Your session expired. Please sign in again.",
+      "no_cv": "Add a CV first.",
+      "no_job": "This job is no longer available.",
+      "quota": "You've used this month's limit for this AI feature.",
+      "service": "The AI service is unavailable right now. Please try again in a few minutes.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }

@@ -61,6 +61,7 @@ export function tailorInput(data: ResumeData): string {
     ...data.projects.map((project) => `Project ${project.name}: ${project.description ?? ""} (${project.technologies.join(", ")})`),
     ...data.education.map((school) => `Education: ${[school.degree, school.field, school.institution].filter(Boolean).join(", ")}`),
     ...data.certifications.map((cert) => `Certification: ${cert.name}`),
+    ...(data.languages.length ? [`Languages: ${data.languages.map((l) => [l.name, l.level].filter(Boolean).join(" ")).join(", ")}`] : []),
   ];
   return lines.join("\n");
 }

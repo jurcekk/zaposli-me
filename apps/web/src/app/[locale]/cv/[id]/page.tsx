@@ -59,12 +59,20 @@ async function ReviewContent({
 
   const text = dict.cv;
   const review = resume.resume_reviews[0] ? readReview(resume.resume_reviews[0]) : null;
-  const { data: versions } = await supabase
-    .from("resume_versions")
-    .select("id, job_title, created_at")
-    .eq("resume_id", resume.id)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const [{ data: versions }, { data: letters }] = await Promise.all([
+    supabase
+      .from("resume_versions")
+      .select("id, job_title, created_at")
+      .eq("resume_id", resume.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("cover_letters")
+      .select("id, job_title, company_name, created_at")
+      .eq("resume_id", resume.id)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  ]);
   const errors = { ...text.errors };
 
   return (
@@ -133,6 +141,24 @@ async function ReviewContent({
           </ul>
         ) : (
           <p className="text-sm text-slate-500">{dict.tailor.listEmpty}</p>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">{dict.letters.list}</h2>
+        {letters?.length ? (
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+            {letters.map((letter) => (
+              <li key={letter.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                <Link href={`/${locale}/letters/${letter.id}`} className="font-medium text-indigo-700 hover:underline">
+                  {[letter.job_title, letter.company_name].filter(Boolean).join(" · ") || dict.letters.title}
+                </Link>
+                <span className="shrink-0 text-xs text-slate-500">{formatDate(letter.created_at, locale)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-500">{dict.letters.listEmpty}</p>
         )}
       </section>
     </div>

@@ -515,5 +515,46 @@
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo."
     }
+  },
+  "letters": {
+    "title": "Propratno pismo",
+    "for": "Za oglas: {job}",
+    "write": "Napiši propratno pismo",
+    "writing": "Pišemo pismo… (do minut)",
+    "hint": "Pismo se piše iz tvog CV-a (ili iz CV-a prilagođenog ovom oglasu), bez izmišljanja.",
+    "open": "Otvori propratno pismo",
+    "tone": "Ton",
+    "tones": {
+      "formal": "Formalan",
+      "friendly": "Prijateljski",
+      "enthusiastic": "Entuzijastičan"
+    },
+    "length": "Dužina",
+    "lengths": {
+      "short": "Kratko",
+      "standard": "Standardno"
+    },
+    "language": "Jezik",
+    "languages": {
+      "sr": "Srpski",
+      "en": "Engleski"
+    },
+    "rewrite": "Prepiši pasus",
+    "rewriting": "Prepisujemo…",
+    "hintPlaceholder": "Šta da promenimo? (nije obavezno)",
+    "copy": "Kopiraj tekst",
+    "copied": "Kopirano",
+    "download": "Preuzmi DOCX",
+    "words": "{count} reči",
+    "list": "Propratna pisma",
+    "listEmpty": "Još nemaš propratno pismo. Otvori oglas i klikni „Napiši propratno pismo“.",
+    "errors": {
+      "auth": "Sesija je istekla. Prijavi se ponovo.",
+      "no_cv": "Prvo dodaj CV.",
+      "no_job": "Oglas više nije dostupan.",
+      "quota": "Iskoristio/la si mesečni broj za ovu AI funkciju.",
+      "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
+      "failed": "Nešto nije u redu. Pokušaj ponovo."
+    }
   }
 }
