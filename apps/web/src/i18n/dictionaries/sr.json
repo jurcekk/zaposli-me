@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "title": "Rezime: IT poslovi u Srbiji i AI pregled CV-a",
+    "description": "Svi IT oglasi u Srbiji na jednom mestu. AI ocenjuje tvoj CV, pronalazi oglase koji ti odgovaraju i piše propratno pismo za svaki oglas."
+  },
+  "nav": {
+    "jobs": "Poslovi",
+    "cv": "Moj CV",
+    "tracker": "Prijave",
+    "assistant": "Asistent",
+    "salaries": "Plate",
+    "login": "Prijava",
+    "logout": "Odjava",
+    "language": "English"
+  },
+  "home": {
+    "headline": "IT poslovi u Srbiji, uz AI koji ti sređuje CV",
+    "subhead": "Skupljamo oglase sa HelloWorld-a, Infostuda, Joberty-ja i career stranica stotina IT firmi. AI ocenjuje tvoj CV, nalazi oglase koji ti odgovaraju i za svaki piše prilagođen CV i propratno pismo.",
+    "ctaJobs": "Pregledaj oglase",
+    "ctaCv": "Oceni moj CV besplatno",
+    "featureScoreTitle": "Ocena CV-a od 1 do 5",
+    "featureScoreText": "Ocena po kategorijama i konkretne prepravke: šta da izbaciš, šta da preformulišeš i koje veštine traži tržište.",
+    "featureMatchTitle": "Oglasi koji ti odgovaraju",
+    "featureMatchText": "Svaki oglas dobija procenat poklapanja sa tvojim CV-om, uz objašnjenje šta ti nedostaje.",
+    "featureTailorTitle": "CV i pismo za svaki oglas",
+    "featureTailorText": "Jednim klikom prilagodi CV oglasu i napiši propratno pismo, bez izmišljanja iskustva.",
+    "latestJobs": "Najnoviji oglasi",
+    "allJobs": "Svi oglasi"
+  },
+  "jobs": {
+    "title": "IT poslovi u Srbiji",
+    "count": {
+      "one": "{count} oglas",
+      "other": "{count} oglasa"
+    },
+    "searchPlaceholder": "Pozicija, tehnologija ili firma",
+    "search": "Traži",
+    "city": "Grad",
+    "allCities": "Svi gradovi",
+    "workMode": "Način rada",
+    "anyWorkMode": "Svejedno",
+    "seniority": "Nivo",
+    "anySeniority": "Svi nivoi",
+    "category": "Oblast",
+    "anyCategory": "Sve oblasti",
+    "remoteAbroad": "Remote za strane firme",
+    "reset": "Poništi filtere",
+    "empty": "Nema oglasa za izabrane filtere.",
+    "loading": "Učitavanje oglasa…",
+    "prev": "Prethodna",
+    "next": "Sledeća",
+    "page": "Strana {page}",
+    "posted": "Objavljeno {date}",
+    "deadline": "Rok {date}",
+    "salary": "Plata",
+    "gross": "bruto",
+    "net": "neto",
+    "perMonth": "mesečno",
+    "perYear": "godišnje",
+    "perHour": "po satu",
+    "linkedin": "Traži i na LinkedIn-u",
+    "linkedinHint": "LinkedIn ne dozvoljava automatsko preuzimanje oglasa. Otvori pretragu tamo, a tekst oglasa možeš da nalepiš u ATS proveru."
+  },
+  "job": {
+    "summary": "Ukratko",
+    "requirements": "Uslovi",
+    "niceToHave": "Poželjno",
+    "responsibilities": "Zaduženja",
+    "benefits": "Benefiti",
+    "technologies": "Tehnologije",
+    "apply": "Otvori originalni oglas",
+    "sources": "Izvori",
+    "aiNote": "Sažetak je napravio AI na osnovu originalnog oglasa. Pre prijave proveri detalje na originalu.",
+    "back": "Nazad na oglase",
+    "matchCta": "Proveri koliko ti oglas odgovara",
+    "matchHint": "Prijavi se i dodaj CV da vidiš procenat poklapanja, prilagođen CV i propratno pismo."
+  },
+  "workMode": {
+    "onsite": "U kancelariji",
+    "hybrid": "Hibrid",
+    "remote": "Remote"
+  },
+  "seniority": {
+    "intern": "Praksa",
+    "junior": "Junior",
+    "mid": "Medior",
+    "senior": "Senior",
+    "lead": "Lead",
+    "unknown": "Nije navedeno"
+  },
+  "category": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "fullstack": "Full stack",
+    "mobile": "Mobilni razvoj",
+    "devops_cloud": "DevOps i cloud",
+    "data": "Data",
+    "ml_ai": "ML i AI",
+    "qa": "QA i testiranje",
+    "security": "Security",
+    "embedded": "Embedded",
+    "game_dev": "Game dev",
+    "product_project": "Product i project",
+    "design_ux": "UX i UI dizajn",
+    "other_tech": "Ostalo (IT)"
+  },
+  "auth": {
+    "title": "Prijava",
+    "subtitle": "Prijavi se da sačuvaš CV, vidiš poklapanje sa oglasima i praviš propratna pisma.",
+    "google": "Nastavi sa Google nalogom",
+    "or": "ili",
+    "email": "Email adresa",
+    "sendLink": "Pošalji link za prijavu",
+    "linkSent": "Poslali smo link za prijavu na {email}. Otvori email i klikni na link.",
+    "error": "Prijava nije uspela. Pokušaj ponovo.",
+    "terms": "Prijavom prihvataš uslove korišćenja i politiku privatnosti."
+  },
+  "footer": {
+    "tagline": "IT poslovi u Srbiji na jednom mestu.",
+    "privacy": "Privatnost",
+    "terms": "Uslovi korišćenja",
+    "sourcesNote": "Oglasi se preuzimaju sa javnih stranica uz poštovanje robots.txt pravila. Svaki oglas vodi na original."
+  },
+  "notFound": {
+    "text": "Stranica ne postoji ili je oglas istekao.",
+    "back": "Nazad na poslove"
+  }
+}

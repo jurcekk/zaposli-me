@@ -1,0 +1,140 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getDictionary, getLocale, type Dictionary } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+import { getJob } from "@/lib/jobs";
+import { formatDate, formatSalary } from "@/lib/format";
+
+export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const job = await getJob(slug);
+  if (!job) return {};
+  return {
+    title: `${job.title} · ${job.company_name}`,
+    description: job.summary ?? undefined,
+  };
+}
+
+export default async function JobPage({ params }: PageProps<"/[locale]/jobs/[slug]">) {
+  const locale = await getLocale();
+  const dict = await getDictionary(locale);
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <Link href={`/${locale}/jobs`} className="text-sm text-slate-500 hover:text-slate-900">
+        ← {dict.job.back}
+      </Link>
+      <Suspense fallback={<p className="mt-6 text-sm text-slate-500">{dict.jobs.loading}</p>}>
+        <JobDetail params={params} locale={locale} dict={dict} />
+      </Suspense>
+    </div>
+  );
+}
+
+function Section({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold text-slate-900">{title}</h2>
+      <ul className="list-disc space-y-1 pl-5 text-slate-700">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+async function JobDetail({
+  params,
+  locale,
+  dict,
+}: {
+  params: Promise<{ slug: string }>;
+  locale: Locale;
+  dict: Dictionary;
+}) {
+  const { slug } = await params;
+  const job = await getJob(slug);
+  if (!job) notFound();
+
+  const salary = formatSalary(job, locale, dict);
+  const posted = formatDate(job.posted_at ?? job.first_seen_at, locale);
+  const deadline = formatDate(job.valid_through, locale);
+  const primaryLink = job.job_links[0];
+
+  return (
+    <article className="mt-4 space-y-6">
+      <header className="space-y-2 rounded-lg border border-slate-200 bg-white p-6">
+        <h1 className="text-2xl font-bold text-slate-900">{job.title}</h1>
+        <p className="text-lg text-slate-700">{job.company_name}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+          {job.cities.length > 0 && <span>{job.cities.join(", ")}</span>}
+          {job.work_mode && <span>{dict.workMode[job.work_mode]}</span>}
+          {job.seniority !== "unknown" && <span>{dict.seniority[job.seniority]}</span>}
+          <span>{dict.category[job.category]}</span>
+          {salary && <span className="font-medium text-slate-700">{salary}</span>}
+          {posted && <span>{posted}</span>}
+          {deadline && <span>{deadline}</span>}
+        </div>
+        {primaryLink && (
+          <a
+            href={primaryLink.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="mt-3 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
+          >
+            {dict.job.apply} ↗
+          </a>
+        )}
+      </header>
+
+      <div className="grid gap-6 md:grid-cols-[1fr_260px]">
+        <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6">
+          {job.summary && (
+            <section className="space-y-2">
+              <h2 className="font-semibold text-slate-900">{dict.job.summary}</h2>
+              <p className="text-slate-700">{job.summary}</p>
+            </section>
+          )}
+          <Section title={dict.job.responsibilities} items={job.responsibilities} />
+          <Section title={dict.job.requirements} items={job.requirements} />
+          <Section title={dict.job.niceToHave} items={job.nice_to_have} />
+          <Section title={dict.job.benefits} items={job.benefits} />
+          <p className="text-xs text-slate-400">{dict.job.aiNote}</p>
+        </div>
+        <aside className="space-y-4">
+          {job.technologies.length > 0 && (
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <h2 className="mb-2 text-sm font-semibold">{dict.job.technologies}</h2>
+              <ul className="flex flex-wrap gap-1.5">
+                {job.technologies.map((tech) => (
+                  <li key={tech} className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">
+                    {tech}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm">
+            <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
+            <p className="mt-1 text-indigo-800">{dict.job.matchHint}</p>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+            <h2 className="mb-2 font-semibold">{dict.job.sources}</h2>
+            <ul className="space-y-1">
+              {job.job_links.map((link) => (
+                <li key={link.id}>
+                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-700 hover:underline">
+                    {link.source} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </article>
+  );
+}

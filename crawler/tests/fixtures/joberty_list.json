@@ -1,0 +1,151 @@
+{
+ "totalPage": 1,
+ "totalElements": 42,
+ "items": [
+  {
+   "id": 84006,
+   "type": "PREMIUM",
+   "domains": [
+    "Cyber security"
+   ],
+   "expirationDate": 1799967600000,
+   "companyId": 406,
+   "companyName": "Logifuture RS doo",
+   "technologies": [
+    "DevOps",
+    "SIEM"
+   ],
+   "seniority": "Intermediate",
+   "cities": [
+    "Belgrade (Serbia)",
+    "Kragujevac (Serbia)"
+   ],
+   "website": "www.logifuture.com",
+   "companyRate": 4.0,
+   "logoFileType": "image/png",
+   "jobTitle": "Information Security Engineer",
+   "companyUrlName": "logifuture-rs-doo"
+  },
+  {
+   "id": 83994,
+   "type": "PREMIUM",
+   "domains": [
+    "Backend"
+   ],
+   "expirationDate": 1799881200000,
+   "companyId": 50,
+   "companyName": "GoDaddy Serbia",
+   "technologies": [
+    "Docker",
+    "Python",
+    "Open Stack",
+    "Kolla",
+    "Ceph",
+    "Linux"
+   ],
+   "seniority": "Intermediate",
+   "cities": [
+    "Asenovgrad (Bulgaria)",
+    "Aytos (Bulgaria)",
+    "Balchik (Bulgaria)",
+    "Bankya (Bulgaria)",
+    "Bansko (Bulgaria)",
+    "Berkovitsa (Bulgaria)",
+    "Blagoevgrad (Bulgaria)",
+    "Botevgrad (Bulgaria)",
+    "Burgas (Bulgaria)",
+    "Byala Slatina (Bulgaria)"
+   ],
+   "website": "GoDaddy.com",
+   "companyRate": 3.8,
+   "logoFileType": "image/png",
+   "jobTitle": "Site Reliability Engineer",
+   "companyUrlName": "godaddy-serbia"
+  },
+  {
+   "id": 83995,
+   "type": "PREMIUM",
+   "domains": [
+    "Backend"
+   ],
+   "expirationDate": 1799881200000,
+   "companyId": 50,
+   "companyName": "GoDaddy Serbia",
+   "technologies": [
+    "Docker",
+    "Linux",
+    "Python",
+    "open stack",
+    "kolla",
+    "ceph"
+   ],
+   "seniority": "Intermediate",
+   "cities": [
+    "Adjud (Romania)",
+    "Agnita (Romania)",
+    "Aiud (Romania)",
+    "Alba Iulia (Romania)",
+    "Alesd (Romania)",
+    "Alexandria (Romania)",
+    "Arad (Romania)",
+    "Avrig (Romania)",
+    "Babadag (Romania)",
+    "Bacau (Romania)"
+   ],
+   "website": "GoDaddy.com",
+   "companyRate": 3.8,
+   "logoFileType": "image/png",
+   "jobTitle": "Site Reliability Engineer",
+   "companyUrlName": "godaddy-serbia"
+  },
+  {
+   "id": 83981,
+   "type": "PREMIUM",
+   "domains": [
+    "QA"
+   ],
+   "expirationDate": 1799362800000,
+   "companyId": 406,
+   "companyName": "Logifuture RS doo",
+   "technologies": [
+    "Cypress",
+    "REST/GraphQ",
+    "RestAssured"
+   ],
+   "seniority": "Senior",
+   "cities": [
+    "Belgrade (Serbia)",
+    "Kragujevac (Serbia)"
+   ],
+   "website": "www.logifuture.com",
+   "companyRate": 4.0,
+   "logoFileType": "image/png",
+   "jobTitle": "Senior AQA Engineer",
+   "companyUrlName": "logifuture-rs-doo"
+  },
+  {
+   "id": 83980,
+   "type": "PREMIUM",
+   "domains": [
+    "Product Management"
+   ],
+   "expirationDate": 1799362800000,
+   "companyId": 406,
+   "companyName": "Logifuture RS doo",
+   "technologies": [
+    "AI tools",
+    "Jira"
+   ],
+   "seniority": "Senior",
+   "cities": [
+    "Kragujevac (Serbia)",
+    "Belgrade (Serbia)"
+   ],
+   "website": "www.logifuture.com",
+   "companyRate": 4.0,
+   "logoFileType": "image/png",
+   "jobTitle": "Product Manager",
+   "companyUrlName": "logifuture-rs-doo"
+  }
+ ]
+}

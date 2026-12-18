@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "title": "Rezime: IT jobs in Serbia and AI CV review",
+    "description": "Every IT job in Serbia in one place. AI scores your CV, finds the jobs that fit you and writes a cover letter for each one."
+  },
+  "nav": {
+    "jobs": "Jobs",
+    "cv": "My CV",
+    "tracker": "Applications",
+    "assistant": "Assistant",
+    "salaries": "Salaries",
+    "login": "Sign in",
+    "logout": "Sign out",
+    "language": "Srpski"
+  },
+  "home": {
+    "headline": "IT jobs in Serbia, with AI that fixes your CV",
+    "subhead": "We collect jobs from HelloWorld, Infostud, Joberty and the career pages of hundreds of IT companies. AI scores your CV, finds the jobs that fit and writes a tailored CV and cover letter for each.",
+    "ctaJobs": "Browse jobs",
+    "ctaCv": "Score my CV for free",
+    "featureScoreTitle": "CV score from 1 to 5",
+    "featureScoreText": "Scores per category and concrete rewrites: what to remove, what to rephrase and which skills the market wants.",
+    "featureMatchTitle": "Jobs that fit you",
+    "featureMatchText": "Every job gets a match percentage against your CV, with an explanation of what you are missing.",
+    "featureTailorTitle": "A CV and letter for every job",
+    "featureTailorText": "Tailor your CV to a job and write a cover letter in one click, without inventing experience.",
+    "latestJobs": "Latest jobs",
+    "allJobs": "All jobs"
+  },
+  "jobs": {
+    "title": "IT jobs in Serbia",
+    "count": {
+      "one": "{count} job",
+      "other": "{count} jobs"
+    },
+    "searchPlaceholder": "Role, technology or company",
+    "search": "Search",
+    "city": "City",
+    "allCities": "All cities",
+    "workMode": "Work mode",
+    "anyWorkMode": "Any",
+    "seniority": "Level",
+    "anySeniority": "All levels",
+    "category": "Field",
+    "anyCategory": "All fields",
+    "remoteAbroad": "Remote for foreign companies",
+    "reset": "Clear filters",
+    "empty": "No jobs match these filters.",
+    "loading": "Loading jobs…",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "posted": "Posted {date}",
+    "deadline": "Deadline {date}",
+    "salary": "Salary",
+    "gross": "gross",
+    "net": "net",
+    "perMonth": "per month",
+    "perYear": "per year",
+    "perHour": "per hour",
+    "linkedin": "Search on LinkedIn too",
+    "linkedinHint": "LinkedIn does not allow automated collection of jobs. Open the search there and paste a job's text into the ATS check."
+  },
+  "job": {
+    "summary": "Summary",
+    "requirements": "Requirements",
+    "niceToHave": "Nice to have",
+    "responsibilities": "Responsibilities",
+    "benefits": "Benefits",
+    "technologies": "Technologies",
+    "apply": "Open the original job ad",
+    "sources": "Sources",
+    "aiNote": "This summary was written by AI from the original ad. Check the details on the original before applying.",
+    "back": "Back to jobs",
+    "matchCta": "Check how well this job fits you",
+    "matchHint": "Sign in and add your CV to see your match percentage, a tailored CV and a cover letter."
+  },
+  "workMode": {
+    "onsite": "On-site",
+    "hybrid": "Hybrid",
+    "remote": "Remote"
+  },
+  "seniority": {
+    "intern": "Internship",
+    "junior": "Junior",
+    "mid": "Mid-level",
+    "senior": "Senior",
+    "lead": "Lead",
+    "unknown": "Not specified"
+  },
+  "category": {
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "fullstack": "Full stack",
+    "mobile": "Mobile",
+    "devops_cloud": "DevOps and cloud",
+    "data": "Data",
+    "ml_ai": "ML and AI",
+    "qa": "QA and testing",
+    "security": "Security",
+    "embedded": "Embedded",
+    "game_dev": "Game dev",
+    "product_project": "Product and project",
+    "design_ux": "UX and UI design",
+    "other_tech": "Other (IT)"
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Sign in to save your CV, see how jobs match it and write cover letters.",
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Email address",
+    "sendLink": "Send me a sign-in link",
+    "linkSent": "We sent a sign-in link to {email}. Open the email and click the link.",
+    "error": "Sign-in failed. Please try again.",
+    "terms": "By signing in you accept the terms of use and the privacy policy."
+  },
+  "footer": {
+    "tagline": "IT jobs in Serbia in one place.",
+    "privacy": "Privacy",
+    "terms": "Terms of use",
+    "sourcesNote": "Jobs are collected from public pages in line with their robots.txt rules. Every job links to its original."
+  },
+  "notFound": {
+    "text": "This page does not exist or the job has expired.",
+    "back": "Back to jobs"
+  }
+}
