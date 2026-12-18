@@ -24,7 +24,13 @@ cp .env.example .env            # set OPENAI_API_KEY (and JOOBLE_API_KEY if you 
 uv run crawler crawl helloworld --max-pages 2   # fetch postings into raw_postings
 uv run crawler process                          # AI normalization -> jobs
 uv run crawler process --no-ai                  # without an OpenAI key (development only)
-uv run crawler daily                            # all sources + processing + expiry (for cron)
+uv run crawler process --requeue --limit 1000   # process everything again after a prompt change
+uv run playwright install chromium-headless-shell   # once: browser for careers pages
+uv run crawler companies discover --pages 25    # ~300 companies from the HelloWorld directory
+uv run crawler companies enrich --limit 50      # websites + careers pages (heuristics, then AI)
+uv run crawler careers                          # read approved companies' careers pages
+uv run crawler careers --company htec           # one company, any status (checking by hand)
+uv run crawler daily                            # all sources + careers + enrich + processing + expiry
 uv run pytest                                   # tests against saved HTML/JSON fixtures
 
 # 3) Web
@@ -40,6 +46,30 @@ Database types for the web app are generated from the local database:
 npx supabase gen types typescript > apps/web/src/lib/database.types.ts
 ```
 
+## Sign-in
+
+Users sign in with OAuth only (Google for now); email sign-in is turned off in `supabase/config.jsonc`.
+To use Google locally, set `"enabled": true` for it in `supabase/config.jsonc`, put
+`SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` in `supabase/.env` and register the redirect URI
+`http://127.0.0.1:54321/auth/v1/callback`.
+
+For local development, the login page shows a **Dev sign-in** button (only when `NODE_ENV=development` and
+Supabase runs on localhost; `/auth/dev-login` answers 404 everywhere else). It signs in as `dev@rezime.local`,
+who is an admin.
+
+### Admin
+
+`/sr/admin` shows crawler runs and job counts; `/sr/admin/companies` is where companies are approved or
+excluded, their website and careers page corrected, or new ones added (approved right away). Only approved
+companies' careers pages are crawled. A careers URL entered by hand is never replaced by the crawler.
+
+Grant admin rights in production (SQL editor):
+
+```sql
+update public.profiles set is_admin = true
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
 ## Job sources
 
 | Source | Method | Notes |
@@ -48,9 +78,24 @@ npx supabase gen types typescript > apps/web/src/lib/database.types.ts
 | Poslovi Infostud | HTML listing of the IT category | same posting database as HelloWorld (duplicates skipped by ID); non-IT titles filtered out |
 | Joberty | public JSON API used by their own site | |
 | Jooble | official REST API | needs an API key (pending) |
+| Company careers pages | Playwright renders the page, AI lists the jobs | only approved companies; unchanged pages (same text hash) cost no AI call |
 | LinkedIn | not fetched | only a search link + pasting a posting's text |
 
-`process` exits with code 1 when OpenAI is unavailable (no credits, invalid key, outage); unprocessed postings stay queued for the next run.
+Every posting goes through the same AI normalization. It is dropped (and taken down if already published)
+when the role is not an IT role or cannot be done from Serbia.
+
+### Companies and careers pages
+
+1. `companies discover` adds companies from the HelloWorld directory (most popular first) as *suggested*;
+   companies also arrive from job postings.
+2. `companies enrich` reads each company's website from its job-site profile, then finds the careers page:
+   links on the homepage, then `/careers`, `/karijera`, `/jobs`, then an AI pick among the homepage links.
+3. An admin approves companies in `/admin/companies`.
+4. `careers` renders each approved careers page. If its text changed, the AI lists the open positions
+   (only links that are on the page, never invented URLs), follows an "Open positions" link once when needed,
+   and each job's own page goes into `raw_postings` with source `careers`.
+
+`process` and `daily` exit with code 1 when OpenAI is unavailable (no credits, invalid key, outage); unprocessed postings stay queued for the next run.
 
 ### Cron on the server (VPS)
 

@@ -12,16 +12,32 @@ from crawler import db
 from crawler.pipeline.heuristic import heuristic_extract
 from crawler.pipeline.normalize import (
     JobExtraction,
+    Language,
     Normalizer,
+    detect_language,
     embedding_text,
     normalize_cities,
     parse_date,
 )
-from crawler.text import fingerprint, slugify
+from crawler.text import company_slug, fingerprint, normalize_website, slugify
 
 log = logging.getLogger(__name__)
 
 UNKNOWN_COMPANY = "Unknown company"
+# Tags some employers pick on job sites that name an area rather than a technology.
+GENERIC_TAGS = frozenset({"cloud", "erp", "crm", "foundation", "api", "apis", "it", "software", "web", "saas", "database", "databases"})
+MAX_TECHNOLOGIES = 20
+
+
+def merge_technologies(ai: list[str], tags: list[str]) -> list[str]:
+    """AI technologies first, then source tags; duplicates removed ignoring case and plural "s"."""
+    out: dict[str, str] = {}
+    for name in [*ai, *(t for t in tags if t.strip().lower() not in GENERIC_TAGS)]:
+        name = name.strip()
+        key = name.lower().removesuffix("s") if len(name) > 3 else name.lower()
+        if name and key not in out:
+            out[key] = name
+    return list(out.values())[:MAX_TECHNOLOGIES]
 
 
 def company_name(raw: dict[str, Any]) -> str:
@@ -29,14 +45,15 @@ def company_name(raw: dict[str, Any]) -> str:
     return raw.get("company_name") or meta.get("company_ld") or UNKNOWN_COMPANY
 
 
-def job_fields(raw: dict[str, Any], ex: JobExtraction, company_id: str | None) -> dict[str, Any]:
+def job_fields(
+    raw: dict[str, Any], ex: JobExtraction, company_id: str | None, language: Language
+) -> dict[str, Any]:
     meta = raw.get("meta") or {}
     company = company_name(raw)
     cities = normalize_cities(ex.locations + meta.get("localities", []))
     if not cities and meta.get("location_text"):
         cities = normalize_cities([meta["location_text"]])
-    tags = meta.get("tags") or []
-    technologies = list(dict.fromkeys([*ex.technologies, *tags]))[:25]
+    technologies = merge_technologies(ex.technologies, meta.get("tags") or [])
     return {
         "title": raw["title"],
         "company_id": company_id,
@@ -52,7 +69,7 @@ def job_fields(raw: dict[str, Any], ex: JobExtraction, company_id: str | None) -
         "salary_currency": ex.salary_currency,
         "salary_period": ex.salary_period,
         "salary_type": ex.salary_type,
-        "language": ex.language,
+        "language": language,
         "summary": ex.summary,
         "requirements": ex.requirements,
         "nice_to_have": ex.nice_to_have,
@@ -77,18 +94,31 @@ def unique_slug(conn: psycopg.Connection, title: str, company: str) -> str:
 def process_one(conn: psycopg.Connection, normalizer: Normalizer | None, raw: dict[str, Any]) -> str | None:
     """Return the job id, or None if the posting is not an IT job. Without a normalizer, does basic non-AI processing."""
     meta = raw.get("meta") or {}
+    content = raw.get("content_text") or ""
+    language = detect_language(content or raw["title"])
     if normalizer is None:
         ex = heuristic_extract(raw["title"], meta)
     else:
-        ex = normalizer.extract(raw["title"], raw.get("company_name"), meta, raw.get("content_text") or "")
-    if not ex.is_it_job:
-        db.mark_processed(conn, str(raw["id"]), None, error="not_it")
+        ex = normalizer.extract(raw["title"], raw.get("company_name"), meta, content, language)
+    rejection = None if ex.is_it_job else "not_it"
+    if rejection is None and not ex.available_in_serbia:
+        rejection = "not_in_serbia"  # e.g. a global careers page listing jobs abroad
+    if rejection:
+        # An earlier pass (e.g. --no-ai) may have published it already: take it down again
+        db.remove_link(conn, raw["url"])
+        db.mark_processed(conn, str(raw["id"]), None, error=rejection)
         return None
 
     company = company_name(raw)
-    company_slug = slugify(company)
-    company_id = db.upsert_company(conn, company, company_slug, source=raw["source"])
-    fields = job_fields(raw, ex, company_id)
+    company_id = meta.get("company_id") or db.upsert_company(
+        conn,
+        company,
+        company_slug(company),
+        source=raw["source"],
+        source_url=meta.get("company_profile_url"),
+        website=normalize_website(meta.get("company_website")),
+    )
+    fields = job_fields(raw, ex, company_id, language)
     if normalizer is None:
         fields["summary"] = None
     else:
@@ -109,7 +139,7 @@ def process_one(conn: psycopg.Connection, normalizer: Normalizer | None, raw: di
 def process_pending(
     conn: psycopg.Connection, normalizer: Normalizer | None, limit: int = 200, source: str | None = None
 ) -> dict[str, Any]:
-    stats: dict[str, Any] = {"processed": 0, "jobs": 0, "not_it": 0, "errors": 0, "stopped": None}
+    stats: dict[str, Any] = {"processed": 0, "jobs": 0, "rejected": 0, "errors": 0, "stopped": None}
     for raw in db.unprocessed(conn, limit, source, include_heuristic=normalizer is not None):
         try:
             job_id = process_one(conn, normalizer, raw)
@@ -117,7 +147,7 @@ def process_pending(
             if job_id:
                 stats["jobs"] += 1
             else:
-                stats["not_it"] += 1
+                stats["rejected"] += 1
         except openai.APIError as exc:
             if not is_posting_error(exc):
                 # No credits, bad key, API outage...: stop the run and leave the posting
@@ -126,7 +156,7 @@ def process_pending(
                 stats["stopped"] = str(exc)[:300]
                 break
             _record_error(conn, raw, exc, stats)
-        except Exception as exc:  # one bad posting must not stop the run
+        except Exception as exc:  # noqa: BLE001 -- one bad posting must not stop the run
             _record_error(conn, raw, exc, stats)
     return stats
 

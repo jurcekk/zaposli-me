@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+from typing import Self
 from urllib.parse import urlsplit
 
 import httpx
@@ -74,6 +75,10 @@ class PoliteClient:
                 time.sleep(remaining)
         self._last_request[origin] = time.monotonic()
 
+    def wait_turn(self, url: str) -> None:
+        """Pace a request made outside this client (e.g. a browser page load) like our own."""
+        self._wait(self._origin(url))
+
     # -- requests ----------------------------------------------------------
     def request(self, method: str, url: str, *, check_robots: bool = True, **kwargs) -> httpx.Response:
         if check_robots and not self.allowed(url):
@@ -105,7 +110,7 @@ class PoliteClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> "PoliteClient":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc) -> None:

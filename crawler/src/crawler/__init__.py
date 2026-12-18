@@ -5,7 +5,10 @@ Examples:
   uv run crawler crawl helloworld                            # fetch into raw_postings
   uv run crawler process --limit 100                         # AI normalization -> jobs
   uv run crawler expire                                      # deactivate expired jobs
-  uv run crawler daily                                       # all sources + processing + expiry
+  uv run crawler companies discover --pages 25               # add companies from the HelloWorld directory
+  uv run crawler companies enrich                            # find websites and careers pages
+  uv run crawler careers                                     # read approved companies' careers pages
+  uv run crawler daily                                       # all of the above (except discover) + expiry
 """
 
 from __future__ import annotations
@@ -79,6 +82,54 @@ def _process(limit: int, source: str | None, no_ai: bool = False) -> dict:
         return process_pending(conn, normalizer, limit=limit, source=source)
 
 
+def _companies_discover(pages: int) -> dict:
+    from crawler import db
+    from crawler.careers.crawl import discover_directory
+    from crawler.http import PoliteClient
+
+    with db.connect() as conn, PoliteClient() as client:
+        return discover_directory(conn, client, pages)
+
+
+def _companies_enrich(limit: int, use_ai: bool = True) -> dict:
+    from crawler import db
+    from crawler.careers.ai import CareersAI
+    from crawler.careers.browser import Browser
+    from crawler.careers.crawl import enrich_companies
+    from crawler.config import settings
+    from crawler.http import PoliteClient
+
+    ai = CareersAI() if use_ai and settings.openai_api_key else None
+    with db.connect() as conn, PoliteClient() as client, Browser(client) as browser:
+        return enrich_companies(conn, client, browser, ai, limit)
+
+
+def _careers(limit: int, max_age_hours: int, company_slug: str | None = None) -> dict:
+    from crawler import db
+    from crawler.careers.ai import CareersAI
+    from crawler.careers.browser import Browser
+    from crawler.careers.crawl import crawl_careers
+    from crawler.http import PoliteClient
+
+    ai = CareersAI()
+    with db.connect() as conn, PoliteClient() as client, Browser(client) as browser:
+        if company_slug:  # one company regardless of status, for checking a careers page by hand
+            row = db.find_company(conn, company_slug)
+            if row is None or not row["careers_url"]:
+                raise SystemExit(f"Company {company_slug!r} not found or has no careers URL")
+            companies = [row]
+        else:
+            companies = db.companies_due_for_careers(conn, max_age_hours, limit)
+        run_id = db.start_run(conn, "careers")
+        try:
+            stats = crawl_careers(conn, client, browser, ai, companies).as_dict()
+        except Exception as exc:
+            db.finish_run(conn, run_id, {}, error=str(exc)[:1000])
+            raise
+        db.finish_run(conn, run_id, stats)
+        return stats
+
+
 def _expire(stale_days: int) -> int:
     from crawler import db
 
@@ -105,13 +156,30 @@ def main(argv: list[str] | None = None) -> None:
     p_proc.add_argument("--source", default=None)
     p_proc.add_argument("--no-ai", action="store_true",
                         help="Basic processing without OpenAI (local development only)")
+    p_proc.add_argument("--requeue", action="store_true",
+                        help="Process already processed postings again (after prompt changes); raise --limit to match")
 
     p_exp = sub.add_parser("expire", help="Deactivate expired jobs")
     p_exp.add_argument("--stale-days", type=int, default=3)
 
-    p_daily = sub.add_parser("daily", help="All sources + processing + expiry (for cron)")
+    p_comp = sub.add_parser("companies", help="Company discovery")
+    comp_sub = p_comp.add_subparsers(dest="action", required=True)
+    p_disc = comp_sub.add_parser("discover", help="Add companies from the HelloWorld directory (most popular first)")
+    p_disc.add_argument("--pages", type=int, default=25, help="Directory pages to read (12 companies each)")
+    p_enr = comp_sub.add_parser("enrich", help="Find websites and careers pages of companies")
+    p_enr.add_argument("--limit", type=int, default=50)
+    p_enr.add_argument("--no-ai", action="store_true", help="Heuristics only, no AI fallback")
+
+    p_car = sub.add_parser("careers", help="Read approved companies' careers pages")
+    p_car.add_argument("--limit", type=int, default=300)
+    p_car.add_argument("--max-age-hours", type=int, default=20, help="Skip pages checked more recently")
+    p_car.add_argument("--company", default=None, help="Only this company slug (any status)")
+
+    p_daily = sub.add_parser("daily", help="All sources + careers pages + processing + expiry (for cron)")
     p_daily.add_argument("--sources", nargs="*", default=None)
     p_daily.add_argument("--process-limit", type=int, default=2000)
+    p_daily.add_argument("--careers-limit", type=int, default=300)
+    p_daily.add_argument("--enrich-limit", type=int, default=50)
 
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -124,23 +192,44 @@ def main(argv: list[str] | None = None) -> None:
         stats = _crawl(args.source, args.max_pages, args.dry_run, args.refetch_days)
         log.info("Done: %s", stats)
     elif args.command == "process":
+        if args.requeue:
+            from crawler import db
+
+            with db.connect() as conn:
+                log.info("Requeued postings: %d", db.requeue(conn, args.source))
         stats = _process(args.limit, args.source, args.no_ai)
         log.info("Processing: %s", stats)
         if stats["stopped"]:
             sys.exit(1)
     elif args.command == "expire":
         log.info("Deactivated jobs: %d", _expire(args.stale_days))
+    elif args.command == "companies" and args.action == "discover":
+        log.info("Companies: %s", _companies_discover(args.pages))
+    elif args.command == "companies" and args.action == "enrich":
+        log.info("Companies: %s", _companies_enrich(args.limit, use_ai=not args.no_ai))
+    elif args.command == "careers":
+        log.info("Careers pages: %s", _careers(args.limit, args.max_age_hours, args.company))
     elif args.command == "daily":
         from crawler.config import settings
 
         sources = args.sources or [s for s in sorted(SOURCES) if s != "jooble" or settings.jooble_api_key]
+        failed = False
         for name in sources:
             try:
                 log.info("%s: %s", name, _crawl(name, None, False, 7))
             except Exception:
                 log.exception("Source %s failed", name)
+        for step, run in (
+            ("Careers pages", lambda: _careers(args.careers_limit, 20)),
+            ("Companies", lambda: _companies_enrich(args.enrich_limit)),
+        ):
+            try:
+                log.info("%s: %s", step, run())
+            except Exception:
+                log.exception("%s failed", step)
+                failed = True
         stats = _process(args.process_limit, None)
         log.info("Processing: %s", stats)
         log.info("Deactivated jobs: %d", _expire(3))
-        if stats["stopped"]:
+        if stats["stopped"] or failed:
             sys.exit(1)

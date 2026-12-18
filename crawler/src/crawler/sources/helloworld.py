@@ -8,15 +8,16 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
 from urllib.parse import urljoin, urlsplit
 
-from selectolax.lexbor import LexborHTMLParser as HTMLParser, LexborNode as Node
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
 from crawler.sources.base import ListedJob, ShouldFetch
-from crawler.text import html_to_text, job_posting_ld
+from crawler.text import parse_job_page
 
 log = logging.getLogger(__name__)
 
@@ -74,25 +75,18 @@ def parse_list(html: str) -> list[ListedJob]:
     return list(jobs.values())
 
 
+_PROFILE_PATH = re.compile(r"^/kompanija/[^/?#]+/\d+$")
+
+
 def parse_detail(html: str, url: str) -> tuple[dict, str]:
-    """Return (metadata from JSON-LD, clean posting text)."""
-    meta: dict = {}
-    ld = job_posting_ld(html)
-    if ld:
-        meta["date_posted"] = ld.get("datePosted")
-        meta["valid_through"] = ld.get("validThrough")
-        meta["employment_type"] = ld.get("employmentType") or None
-        org = ld.get("hiringOrganization") or {}
-        if isinstance(org, dict):
-            meta["company_ld"] = org.get("name")
-        localities = []
-        locs = ld.get("jobLocation") or []
-        for loc in locs if isinstance(locs, list) else [locs]:
-            addr = (loc or {}).get("address") or {}
-            if isinstance(addr, dict) and addr.get("addressLocality"):
-                localities.append(addr["addressLocality"])
-        meta["localities"] = localities
-    return meta, html_to_text(html, url=url)
+    """Return (metadata from JSON-LD plus the company profile URL, clean posting text)."""
+    meta, text = parse_job_page(html, url)
+    for a in HTMLParser(html).css('a[href*="/kompanija/"]'):
+        path = urlsplit(urljoin(BASE, a.attributes.get("href") or "")).path
+        if _PROFILE_PATH.match(path):
+            meta["company_profile_url"] = BASE + path
+            break
+    return meta, text
 
 
 class HelloWorldSource:

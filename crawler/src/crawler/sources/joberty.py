@@ -9,8 +9,8 @@ The listing also returns logos as base64, so don't load it more often than neede
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Callable, Iterator
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 
 from crawler.http import PoliteClient
 from crawler.models import Posting
@@ -24,7 +24,7 @@ PAGE_SIZE = 50
 
 
 def public_url(item: dict) -> str:
-    company = item.get("companyUrlName") or slugify(item.get("companyName") or "kompanija")
+    company = item.get("companyUrlName") or slugify(item.get("companyName") or "company")
     return f"https://www.joberty.com/sr/job/{company}/{slugify(item.get('jobTitle') or 'job')}/{item['id']}"
 
 
@@ -42,7 +42,7 @@ def _city_names(cities: list[str] | None) -> list[str]:
 def _expiration(ms: int | None) -> str | None:
     if not ms:
         return None
-    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(ms / 1000, tz=UTC).isoformat()
 
 
 def is_serbian_job(item: dict) -> bool:

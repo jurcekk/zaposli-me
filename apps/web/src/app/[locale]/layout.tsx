@@ -42,7 +42,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             </nav>
             <LanguageSwitch label={dict.nav.language} />
             <Suspense fallback={<span className="h-8 w-20" />}>
-              <UserMenu locale={locale} loginLabel={dict.nav.login} logoutLabel={dict.nav.logout} />
+              <UserMenu locale={locale} loginLabel={dict.nav.login} logoutLabel={dict.nav.logout} adminLabel={dict.admin.nav} />
             </Suspense>
           </div>
         </header>

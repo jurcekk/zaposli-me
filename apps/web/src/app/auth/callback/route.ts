@@ -1,15 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/auth-providers";
 
-function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/sr";
-}
-
-/** Return from Google sign-in or a magic link: exchange the code for a session. */
+/** Return from OAuth sign-in: exchange the code for a session (creates the account on first sign-in). */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
-  const next = safeNext(searchParams.get("next"));
+  const next = safeRedirectPath(searchParams.get("next"), "/sr");
 
   if (code) {
     const supabase = await createClient();

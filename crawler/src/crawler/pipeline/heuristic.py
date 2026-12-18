@@ -46,15 +46,16 @@ def heuristic_extract(title: str, meta: dict) -> JobExtraction:
     location = (meta.get("location_text") or "").lower()
     work_mode = "remote" if "remote" in location else "hybrid" if "hibrid" in location or "hybrid" in location else "onsite" if location else "unknown"
     return JobExtraction(
-        is_it_job=True,
+        daily_work="",
+        role_family="software_development",
         category=_first_match(_CATEGORY_RULES, lower, "other_tech"),
         seniority=_first_match(_SENIORITY_RULES, lower, "unknown"),
         technologies=meta.get("tags") or [],
         locations=meta.get("localities") or [],
+        available_in_serbia=True,
         work_mode=work_mode,
         remote_abroad=False,
         salary_min=None, salary_max=None, salary_currency=None, salary_period=None, salary_type=None,
-        language="sr" if re.search(r"[čćšžđ]", title.lower()) else "en",
         summary="",
         requirements=[], nice_to_have=[], responsibilities=[], benefits=[],
     )

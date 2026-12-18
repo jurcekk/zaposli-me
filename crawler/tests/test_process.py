@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import httpx
 import openai
 import pytest
@@ -37,5 +39,36 @@ def test_posting_error_is_recorded_and_keeps_job(monkeypatch, raws):
 
     monkeypatch.setattr(process, "process_one", fail)
     stats = process.process_pending(None, normalizer=object())
-    assert stats == {"processed": 2, "jobs": 2, "not_it": 0, "errors": 1, "stopped": None}
+    assert stats == {"processed": 2, "jobs": 2, "rejected": 0, "errors": 1, "stopped": None}
     assert raws == [("1", "job-1", "boom")]
+
+
+def test_not_it_posting_is_taken_down(monkeypatch):
+    calls: list[tuple] = []
+    monkeypatch.setattr(process.db, "remove_link", lambda conn, url: calls.append(("remove_link", url)))
+    monkeypatch.setattr(process.db, "mark_processed", lambda conn, rid, jid, error=None: calls.append(("mark", jid, error)))
+
+    class FakeNormalizer:
+        def extract(self, title, company, meta, content, language):
+            assert language == "en"
+            return SimpleNamespace(is_it_job=False)
+
+    raw = {"id": 7, "url": "https://x.rs/7", "title": "Marketing Specialist", "meta": {},
+           "content_text": "We are looking for a marketing specialist to join our team and work with you."}
+    assert process.process_one(None, FakeNormalizer(), raw) is None
+    assert calls == [("remove_link", "https://x.rs/7"), ("mark", None, "not_it")]
+
+
+def test_it_job_abroad_is_rejected(monkeypatch):
+    calls: list[tuple] = []
+    monkeypatch.setattr(process.db, "remove_link", lambda conn, url: calls.append(("remove_link", url)))
+    monkeypatch.setattr(process.db, "mark_processed", lambda conn, rid, jid, error=None: calls.append(("mark", jid, error)))
+
+    class FakeNormalizer:
+        def extract(self, title, company, meta, content, language):
+            return SimpleNamespace(is_it_job=True, available_in_serbia=False)
+
+    raw = {"id": 8, "url": "https://careers.example.com/jobs/java", "title": "Senior Java Engineer",
+           "meta": {}, "content_text": "Guatemala, Guatemala (Hybrid). We are looking for a Java engineer."}
+    assert process.process_one(None, FakeNormalizer(), raw) is None
+    assert calls == [("remove_link", "https://careers.example.com/jobs/java"), ("mark", None, "not_in_serbia")]

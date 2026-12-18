@@ -73,7 +73,8 @@
     "aiNote": "This summary was written by AI from the original ad. Check the details on the original before applying.",
     "back": "Back to jobs",
     "matchCta": "Check how well this job fits you",
-    "matchHint": "Sign in and add your CV to see your match percentage, a tailored CV and a cover letter."
+    "matchHint": "Sign in and add your CV to see your match percentage, a tailored CV and a cover letter.",
+    "careersSource": "Company website"
   },
   "workMode": {
     "onsite": "On-site",
@@ -93,25 +94,22 @@
     "backend": "Backend",
     "fullstack": "Full stack",
     "mobile": "Mobile",
-    "devops_cloud": "DevOps and cloud",
+    "devops_cloud": "DevOps, cloud and infrastructure",
     "data": "Data",
     "ml_ai": "ML and AI",
     "qa": "QA and testing",
     "security": "Security",
     "embedded": "Embedded",
     "game_dev": "Game dev",
-    "product_project": "Product and project",
+    "product_project": "Product, project and analysis",
     "design_ux": "UX and UI design",
     "other_tech": "Other (IT)"
   },
   "auth": {
     "title": "Sign in",
     "subtitle": "Sign in to save your CV, see how jobs match it and write cover letters.",
-    "google": "Continue with Google",
-    "or": "or",
-    "email": "Email address",
-    "sendLink": "Send me a sign-in link",
-    "linkSent": "We sent a sign-in link to {email}. Open the email and click the link.",
+    "continueWith": "Continue with {provider}",
+    "accountNote": "No sign-up form: your account is created the first time you sign in.",
     "error": "Sign-in failed. Please try again.",
     "terms": "By signing in you accept the terms of use and the privacy policy."
   },
@@ -124,5 +122,61 @@
   "notFound": {
     "text": "This page does not exist or the job has expired.",
     "back": "Back to jobs"
+  },
+  "admin": {
+    "nav": "Admin",
+    "overview": {
+      "title": "Admin overview",
+      "companies": "Companies",
+      "activeJobs": "Active jobs",
+      "jobsBySource": "Active jobs by source",
+      "runs": "Latest crawler runs",
+      "source": "Source",
+      "started": "Started",
+      "status": "Status",
+      "stats": "Result",
+      "error": "Error",
+      "noRuns": "The crawler hasn't run yet.",
+      "manageCompanies": "Manage companies →"
+    },
+    "companies": {
+      "title": "Companies",
+      "status": {
+        "suggested": "Suggested",
+        "approved": "Approved",
+        "excluded": "Excluded"
+      },
+      "searchPlaceholder": "Search companies by name",
+      "search": "Search",
+      "empty": "No companies in this group.",
+      "website": "Website",
+      "careersUrl": "Careers page",
+      "noCareers": "No careers page found",
+      "careersSource": {
+        "heuristic": "found automatically",
+        "ai": "found by AI",
+        "followed": "followed link",
+        "manual": "entered manually"
+      },
+      "lastChecked": "Last checked",
+      "never": "never",
+      "jobs": "active jobs",
+      "approve": "Approve",
+      "exclude": "Exclude",
+      "suggest": "Back to suggested",
+      "edit": "Edit links",
+      "save": "Save",
+      "add": "Add company",
+      "name": "Company name",
+      "addHint": "A company added by hand is approved right away. Without a careers page, the crawler looks for one on the website.",
+      "source": "Source",
+      "previous": "← Previous",
+      "next": "Next →"
+    },
+    "error": {
+      "title": "The action failed",
+      "text": "Check your input (links must start with http:// or https://) and try again.",
+      "retry": "Try again"
+    }
   }
 }

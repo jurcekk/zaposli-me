@@ -73,7 +73,8 @@
     "aiNote": "Sažetak je napravio AI na osnovu originalnog oglasa. Pre prijave proveri detalje na originalu.",
     "back": "Nazad na oglase",
     "matchCta": "Proveri koliko ti oglas odgovara",
-    "matchHint": "Prijavi se i dodaj CV da vidiš procenat poklapanja, prilagođen CV i propratno pismo."
+    "matchHint": "Prijavi se i dodaj CV da vidiš procenat poklapanja, prilagođen CV i propratno pismo.",
+    "careersSource": "Sajt firme"
   },
   "workMode": {
     "onsite": "U kancelariji",
@@ -93,25 +94,22 @@
     "backend": "Backend",
     "fullstack": "Full stack",
     "mobile": "Mobilni razvoj",
-    "devops_cloud": "DevOps i cloud",
+    "devops_cloud": "DevOps, cloud i infrastruktura",
     "data": "Data",
     "ml_ai": "ML i AI",
     "qa": "QA i testiranje",
     "security": "Security",
     "embedded": "Embedded",
     "game_dev": "Game dev",
-    "product_project": "Product i project",
+    "product_project": "Product, projekti i analiza",
     "design_ux": "UX i UI dizajn",
     "other_tech": "Ostalo (IT)"
   },
   "auth": {
     "title": "Prijava",
     "subtitle": "Prijavi se da sačuvaš CV, vidiš poklapanje sa oglasima i praviš propratna pisma.",
-    "google": "Nastavi sa Google nalogom",
-    "or": "ili",
-    "email": "Email adresa",
-    "sendLink": "Pošalji link za prijavu",
-    "linkSent": "Poslali smo link za prijavu na {email}. Otvori email i klikni na link.",
+    "continueWith": "Nastavi sa {provider} nalogom",
+    "accountNote": "Nema registracije: nalog se pravi automatski pri prvoj prijavi.",
     "error": "Prijava nije uspela. Pokušaj ponovo.",
     "terms": "Prijavom prihvataš uslove korišćenja i politiku privatnosti."
   },
@@ -124,5 +122,61 @@
   "notFound": {
     "text": "Stranica ne postoji ili je oglas istekao.",
     "back": "Nazad na poslove"
+  },
+  "admin": {
+    "nav": "Admin",
+    "overview": {
+      "title": "Admin pregled",
+      "companies": "Firme",
+      "activeJobs": "Aktivni oglasi",
+      "jobsBySource": "Aktivni oglasi po izvoru",
+      "runs": "Poslednja pokretanja crawlera",
+      "source": "Izvor",
+      "started": "Početak",
+      "status": "Status",
+      "stats": "Rezultat",
+      "error": "Greška",
+      "noRuns": "Crawler još nije pokretan.",
+      "manageCompanies": "Upravljaj firmama →"
+    },
+    "companies": {
+      "title": "Firme",
+      "status": {
+        "suggested": "Predložene",
+        "approved": "Odobrene",
+        "excluded": "Isključene"
+      },
+      "searchPlaceholder": "Traži firmu po nazivu",
+      "search": "Traži",
+      "empty": "Nema firmi u ovoj grupi.",
+      "website": "Sajt",
+      "careersUrl": "Career stranica",
+      "noCareers": "Career stranica nije pronađena",
+      "careersSource": {
+        "heuristic": "pronađeno automatski",
+        "ai": "pronašao AI",
+        "followed": "praćen link",
+        "manual": "uneto ručno"
+      },
+      "lastChecked": "Poslednja provera",
+      "never": "nikad",
+      "jobs": "aktivnih oglasa",
+      "approve": "Odobri",
+      "exclude": "Isključi",
+      "suggest": "Vrati u predložene",
+      "edit": "Izmeni linkove",
+      "save": "Sačuvaj",
+      "add": "Dodaj firmu",
+      "name": "Naziv firme",
+      "addHint": "Firma dodata ručno je odmah odobrena. Ako ne uneseš career stranicu, crawler će je potražiti na sajtu.",
+      "source": "Izvor",
+      "previous": "← Prethodna",
+      "next": "Sledeća →"
+    },
+    "error": {
+      "title": "Akcija nije uspela",
+      "text": "Proveri unos (linkovi moraju počinjati sa http:// ili https://) i pokušaj ponovo.",
+      "retry": "Pokušaj ponovo"
+    }
   }
 }

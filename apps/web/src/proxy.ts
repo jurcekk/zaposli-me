@@ -45,7 +45,17 @@ export async function proxy(request: NextRequest) {
     },
   );
   // Don't put code between createServerClient and getClaims (Supabase recommendation)
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // 3) Signed-in area: send visitors to the login page first (pages check admin rights themselves)
+  if (isLocale(firstSegment) && pathname.split("/")[2] === "admin" && !data?.claims) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${firstSegment}/login`;
+    url.search = `?next=${encodeURIComponent(pathname)}`;
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
 
   if (isLocale(firstSegment)) {
     response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });

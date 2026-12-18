@@ -3,87 +3,63 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
-import type { Dictionary } from "@/i18n";
+import { OAUTH_PROVIDERS, safeRedirectPath, type OAuthProvider } from "@/lib/auth-providers";
 import type { Locale } from "@/i18n/config";
 
-export function LoginForm({ locale, labels }: { locale: Locale; labels: Dictionary["auth"] }) {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+type Props = {
+  locale: Locale;
+  providerLabels: Record<OAuthProvider, string>;
+  errorLabel: string;
+  devLogin: boolean;
+};
 
-  const redirectTo = () => {
-    const next = new URLSearchParams(window.location.search).get("next") ?? `/${locale}`;
-    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : `/${locale}`;
-    return `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
-  };
+export function LoginForm({ locale, providerLabels, errorLabel, devLogin }: Props) {
+  const [status, setStatus] = useState<"idle" | "redirecting" | "error">("idle");
 
-  async function signInWithGoogle() {
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: redirectTo() },
+  const nextPath = () => safeRedirectPath(new URLSearchParams(window.location.search).get("next"), `/${locale}`);
+
+  async function signIn(provider: OAuthProvider) {
+    setStatus("redirecting");
+    const { error } = await createClient().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath())}` },
     });
     if (error) setStatus("error");
   }
 
-  async function sendMagicLink(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setStatus("sending");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: redirectTo() },
-    });
-    setStatus(error ? "error" : "sent");
-  }
-
-  if (status === "sent") {
-    return (
-      <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
-        {labels.linkSent.replace("{email}", email)}
-      </p>
-    );
-  }
-
   return (
-    <div className="space-y-4">
-      <button
-        type="button"
-        onClick={signInWithGoogle}
-        className="w-full rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:border-slate-400"
-      >
-        {labels.google}
-      </button>
-      <div className="flex items-center gap-3 text-xs text-slate-400">
-        <span className="h-px flex-1 bg-slate-200" />
-        {labels.or}
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
-      <form onSubmit={sendMagicLink} className="space-y-3">
-        <label className="block space-y-1 text-sm">
-          <span className="text-slate-600">{labels.email}</span>
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none"
-          />
-        </label>
+    <div className="space-y-3">
+      {OAUTH_PROVIDERS.map((provider) => (
         <button
-          type="submit"
-          disabled={status === "sending"}
-          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+          key={provider}
+          type="button"
+          onClick={() => signIn(provider)}
+          disabled={status === "redirecting"}
+          className="w-full rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-slate-800 hover:border-slate-400 disabled:opacity-60"
         >
-          {labels.sendLink}
+          {providerLabels[provider]}
         </button>
-      </form>
-      {status === "error" && <p className="text-sm text-red-600">{labels.error}</p>}
+      ))}
+      {devLogin && (
+        <form
+          action="/auth/dev-login"
+          method="post"
+          onSubmit={(e) => {
+            (e.currentTarget.elements.namedItem("next") as HTMLInputElement).value = nextPath();
+          }}
+        >
+          <input type="hidden" name="next" />
+          <button type="submit" className="w-full rounded-md border border-dashed border-amber-400 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+            Dev sign-in (local only)
+          </button>
+        </form>
+      )}
+      {status === "error" && <p className="text-sm text-red-600">{errorLabel}</p>}
     </div>
   );
 }
 
-/** Shown when /auth/callback redirects back with ?error=1 (expired or invalid link). */
+/** Shown when /auth/callback redirects back with ?error=1 (cancelled or failed OAuth). */
 export function CallbackError({ message }: { message: string }) {
   const searchParams = useSearchParams();
   if (searchParams.get("error") !== "1") return null;

@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"companies": {
                   Row: {
-                    "careers_checked_at": string | null,"careers_error": string | null,"careers_hash": string | null,"careers_url": string | null,"created_at": string,"id": string,"name": string,"notes": string | null,"slug": string,"source": string | null,"source_url": string | null,"status": Database["public"]['Enums']["company_status"],"updated_at": string,"website": string | null
+                    "careers_checked_at": string | null,"careers_error": string | null,"careers_hash": string | null,"careers_searched_at": string | null,"careers_url": string | null,"careers_url_source": string | null,"created_at": string,"id": string,"name": string,"notes": string | null,"profile_checked_at": string | null,"slug": string,"source": string | null,"source_url": string | null,"status": Database["public"]['Enums']["company_status"],"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "careers_checked_at"?: string | null,"careers_error"?: string | null,"careers_hash"?: string | null,"careers_url"?: string | null,"created_at"?: string,"id"?: string,"name": string,"notes"?: string | null,"slug": string,"source"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["company_status"],"updated_at"?: string,"website"?: string | null
+                    "careers_checked_at"?: string | null,"careers_error"?: string | null,"careers_hash"?: string | null,"careers_searched_at"?: string | null,"careers_url"?: string | null,"careers_url_source"?: string | null,"created_at"?: string,"id"?: string,"name": string,"notes"?: string | null,"profile_checked_at"?: string | null,"slug": string,"source"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["company_status"],"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "careers_checked_at"?: string | null,"careers_error"?: string | null,"careers_hash"?: string | null,"careers_url"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"slug"?: string,"source"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["company_status"],"updated_at"?: string,"website"?: string | null
+                    "careers_checked_at"?: string | null,"careers_error"?: string | null,"careers_hash"?: string | null,"careers_searched_at"?: string | null,"careers_url"?: string | null,"careers_url_source"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"notes"?: string | null,"profile_checked_at"?: string | null,"slug"?: string,"source"?: string | null,"source_url"?: string | null,"status"?: Database["public"]['Enums']["company_status"],"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     

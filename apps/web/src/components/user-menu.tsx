@@ -6,10 +6,12 @@ export async function UserMenu({
   locale,
   loginLabel,
   logoutLabel,
+  adminLabel,
 }: {
   locale: Locale;
   loginLabel: string;
   logoutLabel: string;
+  adminLabel: string;
 }) {
   const user = await getCurrentUser();
   if (!user) {
@@ -24,6 +26,11 @@ export async function UserMenu({
   }
   return (
     <form action="/auth/signout" method="post" className="flex items-center gap-3 text-sm">
+      {user.isAdmin && (
+        <Link href={`/${locale}/admin`} className="font-medium text-slate-600 hover:text-slate-900">
+          {adminLabel}
+        </Link>
+      )}
       <span className="hidden text-slate-600 sm:inline">{user.name ?? user.email}</span>
       <input type="hidden" name="next" value={`/${locale}`} />
       <button type="submit" className="text-slate-500 hover:text-slate-900">

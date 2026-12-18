@@ -22,3 +22,16 @@ export function formatSalary(job: Pick<JobListItem, "salary_min" | "salary_max" 
   const type = job.salary_type === "gross" ? dict.jobs.gross : job.salary_type === "net" ? dict.jobs.net : "";
   return [range, currency, type, period].filter(Boolean).join(" ");
 }
+
+export function formatDateTime(value: string | null | undefined, locale: Locale) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(intlLocale[locale], {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Belgrade",
+  }).format(date);
+}

@@ -127,7 +127,7 @@ async function JobDetail({
               {job.job_links.map((link) => (
                 <li key={link.id}>
                   <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-700 hover:underline">
-                    {link.source} ↗
+                    {link.source === "careers" ? dict.job.careersSource : link.source} ↗
                   </a>
                 </li>
               ))}

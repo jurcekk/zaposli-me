@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Any, Iterator
+from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
@@ -108,6 +109,14 @@ def unprocessed(
     ).fetchall()
 
 
+def requeue(conn: psycopg.Connection, source: str | None = None) -> int:
+    """Queue postings for processing again, e.g. after the extraction prompt changed."""
+    return conn.execute(
+        "update raw_postings set processed_at = null, process_error = null where %s::text is null or source = %s",
+        (source, source),
+    ).rowcount
+
+
 def mark_processed(
     conn: psycopg.Connection, raw_id: str, job_id: str | None, error: str | None = None
 ) -> None:
@@ -185,6 +194,17 @@ def add_link(
     )
 
 
+def remove_link(conn: psycopg.Connection, url: str) -> None:
+    """Drop a posting's link; a job left without any link is deactivated (kept for users' references)."""
+    row = conn.execute("delete from job_links where url = %s returning job_id", (url,)).fetchone()
+    if row:
+        conn.execute(
+            """update jobs set is_active = false
+               where id = %s and not exists (select 1 from job_links where job_id = %s)""",
+            (row["job_id"], row["job_id"]),
+        )
+
+
 def expire_jobs(conn: psycopg.Connection, stale_days: int = 3) -> int:
     """Deactivate jobs past their deadline or not listed by any source in the last N days."""
     cur = conn.execute(
@@ -221,6 +241,69 @@ def upsert_company(
 
 def find_company(conn: psycopg.Connection, slug: str) -> dict[str, Any] | None:
     return conn.execute("select * from companies where slug = %s", (slug,)).fetchone()
+
+
+def count_companies(conn: psycopg.Connection) -> int:
+    return conn.execute("select count(*) as n from companies").fetchone()["n"]
+
+
+COMPANY_FIELDS = frozenset({
+    "website", "careers_url", "careers_url_source", "careers_hash", "careers_checked_at", "careers_error",
+    "careers_searched_at", "profile_checked_at", "status", "notes",
+})
+
+
+def update_company(conn: psycopg.Connection, company_id: str, **fields: Any) -> None:
+    unknown = set(fields) - COMPANY_FIELDS
+    if unknown:
+        raise ValueError(f"Unknown company fields: {unknown}")
+    sets = ", ".join(f"{k} = %s" for k in fields)
+    conn.execute(f"update companies set {sets} where id = %s", [*fields.values(), company_id])
+
+
+def companies_needing_website(conn: psycopg.Connection, limit: int) -> list[dict[str, Any]]:
+    """Companies with a job-site profile we haven't read yet for their website."""
+    return conn.execute(
+        """select * from companies
+           where status <> 'excluded' and website is null and source_url is not null and profile_checked_at is null
+           order by created_at limit %s""",
+        (limit,),
+    ).fetchall()
+
+
+def companies_needing_careers(conn: psycopg.Connection, limit: int, retry_days: int = 30) -> list[dict[str, Any]]:
+    """Companies with a website but no careers page yet; failed lookups are retried after retry_days."""
+    return conn.execute(
+        """select * from companies
+           where status <> 'excluded' and website is not null and careers_url is null
+             and (careers_searched_at is null or careers_searched_at < now() - make_interval(days => %s))
+           order by careers_searched_at nulls first, created_at limit %s""",
+        (retry_days, limit),
+    ).fetchall()
+
+
+def companies_due_for_careers(conn: psycopg.Connection, max_age_hours: int, limit: int) -> list[dict[str, Any]]:
+    """Approved companies whose careers page wasn't checked in the last max_age_hours."""
+    return conn.execute(
+        """select * from companies
+           where status = 'approved' and careers_url is not null
+             and (careers_checked_at is null or careers_checked_at < now() - make_interval(hours => %s))
+           order by careers_checked_at nulls first limit %s""",
+        (max_age_hours, limit),
+    ).fetchall()
+
+
+def touch_careers_links(conn: psycopg.Connection, company_id: str) -> None:
+    """The careers page is unchanged: every job taken from it is still open."""
+    conn.execute(
+        """with l as (
+             update job_links set last_seen_at = now()
+             where source = 'careers' and job_id in (select id from jobs where company_id = %s)
+             returning job_id
+           )
+           update jobs set last_seen_at = now(), missed_runs = 0 where id in (select job_id from l)""",
+        (company_id,),
+    )
 
 
 def to_jsonable(row: dict[str, Any]) -> str:
