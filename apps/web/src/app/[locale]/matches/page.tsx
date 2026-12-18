@@ -6,7 +6,8 @@ import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
-import { primaryResume, readMatch } from "@/lib/matching/service";
+import { fitsPreferences } from "@/lib/matching/rules";
+import { primaryResume, readMatch, userPreferences } from "@/lib/matching/service";
 import { createClient } from "@/lib/supabase/server";
 import { FindMatchesButton } from "./match-buttons";
 
@@ -52,16 +53,19 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
     );
   }
 
-  const [{ data: rows }, { data: meta }] = await Promise.all([
+  const [{ data: found }, { data: meta }, prefs] = await Promise.all([
     supabase
       .from("matches")
-      .select("job_id, score, explanation, created_at, jobs!inner(slug, title, company_name, cities, work_mode, seniority, is_active)")
+      .select("job_id, score, explanation, created_at, jobs!inner(slug, title, company_name, cities, work_mode, remote_abroad, seniority, is_active)")
       .eq("resume_id", resume.id)
       .eq("jobs.is_active", true)
       .order("score", { ascending: false })
       .limit(50),
     supabase.from("resumes").select("title").eq("id", resume.id).single(),
+    userPreferences(supabase, user.id),
   ]);
+  // Settings may have changed since these jobs were scored
+  const rows = (found ?? []).filter((row) => fitsPreferences(row.jobs, prefs));
 
   return (
     <div className="space-y-4">
@@ -89,7 +93,7 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         />
       </div>
 
-      {!rows?.length ? (
+      {!rows.length ? (
         <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{text.empty}</p>
       ) : (
         <ul className="space-y-3">

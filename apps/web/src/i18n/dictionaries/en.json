@@ -460,5 +460,24 @@
     "saving": "Saving…",
     "saved": "Saved.",
     "failed": "Saving failed. Please try again."
+  },
+  "digest": {
+    "subject": "New IT jobs for you ({count})",
+    "greeting": "Hi {name},",
+    "greetingNoName": "Hi,",
+    "intro": "Here are the new jobs that fit your CV “{cv}” best.",
+    "view": "View the job",
+    "allMatches": "All jobs for you",
+    "why": "You're getting this email because the new jobs digest is on in your rezime account.",
+    "settings": "Settings",
+    "unsubscribe": "Unsubscribe"
+  },
+  "unsubscribe": {
+    "title": "Unsubscribe from the jobs digest",
+    "confirm": "Do you want to stop getting emails with new jobs?",
+    "button": "Unsubscribe me",
+    "done": "You're unsubscribed. We won't send you the jobs digest anymore.",
+    "resubscribe": "You can turn it back on in settings.",
+    "invalid": "This unsubscribe link isn't valid or has expired."
   }
 }

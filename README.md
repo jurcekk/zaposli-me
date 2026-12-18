@@ -93,6 +93,33 @@ PDF's built-in fonts lack č, ć and đ; the DOCX uses Calibri. Section headings
 Consent to CV processing is asked once and stored on the profile. Free accounts get 3 reviews a month
 (`src/lib/usage.ts`); admins have no limit. Web unit tests: `npm test` in `apps/web`.
 
+## Job matching and the email digest
+
+"Jobs for you" (`/sr/matches`) and the match card on each job page score jobs against the user's primary CV:
+
+1. The CV is embedded with the crawler's embedding model (`OPENAI_EMBEDDING_MODEL`; both sides must use the
+   same one). `match_jobs` (pgvector, HNSW with iterative scans) returns the most similar active jobs,
+   filtered by the user's cities (jobs without a city and remote jobs always pass).
+2. Rules drop jobs more than one level away and jobs outside the settings (work mode, remote work abroad).
+3. The fast model scores each remaining job 0-100 against the job's requirements and lists what matches,
+   what's missing and tips. Scores are stored in `matches`; editing a CV clears its matches.
+
+Each scored job counts toward the monthly `match` quota (`src/lib/usage.ts`). Settings live at `/sr/settings`.
+
+The digest (`src/lib/matching/digest.ts`) runs from `GET /api/cron/digest` with
+`Authorization: Bearer $CRON_SECRET`, once a day (`vercel.json`: 07:00 UTC). Daily digests go out every day,
+weekly ones on Mondays. It scores jobs first seen since the last digest and emails up to 10 matches of 50%
+or more. Every email has a signed unsubscribe link (`EMAIL_LINK_SECRET`) and a one-click
+`List-Unsubscribe` header.
+
+Email goes through Resend when `RESEND_API_KEY` is set (with `EMAIL_FROM` on a verified domain), otherwise
+to the local Supabase Mailpit (`MAILPIT_URL`; open http://127.0.0.1:54324 to read it). To send one user's
+digest now, ignoring the schedule:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/digest?user=<user id>&force=1"
+```
+
 ## Job sources
 
 | Source | Method | Notes |

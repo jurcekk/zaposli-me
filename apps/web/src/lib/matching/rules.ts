@@ -32,17 +32,38 @@ export function seniorityFits(cv: string | null, job: string | null): boolean {
 }
 
 export type MatchPreferences = {
-  preferred_work_modes: string[];
-  open_to_remote_abroad: boolean;
+  cities: string[];
+  workModes: string[];
+  remoteAbroad: boolean;
 };
 
-export type CandidateJob = { seniority: string | null; work_mode: string | null; remote_abroad: boolean };
+export type CandidateJob = { seniority: string | null; work_mode: string | null; remote_abroad: boolean; cities: string[] };
+
+/**
+ * The person's settings. Also applied to stored matches (page, email), since settings can change after a
+ * job was scored. Unknown work mode or city doesn't rule a job out; remote jobs fit any city.
+ */
+export function fitsPreferences(job: Omit<CandidateJob, "seniority">, prefs: MatchPreferences): boolean {
+  if (job.remote_abroad && !prefs.remoteAbroad) return false;
+  if (prefs.workModes.length && job.work_mode && !prefs.workModes.includes(job.work_mode)) return false;
+  if (prefs.cities.length && job.cities.length && job.work_mode !== "remote" && !job.cities.some((city) => prefs.cities.includes(city))) {
+    return false;
+  }
+  return true;
+}
 
 export function isCandidate(job: CandidateJob, cvSeniority: string | null, prefs: MatchPreferences): boolean {
-  if (!seniorityFits(cvSeniority, job.seniority)) return false;
-  if (job.remote_abroad && !prefs.open_to_remote_abroad) return false;
-  if (prefs.preferred_work_modes.length && job.work_mode && !prefs.preferred_work_modes.includes(job.work_mode)) return false;
-  return true;
+  return seniorityFits(cvSeniority, job.seniority) && fitsPreferences(job, prefs);
+}
+
+export type MatchLevel = "strong" | "good" | "partial" | "weak";
+
+/** Bands of the scoring rubric in lib/ai/match.ts. */
+export function matchLevel(score: number): MatchLevel {
+  if (score >= 85) return "strong";
+  if (score >= 70) return "good";
+  if (score >= 50) return "partial";
+  return "weak";
 }
 
 export type DigestFrequency = "off" | "daily" | "weekly";

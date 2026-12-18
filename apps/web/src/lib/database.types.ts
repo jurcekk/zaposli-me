@@ -386,7 +386,7 @@ isOneToOne: false
 { Args: { "company_name": string,"summary": string,"technologies": (string)[],"title": string }; Returns: string
                            },
 "match_jobs":
-{ Args: { "filter_cities"?: (string)[],"filter_include_remote"?: boolean,"match_count"?: number,"query_embedding": string }; Returns: {
+{ Args: { "filter_cities"?: (string)[],"filter_include_remote"?: boolean,"filter_since"?: string,"match_count"?: number,"query_embedding": string }; Returns: {
               "job_id": string,"similarity": number
             }[]
                            },

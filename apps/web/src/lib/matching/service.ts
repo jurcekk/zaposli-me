@@ -54,7 +54,7 @@ async function ensureEmbedding(db: Db, resume: MatchResume): Promise<string | nu
   return vector;
 }
 
-async function preferences(db: Db, userId: string) {
+export async function userPreferences(db: Db, userId: string): Promise<MatchPreferences> {
   const { data } = await db
     .from("profiles")
     .select("preferred_cities, preferred_work_modes, open_to_remote_abroad")
@@ -62,10 +62,8 @@ async function preferences(db: Db, userId: string) {
     .maybeSingle();
   return {
     cities: data?.preferred_cities ?? [],
-    rules: {
-      preferred_work_modes: data?.preferred_work_modes ?? [],
-      open_to_remote_abroad: data?.open_to_remote_abroad ?? true,
-    } satisfies MatchPreferences,
+    workModes: data?.preferred_work_modes ?? [],
+    remoteAbroad: data?.open_to_remote_abroad ?? true,
   };
 }
 
@@ -77,23 +75,26 @@ export async function candidateJobs(
 ): Promise<ScoredCandidate[]> {
   const vector = await ensureEmbedding(db, resume);
   if (!vector) return [];
-  const prefs = await preferences(db, resume.user_id);
+  const prefs = await userPreferences(db, resume.user_id);
   const { data: similar, error } = await db.rpc("match_jobs", {
     query_embedding: vector,
     match_count: limit * 4,
     filter_cities: prefs.cities.length ? prefs.cities : undefined,
     filter_include_remote: true,
+    filter_since: since,
   });
   if (error) throw new Error(`match_jobs failed: ${error.message}`);
   if (!similar?.length) return [];
 
-  let query = db.from("jobs").select(MATCH_JOB_COLUMNS).in("id", similar.map((row) => row.job_id));
-  if (since) query = query.gte("first_seen_at", since);
-  const { data: jobs } = await query.overrideTypes<MatchJobRow[], { merge: false }>();
+  const { data: jobs } = await db
+    .from("jobs")
+    .select(MATCH_JOB_COLUMNS)
+    .in("id", similar.map((row) => row.job_id))
+    .overrideTypes<MatchJobRow[], { merge: false }>();
   const byId = new Map((jobs ?? []).map((job) => [job.id, job]));
   return similar
     .map((row) => ({ ...byId.get(row.job_id)!, similarity: row.similarity }))
-    .filter((job) => job.id && isCandidate(job, resume.seniority, prefs.rules))
+    .filter((job) => job.id && isCandidate(job, resume.seniority, prefs))
     .slice(0, limit);
 }
 

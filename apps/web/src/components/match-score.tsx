@@ -1,14 +1,8 @@
 import type { Dictionary } from "@/i18n";
+import { matchLevel, type MatchLevel } from "@/lib/matching/rules";
 import type { MatchExplanation } from "@/lib/matching/service";
 
-export type MatchLevel = "strong" | "good" | "partial" | "weak";
-
-export function matchLevel(score: number): MatchLevel {
-  if (score >= 85) return "strong";
-  if (score >= 70) return "good";
-  if (score >= 50) return "partial";
-  return "weak";
-}
+export { matchLevel };
 
 const STYLES: Record<MatchLevel, string> = {
   strong: "bg-emerald-50 text-emerald-800 ring-emerald-200",

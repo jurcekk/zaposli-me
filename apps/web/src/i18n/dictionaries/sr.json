@@ -460,5 +460,24 @@
     "saving": "Čuvamo…",
     "saved": "Sačuvano.",
     "failed": "Čuvanje nije uspelo. Pokušaj ponovo."
+  },
+  "digest": {
+    "subject": "Novi IT oglasi za tebe ({count})",
+    "greeting": "Zdravo {name},",
+    "greetingNoName": "Zdravo,",
+    "intro": "Ovo su novi oglasi koji najbolje odgovaraju tvom CV-u „{cv}“.",
+    "view": "Pogledaj oglas",
+    "allMatches": "Svi oglasi za tebe",
+    "why": "Ovaj email stiže jer je u tvom rezime nalogu uključen pregled novih oglasa.",
+    "settings": "Podešavanja",
+    "unsubscribe": "Odjavi se"
+  },
+  "unsubscribe": {
+    "title": "Odjava sa pregleda oglasa",
+    "confirm": "Da li želiš da više ne dobijaš email-ove sa novim oglasima?",
+    "button": "Odjavi me",
+    "done": "Odjava je uspela. Više ti nećemo slati pregled oglasa.",
+    "resubscribe": "Možeš ponovo da ga uključiš u podešavanjima.",
+    "invalid": "Link za odjavu nije ispravan ili je zastareo."
   }
 }
