@@ -112,18 +112,22 @@
     "other_tech": "Ostalo (IT)"
   },
   "auth": {
-    "title": "Prijava",
-    "subtitle": "Prijavi se da sačuvaš CV, vidiš poklapanje sa oglasima i praviš propratna pisma.",
+    "title": "Ulaz",
+    "subtitle": "rezime radi na tvom računaru: CV, ocene i prijave ostaju u tvojoj lokalnoj bazi.",
     "continueWith": "Nastavi sa {provider} nalogom",
-    "accountNote": "Nema registracije: nalog se pravi automatski pri prvoj prijavi.",
+    "accountNote": "Nalog se pravi automatski pri prvom ulasku. Nema lozinke: aplikacija je dostupna samo sa ovog računara.",
     "error": "Prijava nije uspela. Pokušaj ponovo.",
-    "terms": "Prijavom prihvataš {terms} i {privacy}."
+    "enter": "Uđi",
+    "name": "Kako da te zovemo? (nije obavezno)",
+    "namePlaceholder": "npr. Ana",
+    "or": "ili",
+    "unavailable": "Lokalni ulaz je isključen, a nijedan OAuth servis nije podešen. Vidi README."
   },
   "footer": {
     "tagline": "IT poslovi u Srbiji na jednom mestu.",
-    "privacy": "Privatnost",
-    "terms": "Uslovi korišćenja",
-    "sourcesNote": "Oglasi se preuzimaju sa javnih stranica uz poštovanje robots.txt pravila. Svaki oglas vodi na original."
+    "sourcesNote": "Oglasi se preuzimaju sa javnih stranica uz poštovanje robots.txt pravila. Svaki oglas vodi na original.",
+    "openSource": "Besplatan open-source projekat. Pokreće se lokalno, sa tvojim OpenAI ključem.",
+    "source": "Izvorni kod"
   },
   "notFound": {
     "text": "Stranica ne postoji ili je oglas istekao.",
@@ -194,10 +198,9 @@
       "hint": "PDF ili DOCX do 10 MB. Može i PDF izvoz LinkedIn profila (Više → Sačuvaj kao PDF).",
       "choose": "Izaberi fajl",
       "submit": "Oceni CV",
-      "consent": "Saglasan/na sam da se moj CV obrađuje radi ocene i preporuka oglasa, uključujući obradu putem OpenAI API-ja. CV i sve ocene mogu da obrišem u svakom trenutku.",
+      "consent": "Razumem da se CV šalje OpenAI API-ju (preko mog ključa) radi ocene i preporuka oglasa. CV i ocene mogu da obrišem u svakom trenutku.",
       "uploading": "Otpremamo fajl…",
-      "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…",
-      "quota": "Ocene ovog meseca: {used} od {limit}"
+      "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…"
     },
     "errors": {
       "unsupported": "Podržani su samo PDF i DOCX fajlovi.",
@@ -206,10 +209,10 @@
       "too_large": "Fajl je veći od 10 MB.",
       "auth": "Sesija je istekla. Prijavi se ponovo.",
       "consent": "Za ocenu je potrebna saglasnost za obradu CV-a.",
-      "quota": "Iskoristio/la si besplatne ocene za ovaj mesec.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
-      "upload": "Otpremanje nije uspelo. Pokušaj ponovo."
+      "upload": "Otpremanje nije uspelo. Pokušaj ponovo.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     },
     "list": {
       "title": "Moji CV-jevi",
@@ -438,7 +441,7 @@
       "auth": "Sesija je istekla. Prijavi se ponovo.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
-      "quota": "Iskoristio/la si mesečni broj provera poklapanja."
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     },
     "checkHint": "AI upoređuje oglas sa tvojim glavnim CV-om: šta se poklapa, šta nedostaje i šta da istakneš.",
     "addCvHint": "Dodaj CV da vidiš procenat poklapanja i šta ti nedostaje za ovaj oglas."
@@ -463,7 +466,22 @@
     "save": "Sačuvaj",
     "saving": "Čuvamo…",
     "saved": "Sačuvano.",
-    "failed": "Čuvanje nije uspelo. Pokušaj ponovo."
+    "failed": "Čuvanje nije uspelo. Pokušaj ponovo.",
+    "usage": {
+      "title": "AI pozivi ovog meseca",
+      "none": "Ovog meseca još nema AI poziva.",
+      "cost": "Aplikacija koristi tvoj OpenAI ključ. Tačan trošak i mesečni limit potrošnje podešavaš na",
+      "kinds": {
+        "review": "Ocene CV-a",
+        "match": "Procene poklapanja",
+        "tailor": "CV-jevi za oglas",
+        "cover_letter": "Propratna pisma",
+        "letter_rewrite": "Prepravke pasusa",
+        "ats_check": "ATS provere",
+        "learning_plan": "Planovi učenja",
+        "chat": "Poruke asistentu"
+      }
+    }
   },
   "digest": {
     "subject": "Novi IT oglasi za tebe ({count})",
@@ -515,9 +533,9 @@
       "auth": "Sesija je istekla. Prijavi se ponovo.",
       "no_cv": "Prvo dodaj CV.",
       "no_job": "Oglas više nije dostupan.",
-      "quota": "Iskoristio/la si mesečni broj prilagođenih CV-jeva.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
-      "failed": "Nešto nije u redu. Pokušaj ponovo."
+      "failed": "Nešto nije u redu. Pokušaj ponovo.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     }
   },
   "letters": {
@@ -556,9 +574,9 @@
       "auth": "Sesija je istekla. Prijavi se ponovo.",
       "no_cv": "Prvo dodaj CV.",
       "no_job": "Oglas više nije dostupan.",
-      "quota": "Iskoristio/la si mesečni broj za ovu AI funkciju.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
-      "failed": "Nešto nije u redu. Pokušaj ponovo."
+      "failed": "Nešto nije u redu. Pokušaj ponovo.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     }
   },
   "ats": {
@@ -596,7 +614,6 @@
     "errors": {
       "auth": "Sesija je istekla. Prijavi se ponovo.",
       "no_cv": "Prvo dodaj CV.",
-      "quota": "Iskoristio/la si mesečni broj ATS provera.",
       "too_short": "Nalepi ceo tekst oglasa (najmanje nekoliko rečenica) ili unesi link.",
       "not_job": "Ovo ne liči na oglas za posao.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
@@ -607,7 +624,8 @@
       "robots": "Ovaj sajt ne dozvoljava automatsko čitanje. Nalepi tekst oglasa.",
       "unreachable": "Stranica nije dostupna. Proveri link ili nalepi tekst oglasa.",
       "not_html": "Link ne vodi na stranicu sa tekstom. Nalepi tekst oglasa.",
-      "no_text": "Na stranici nismo našli tekst oglasa (verovatno se učitava naknadno). Nalepi tekst oglasa."
+      "no_text": "Na stranici nismo našli tekst oglasa (verovatno se učitava naknadno). Nalepi tekst oglasa.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     }
   },
   "tracker": {
@@ -689,9 +707,9 @@
     "pending": "Pravim plan… (do minut)",
     "errors": {
       "auth": "Prijavi se ponovo.",
-      "quota": "Iskorišćen je mesečni broj planova u besplatnom paketu.",
       "service": "AI servis trenutno ne radi. Pokušaj malo kasnije.",
-      "failed": "Pravljenje plana nije uspelo. Pokušaj ponovo."
+      "failed": "Pravljenje plana nije uspelo. Pokušaj ponovo.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     },
     "history": "Prethodni planovi",
     "planFor": "Plan učenja: {role}",
@@ -728,7 +746,6 @@
     "newChat": "Novi razgovor",
     "history": "Razgovori",
     "untitled": "Razgovor",
-    "quota": "Danas preostalo poruka: {remaining} od {limit}",
     "delete": "Obriši razgovor",
     "deleteConfirm": "Obrisati ovaj razgovor?",
     "placeholder": "Napiši pitanje… (Enter šalje, Shift+Enter novi red)",
@@ -759,9 +776,9 @@
     },
     "errors": {
       "auth": "Prijavi se ponovo.",
-      "quota": "Iskorišćen je današnji broj poruka. Asistent je ponovo dostupan sutra.",
       "service": "AI servis trenutno ne radi. Pokušaj malo kasnije.",
-      "failed": "Nešto nije uspelo. Pokušaj ponovo."
+      "failed": "Nešto nije uspelo. Pokušaj ponovo.",
+      "no_key": "OpenAI ključ nije podešen, nije ispravan ili nalog nema kredita. Proveri OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju (vidi README)."
     }
   },
   "common": {
@@ -780,10 +797,7 @@
     "deleteConfirmError": "Ukucaj OBRIŠI za potvrdu.",
     "deleteError": "Brisanje nije uspelo. Pokušaj ponovo ili nam piši."
   },
-  "legal": {
-    "privacy": "Politika privatnosti",
-    "terms": "Uslovi korišćenja",
-    "privacyLower": "politiku privatnosti",
-    "termsLower": "uslove korišćenja"
+  "setup": {
+    "noKey": "OpenAI ključ nije podešen, pa AI funkcije (ocena CV-a, poklapanje, pisma, asistent) ne rade. Dodaj OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju."
   }
 }

@@ -26,7 +26,7 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    contact = os.getenv("CRAWLER_CONTACT_URL", "https://rezime.rs/contact")
+    contact = os.getenv("CRAWLER_CONTACT_URL", "https://github.com/OWNER/rezime")
     return Settings(
         database_url=os.getenv("DATABASE_URL"),
         openai_api_key=os.getenv("OPENAI_API_KEY"),

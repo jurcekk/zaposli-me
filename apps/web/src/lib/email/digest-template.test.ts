@@ -21,13 +21,13 @@ const email = {
       score: 72,
       level: "Dobro poklapanje",
       verdict: "Dobro se uklapa.",
-      url: "https://rezime.rs/sr/jobs/dev?x=1&y=2",
+      url: "https://rezime.example.com/sr/jobs/dev?x=1&y=2",
     },
   ],
   labels,
-  matchesUrl: "https://rezime.rs/sr/matches",
-  settingsUrl: "https://rezime.rs/sr/settings",
-  unsubscribeUrl: "https://rezime.rs/sr/unsubscribe?u=1&s=2",
+  matchesUrl: "https://rezime.example.com/sr/matches",
+  settingsUrl: "https://rezime.example.com/sr/settings",
+  unsubscribeUrl: "https://rezime.example.com/sr/unsubscribe?u=1&s=2",
 };
 
 describe("renderDigestEmail", () => {
@@ -36,7 +36,7 @@ describe("renderDigestEmail", () => {
   it("escapes job text in HTML", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("Dev &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;QA&quot;");
-    expect(html).toContain('href="https://rezime.rs/sr/jobs/dev?x=1&amp;y=2"');
+    expect(html).toContain('href="https://rezime.example.com/sr/jobs/dev?x=1&amp;y=2"');
   });
 
   it("has the score, the links and the unsubscribe link in both parts", () => {
@@ -44,9 +44,9 @@ describe("renderDigestEmail", () => {
     for (const part of [html, text]) {
       expect(part).toContain("72%");
       expect(part).toContain("Odjavi se");
-      expect(part).toContain("https://rezime.rs/sr/matches");
+      expect(part).toContain("https://rezime.example.com/sr/matches");
     }
-    expect(text).toContain("Odjavi se: https://rezime.rs/sr/unsubscribe?u=1&s=2");
+    expect(text).toContain("Odjavi se: https://rezime.example.com/sr/unsubscribe?u=1&s=2");
     expect(text).toContain("72% · Dev <script>alert(1)</script> & \"QA\" · Firma d.o.o. · Novi Sad · Hibrid");
   });
 

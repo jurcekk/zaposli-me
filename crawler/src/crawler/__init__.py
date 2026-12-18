@@ -166,6 +166,10 @@ def main(argv: list[str] | None = None) -> None:
     comp_sub = p_comp.add_subparsers(dest="action", required=True)
     p_disc = comp_sub.add_parser("discover", help="Add companies from the HelloWorld directory (most popular first)")
     p_disc.add_argument("--pages", type=int, default=25, help="Directory pages to read (12 companies each)")
+    p_imp = comp_sub.add_parser("import", help="Add companies from the bundled list (data/companies.csv)")
+    p_imp.add_argument("--file", default=None)
+    p_exp_c = comp_sub.add_parser("export", help="Write the company list to data/companies.csv (maintainers)")
+    p_exp_c.add_argument("--file", default=None)
     p_enr = comp_sub.add_parser("enrich", help="Find websites and careers pages of companies")
     p_enr.add_argument("--limit", type=int, default=50)
     p_enr.add_argument("--no-ai", action="store_true", help="Heuristics only, no AI fallback")
@@ -205,6 +209,18 @@ def main(argv: list[str] | None = None) -> None:
         log.info("Deactivated jobs: %d", _expire(args.stale_days))
     elif args.command == "companies" and args.action == "discover":
         log.info("Companies: %s", _companies_discover(args.pages))
+    elif args.command == "companies" and args.action in ("import", "export"):
+        from pathlib import Path
+
+        from crawler import db
+        from crawler.companies_file import DEFAULT_FILE, export_companies, import_companies, read_companies
+
+        path = Path(args.file) if args.file else DEFAULT_FILE
+        with db.connect() as conn:
+            if args.action == "import":
+                log.info("Companies: %s", import_companies(conn, read_companies(path)))
+            else:
+                log.info("Exported %d companies to %s", export_companies(conn, path), path)
     elif args.command == "companies" and args.action == "enrich":
         log.info("Companies: %s", _companies_enrich(args.limit, use_ai=not args.no_ai))
     elif args.command == "careers":

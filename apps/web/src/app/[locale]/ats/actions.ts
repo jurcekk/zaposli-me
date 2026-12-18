@@ -2,14 +2,14 @@
 
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode } from "@/lib/ai/client";
 import { FetchJobFailure, type FetchJobError } from "@/lib/ats/fetch-job";
 import { runAtsCheck } from "@/lib/ats/service";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 
-export type AtsError = "auth" | "no_cv" | "quota" | "too_short" | "not_job" | "service" | "failed" | FetchJobError;
+export type AtsError = "auth" | "no_cv" | "no_key" | "too_short" | "not_job" | "service" | "failed" | FetchJobError;
 
 export async function checkAts(input: {
   resumeId: string;
@@ -28,7 +28,6 @@ export async function checkAts(input: {
     })
     .parse(input);
   if (!parsed.text.trim() && !parsed.url.trim()) return { error: "too_short" };
-  if (!(await getQuota(user, "ats_check")).allowed) return { error: "quota" };
   try {
     const result = await runAtsCheck(
       await createClient(),
@@ -42,6 +41,6 @@ export async function checkAts(input: {
   } catch (error) {
     if (error instanceof FetchJobFailure) return { error: error.code };
     console.error("ATS check failed", error);
-    return { error: isServiceError(error) ? "service" : "failed" };
+    return { error: aiErrorCode(error) };
   }
 }

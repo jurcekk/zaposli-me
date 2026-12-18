@@ -20,14 +20,35 @@ spreman/spremna); rephrase with nouns or the present tense ("Ako imaš iskustva 
 
 let client: OpenAI | null = null;
 
+/** Thrown when OPENAI_API_KEY isn't set: every AI feature needs the person's own key. */
+export class MissingKeyError extends Error {
+  constructor() {
+    super("OPENAI_API_KEY is not set (apps/web/.env.local)");
+  }
+}
+
+export function hasOpenAIKey(): boolean {
+  return Boolean(process.env.OPENAI_API_KEY?.trim());
+}
+
 export function openai(): OpenAI {
+  if (!hasOpenAIKey()) throw new MissingKeyError();
   client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 2, timeout: 120_000 });
   return client;
 }
 
-/** OpenAI failures the user can't fix by changing their input (quota, outage, auth). */
-export function isServiceError(error: unknown): boolean {
-  return error instanceof OpenAI.APIError && !(error instanceof OpenAI.BadRequestError);
+/**
+ * What to tell the person when an AI call fails:
+ * - no_key: the key is missing, wrong, or its account has no credit (they fix it in OpenAI / .env.local)
+ * - service: OpenAI is down or rate-limiting (try later)
+ * - failed: anything else
+ */
+export function aiErrorCode(error: unknown): "no_key" | "service" | "failed" {
+  if (error instanceof MissingKeyError) return "no_key";
+  if (error instanceof OpenAI.AuthenticationError || error instanceof OpenAI.PermissionDeniedError) return "no_key";
+  if (error instanceof OpenAI.RateLimitError && error.code === "insufficient_quota") return "no_key";
+  if (error instanceof OpenAI.APIError && !(error instanceof OpenAI.BadRequestError)) return "service";
+  return "failed";
 }
 
 /** Embedding as pgvector's text form ("[0.1,0.2,...]"), ready to store or pass to match_jobs. */

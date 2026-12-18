@@ -9,7 +9,7 @@ export type AssistantEvent =
   | { type: "text"; delta: string }
   | { type: "tool"; name: ToolName }
   | { type: "done" }
-  | { type: "error"; code: "quota" | "service" | "failed" };
+  | { type: "error"; code: "no_key" | "service" | "failed" };
 
 export type HistoryMessage = { role: "user" | "assistant"; text: string };
 /** chat_messages.content */
@@ -28,7 +28,7 @@ applications.
   Never invent postings, companies, salaries, numbers or links. If a tool has no data, say so plainly.
 - Link postings and pages with the site paths the tools return, as markdown links, e.g.
   [Java Developer · Firma](/sr/jobs/...). The only outside links allowed are a posting's original URL from get_job.
-- tailor_cv, write_cover_letter and add_to_tracker create things or use credits: call them only when the person
+- tailor_cv, write_cover_letter and add_to_tracker create things and cost AI calls: call them only when the person
   clearly asks for that action on a specific posting. If it's unclear which posting, ask first.
 - Never suggest claiming skills or experience the CV doesn't show.
 - Be concise: short paragraphs and lists, no filler. Reply in the person's language (default ${LANGUAGE_NAMES[locale]}).

@@ -3,22 +3,22 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode } from "@/lib/ai/client";
 import { rewriteParagraph } from "@/lib/ai/letter";
 import { tailorInput } from "@/lib/ai/tailor";
 import { getCurrentUser } from "@/lib/auth";
 import { createLetter, letterCv, letterJob } from "@/lib/letters/service";
 import { joinParagraphs, LENGTHS, TONES, type Tone } from "@/lib/letters/text";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 
-export type LetterError = "auth" | "no_cv" | "no_job" | "quota" | "service" | "failed";
+export type LetterError = "auth" | "no_cv" | "no_job" | "no_key" | "service" | "failed";
 
 const language = z.string().refine(isLocale).transform((value) => value as Locale);
 
 function failure(error: unknown): { error: LetterError } {
   console.error("Cover letter failed", error);
-  return { error: isServiceError(error) ? "service" : "failed" };
+  return { error: aiErrorCode(error) };
 }
 
 export async function createCoverLetter(input: {
@@ -32,7 +32,6 @@ export async function createCoverLetter(input: {
   const parsed = z
     .object({ jobId: z.uuid(), language, tone: z.enum(TONES), length: z.enum(LENGTHS) })
     .parse(input);
-  if (!(await getQuota(user, "cover_letter")).allowed) return { error: "quota" };
   try {
     const result = await createLetter(await createClient(), user.id, parsed.jobId, parsed);
     if (!result.letterId) return { error: result.error ?? "failed" };
@@ -71,7 +70,6 @@ export async function rewriteLetterParagraph(input: {
     .object({ letterId: z.uuid(), paragraphs: Paragraphs.min(1), index: z.number().int().min(0), hint: z.string().max(500) })
     .refine((value) => value.index < value.paragraphs.length)
     .parse(input);
-  if (!(await getQuota(user, "letter_rewrite")).allowed) return { error: "quota" };
 
   const supabase = await createClient();
   const { data: letter } = await supabase

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import type { Locale } from "@/i18n/config";
 import { checkJobMatch, findMatches } from "./actions";
 
-type Labels = { idle: string; pending: string; errors: Record<"auth" | "quota" | "service" | "failed", string> };
+type Labels = { idle: string; pending: string; errors: Record<"auth" | "no_key" | "service" | "failed", string> };
 
 function useMatchAction() {
   const [pending, startTransition] = useTransition();

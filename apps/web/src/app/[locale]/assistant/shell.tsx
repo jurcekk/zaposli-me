@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { t, type Dictionary } from "@/i18n";
+import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import type { StoredChatContent } from "@/lib/assistant/run";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota } from "@/lib/usage";
 import { Chat, type ChatMessage } from "./chat";
 import { DeleteThread } from "./delete-thread";
 
@@ -14,10 +13,9 @@ export async function AssistantShell({ locale, dict, threadId }: { locale: Local
   const user = await getCurrentUser();
   if (!user) notFound();
   const supabase = await createClient();
-  const [{ data: threads }, messages, quota] = await Promise.all([
+  const [{ data: threads }, messages] = await Promise.all([
     supabase.from("chat_threads").select("id, title").order("updated_at", { ascending: false }).limit(30),
     threadId ? supabase.from("chat_messages").select("role, content").eq("thread_id", threadId).order("created_at").limit(200) : null,
-    getQuota(user, "chat"),
   ]);
   if (threadId && !threads?.some((thread) => thread.id === threadId)) {
     const { data: own } = await supabase.from("chat_threads").select("id").eq("id", threadId).maybeSingle();
@@ -55,7 +53,6 @@ export async function AssistantShell({ locale, dict, threadId }: { locale: Local
             </ul>
           </details>
         )}
-        <p className="px-1 text-xs text-slate-500">{quota.limit === null ? null : t(text.quota, { remaining: quota.remaining, limit: quota.limit })}</p>
       </aside>
       <div className="min-w-0 space-y-2">
         <Chat key={threadId ?? "new"} locale={locale} threadId={threadId} initialMessages={initial} labels={text} />

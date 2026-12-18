@@ -3,15 +3,15 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode } from "@/lib/ai/client";
 import { getCurrentUser } from "@/lib/auth";
 import { isTemplate } from "@/lib/resume/document";
 import { json } from "@/lib/resume/service";
 import { createClient } from "@/lib/supabase/server";
 import { createTailoredVersion, readVersion } from "@/lib/tailor/service";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 
-export type TailorError = "auth" | "no_cv" | "no_job" | "quota" | "service" | "failed";
+export type TailorError = "auth" | "no_cv" | "no_job" | "no_key" | "service" | "failed";
 export type TailorResult = { error: TailorError } | { resumeId: string; versionId: string };
 
 const locale = z.string().refine(isLocale).transform((value) => value as Locale);
@@ -21,7 +21,6 @@ export async function tailorForJob(input: { jobId: string; locale: string }): Pr
   const user = await getCurrentUser();
   if (!user) return { error: "auth" };
   const parsed = z.object({ jobId: z.uuid(), locale }).parse(input);
-  if (!(await getQuota(user, "tailor")).allowed) return { error: "quota" };
   try {
     const result = await createTailoredVersion(await createClient(), user.id, parsed.jobId, parsed.locale);
     if ("error" in result && result.error) return { error: result.error };
@@ -29,7 +28,7 @@ export async function tailorForJob(input: { jobId: string; locale: string }): Pr
     return { resumeId: result.version!.resume_id, versionId: result.version!.id };
   } catch (error) {
     console.error("Tailoring failed", error);
-    return { error: isServiceError(error) ? "service" : "failed" };
+    return { error: aiErrorCode(error) };
   }
 }
 

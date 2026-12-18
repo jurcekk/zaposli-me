@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { getDictionary, getLocale, t } from "@/i18n";
-import { OAUTH_PROVIDERS, PROVIDER_NAMES, devLoginEnabled, type OAuthProvider } from "@/lib/auth-providers";
+import { enabledOAuthProviders, localSignInEnabled, OAUTH_PROVIDERS, PROVIDER_NAMES, type OAuthProvider } from "@/lib/auth-providers";
 import { CallbackError, LoginForm } from "./login-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,26 +28,12 @@ export default async function LoginPage() {
         </Suspense>
         <LoginForm
           locale={locale}
+          providers={enabledOAuthProviders()}
           providerLabels={providerLabels}
-          errorLabel={dict.auth.error}
-          devLogin={devLoginEnabled()}
+          localSignIn={localSignInEnabled()}
+          labels={{ enter: dict.auth.enter, name: dict.auth.name, namePlaceholder: dict.auth.namePlaceholder, or: dict.auth.or, error: dict.auth.error, unavailable: dict.auth.unavailable }}
         />
         <p className="text-xs text-slate-500">{dict.auth.accountNote}</p>
-        <p className="text-xs text-slate-500">
-          {dict.auth.terms.split(/(\{terms\}|\{privacy\})/).map((part, index) =>
-            part === "{terms}" ? (
-              <Link key={index} href={`/${locale}/terms`} className="underline hover:text-slate-900">
-                {dict.legal.termsLower}
-              </Link>
-            ) : part === "{privacy}" ? (
-              <Link key={index} href={`/${locale}/privacy`} className="underline hover:text-slate-900">
-                {dict.legal.privacyLower}
-              </Link>
-            ) : (
-              part
-            ),
-          )}
-        </p>
       </div>
     </div>
   );

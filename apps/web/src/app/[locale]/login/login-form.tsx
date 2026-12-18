@@ -3,17 +3,18 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/browser";
-import { OAUTH_PROVIDERS, safeRedirectPath, type OAuthProvider } from "@/lib/auth-providers";
+import { safeRedirectPath, type OAuthProvider } from "@/lib/auth-providers";
 import type { Locale } from "@/i18n/config";
 
 type Props = {
   locale: Locale;
+  providers: OAuthProvider[];
   providerLabels: Record<OAuthProvider, string>;
-  errorLabel: string;
-  devLogin: boolean;
+  localSignIn: boolean;
+  labels: { enter: string; name: string; namePlaceholder: string; or: string; error: string; unavailable: string };
 };
 
-export function LoginForm({ locale, providerLabels, errorLabel, devLogin }: Props) {
+export function LoginForm({ locale, providers, providerLabels, localSignIn, labels }: Props) {
   const [status, setStatus] = useState<"idle" | "redirecting" | "error">("idle");
 
   const nextPath = () => safeRedirectPath(new URLSearchParams(window.location.search).get("next"), `/${locale}`);
@@ -28,8 +29,33 @@ export function LoginForm({ locale, providerLabels, errorLabel, devLogin }: Prop
   }
 
   return (
-    <div className="space-y-3">
-      {OAUTH_PROVIDERS.map((provider) => (
+    <div className="space-y-4">
+      {localSignIn && (
+        <form
+          action="/auth/local"
+          method="post"
+          className="space-y-3"
+          onSubmit={(e) => {
+            (e.currentTarget.elements.namedItem("next") as HTMLInputElement).value = nextPath();
+            setStatus("redirecting");
+          }}
+        >
+          <input type="hidden" name="next" />
+          <label className="block space-y-1 text-sm">
+            <span className="text-slate-600">{labels.name}</span>
+            <input name="name" maxLength={80} autoComplete="given-name" placeholder={labels.namePlaceholder} className="w-full rounded-md border border-slate-300 px-3 py-2" />
+          </label>
+          <button
+            type="submit"
+            disabled={status === "redirecting"}
+            className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+          >
+            {labels.enter}
+          </button>
+        </form>
+      )}
+      {localSignIn && providers.length > 0 && <p className="text-center text-xs text-slate-400">{labels.or}</p>}
+      {providers.map((provider) => (
         <button
           key={provider}
           type="button"
@@ -40,21 +66,8 @@ export function LoginForm({ locale, providerLabels, errorLabel, devLogin }: Prop
           {providerLabels[provider]}
         </button>
       ))}
-      {devLogin && (
-        <form
-          action="/auth/dev-login"
-          method="post"
-          onSubmit={(e) => {
-            (e.currentTarget.elements.namedItem("next") as HTMLInputElement).value = nextPath();
-          }}
-        >
-          <input type="hidden" name="next" />
-          <button type="submit" className="w-full rounded-md border border-dashed border-amber-400 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-            Dev sign-in (local only)
-          </button>
-        </form>
-      )}
-      {status === "error" && <p className="text-sm text-red-600">{errorLabel}</p>}
+      {!localSignIn && providers.length === 0 && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">{labels.unavailable}</p>}
+      {status === "error" && <p className="text-sm text-red-600">{labels.error}</p>}
     </div>
   );
 }

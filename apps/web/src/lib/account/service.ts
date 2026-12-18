@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const RESUME_BUCKET = "resumes";
 const USER_TABLES = [
   "email_prefs", "resumes", "resume_versions", "resume_reviews", "matches", "cover_letters", "applications",
-  "ats_checks", "learning_plans", "chat_threads", "chat_messages", "usage_events", "subscriptions",
+  "ats_checks", "learning_plans", "chat_threads", "chat_messages", "usage_events",
 ] as const;
 
 /** Everything stored about the person, as JSON (vector embeddings left out: they're derived numbers). */

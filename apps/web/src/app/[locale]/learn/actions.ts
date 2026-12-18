@@ -3,15 +3,15 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode } from "@/lib/ai/client";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, SENIORITIES } from "@/lib/jobs";
 import { createLearningPlan } from "@/lib/learning/service";
 import { HOURS_PER_WEEK, LearningPlan } from "@/lib/learning/plan";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 
-export type LearnError = "auth" | "quota" | "service" | "failed";
+export type LearnError = "auth" | "no_key" | "service" | "failed";
 
 export async function createPlan(input: {
   resumeId: string;
@@ -33,7 +33,6 @@ export async function createPlan(input: {
       locale: z.string().refine(isLocale).transform((value) => value as Locale),
     })
     .parse(input);
-  if (!(await getQuota(user, "learning_plan")).allowed) return { error: "quota" };
   try {
     const planId = await createLearningPlan(await createClient(), user.id, {
       resumeId: parsed.resumeId,
@@ -48,7 +47,7 @@ export async function createPlan(input: {
     return { planId };
   } catch (error) {
     console.error("Learning plan failed", error);
-    return { error: isServiceError(error) ? "service" : "failed" };
+    return { error: aiErrorCode(error) };
   }
 }
 

@@ -5,7 +5,7 @@ import { renderDigestEmail, type DigestItem } from "@/lib/email/digest-template"
 import { oneClickUnsubscribeUrl, siteUrl, unsubscribePageUrl } from "@/lib/email/links";
 import { sendEmail } from "@/lib/email/send";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 import { digestSince, isDigestDue, matchLevel, MIN_DIGEST_SCORE, type DigestFrequency } from "./rules";
 import { fitsPreferences } from "./rules";
 import { candidateJobs, primaryResume, readMatch, scoreCandidates, userPreferences } from "./service";
@@ -28,7 +28,7 @@ async function digestForUser(prefs: Prefs, now: Date): Promise<DigestOutcome> {
   const db = createAdminClient();
   const userId = prefs.user_id;
   const [{ data: profile }, { data: auth }] = await Promise.all([
-    db.from("profiles").select("full_name, locale, is_admin").eq("id", userId).maybeSingle(),
+    db.from("profiles").select("full_name, locale").eq("id", userId).maybeSingle(),
     db.auth.admin.getUserById(userId),
   ]);
   const email = auth?.user?.email;
@@ -39,14 +39,10 @@ async function digestForUser(prefs: Prefs, now: Date): Promise<DigestOutcome> {
   if (!resume) return "no_cv";
   const since = digestSince(prefs.digest, prefs.last_sent_at, now);
 
-  // Score new jobs first, within the user's monthly quota
-  const quota = await getQuota({ id: userId, email, name: null, isAdmin: profile?.is_admin ?? false }, "match");
-  const budget = Math.min(MAX_NEW_SCORES, quota.remaining);
-  if (budget > 0) {
-    const candidates = await candidateJobs(db, resume, { limit: budget, since });
-    const scored = await scoreCandidates(db, resume, candidates, locale);
-    await recordUsage(userId, "match", scored);
-  }
+  // Score new jobs first
+  const candidates = await candidateJobs(db, resume, { limit: MAX_NEW_SCORES, since });
+  const scored = await scoreCandidates(db, resume, candidates, locale);
+  await recordUsage(userId, "match", scored);
 
   const settings = await userPreferences(db, userId);
   const { data: found } = await db

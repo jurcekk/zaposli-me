@@ -7,7 +7,6 @@ import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota } from "@/lib/usage";
 import { ScoreBadge } from "./score";
 import { createBlankResume } from "./actions";
 import { UploadForm } from "./upload-form";
@@ -40,7 +39,7 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
   const user = await getCurrentUser();
   if (!user) notFound(); // the proxy sends signed-out visitors to the login page first
   const supabase = await createClient();
-  const [{ data: resumes }, { data: profile }, quota] = await Promise.all([
+  const [{ data: resumes }, { data: profile }] = await Promise.all([
     supabase
       .from("resumes")
       .select("id, title, source, file_type, language, is_primary, created_at, resume_reviews(overall, created_at)")
@@ -48,7 +47,6 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
       .order("created_at", { referencedTable: "resume_reviews", ascending: false })
       .limit(1, { referencedTable: "resume_reviews" }),
     supabase.from("profiles").select("consent_cv_processing_at").eq("id", user.id).single(),
-    getQuota(user, "review"),
   ]);
   const text = dict.cv;
 
@@ -57,16 +55,12 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">{text.upload.title}</h2>
-          {quota.limit !== null && (
-            <span className="text-xs text-slate-500">{t(text.upload.quota, { used: quota.used, limit: quota.limit })}</span>
-          )}
         </div>
         <p className="mb-4 text-sm text-slate-500">{text.upload.hint}</p>
         <UploadForm
           userId={user.id}
           locale={locale}
           needsConsent={!profile?.consent_cv_processing_at}
-          disabled={!quota.allowed}
           labels={{
             choose: text.upload.choose,
             submit: text.upload.submit,
@@ -76,7 +70,6 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
             errors: text.errors,
           }}
         />
-        {!quota.allowed && <p className="mt-3 text-sm text-amber-700">{text.errors.quota}</p>}
         <form action={createBlankResume} className="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 text-sm">
           <input type="hidden" name="locale" value={locale} />
           <span className="text-slate-500">{text.editor.newBlankHint}</span>

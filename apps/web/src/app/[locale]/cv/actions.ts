@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode } from "@/lib/ai/client";
 import { getDictionary } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import type { FileFacts } from "@/lib/resume/checks";
@@ -13,9 +13,8 @@ import { ResumeFileError, type ResumeFileErrorCode } from "@/lib/resume/extract"
 import { ResumeData } from "@/lib/resume/schema";
 import { createResumeFromUpload, createReview, json, RESUME_BUCKET, UPLOAD_PATH } from "@/lib/resume/service";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota } from "@/lib/usage";
 
-export type ResumeActionError = ResumeFileErrorCode | "auth" | "consent" | "quota" | "service" | "failed";
+export type ResumeActionError = ResumeFileErrorCode | "auth" | "consent" | "no_key" | "service" | "failed";
 export type ResumeActionResult = { error: ResumeActionError } | undefined;
 
 const locale = z.string().refine(isLocale).transform((value) => value as Locale);
@@ -23,7 +22,7 @@ const locale = z.string().refine(isLocale).transform((value) => value as Locale)
 function failure(error: unknown): { error: ResumeActionError } {
   if (error instanceof ResumeFileError) return { error: error.code };
   console.error("CV processing failed", error);
-  return { error: isServiceError(error) ? "service" : "failed" };
+  return { error: aiErrorCode(error) };
 }
 
 const uploadSchema = z.object({ path: z.string().regex(UPLOAD_PATH), consent: z.boolean(), locale });
@@ -55,11 +54,6 @@ export async function processUploadedResume(input: z.input<typeof uploadSchema>)
     }
   }
 
-  if (!(await getQuota(user, "review")).allowed) {
-    await removeUpload();
-    return { error: "quota" };
-  }
-
   let resumeId: string;
   try {
     resumeId = await createResumeFromUpload(user, path);
@@ -82,7 +76,6 @@ export async function reviewAgain(input: z.input<typeof reviewSchema>): Promise<
   const user = await getCurrentUser();
   if (!user) return { error: "auth" };
   const { resumeId, locale } = reviewSchema.parse(input);
-  if (!(await getQuota(user, "review")).allowed) return { error: "quota" };
   try {
     await createReview(user, resumeId, locale); // RLS: only the user's own CV loads
   } catch (error) {

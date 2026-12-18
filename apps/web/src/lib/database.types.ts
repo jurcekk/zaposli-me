@@ -357,20 +357,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"subscriptions": {
-                  Row: {
-                    "current_period_end": string | null,"plan": string,"provider": string,"provider_customer_id": string | null,"provider_subscription_id": string | null,"status": string,"updated_at": string,"user_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "current_period_end"?: string | null,"plan"?: string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string
-                  }
-                  Update: {
-                    "current_period_end"?: string | null,"plan"?: string,"provider"?: string,"provider_customer_id"?: string | null,"provider_subscription_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"usage_events": {
                   Row: {
                     "created_at": string,"id": number,"kind": string,"user_id": string

@@ -16,7 +16,7 @@ import { salaryRanges } from "@/lib/salaries";
 import { resumeText } from "@/lib/tailor/changes";
 import { createTailoredVersion } from "@/lib/tailor/service";
 import { trackJobFor } from "@/lib/tracker/service";
-import { getQuota, recordUsage, type UsageKind } from "@/lib/usage";
+import { recordUsage, type UsageKind } from "@/lib/usage";
 
 /**
  * Tools the career assistant can call. Each runs as the signed-in person (RLS client) and returns a
@@ -52,9 +52,8 @@ async function jobBySlug(value: string) {
   return /^[a-z0-9-]{1,200}$/.test(clean) ? getJob(clean) : null;
 }
 
-/** Runs a quota-limited action and records one use when it succeeds. */
-async function withQuota<T>(ctx: ToolContext, kind: UsageKind, run: () => Promise<T | { error: string }>) {
-  if (!(await getQuota(ctx.user, kind)).allowed) return { error: "monthly_limit_reached" };
+/** Runs an AI action and logs one use when it succeeds. */
+async function logged<T>(ctx: ToolContext, kind: UsageKind, run: () => Promise<T | { error: string }>) {
   const result = await run();
   if (!(result && typeof result === "object" && "error" in result)) await recordUsage(ctx.user.id, kind);
   return result;
@@ -91,8 +90,8 @@ export const TOOL_DEFINITIONS = [
   zodResponsesFunction({ name: "market_skills", parameters: marketArgs, description: "Technologies most requested by active postings in a field, with the share of postings, and which ones the person's CV shows." }),
   zodResponsesFunction({ name: "list_applications", parameters: noArgs, description: "The person's application tracker: jobs saved or applied to, with status and dates." }),
   zodResponsesFunction({ name: "add_to_tracker", parameters: bySlug, description: "Save a posting to the person's application tracker. Only when the person asks for it." }),
-  zodResponsesFunction({ name: "tailor_cv", parameters: bySlug, description: "Propose a version of the person's CV tailored to a posting (uses a monthly credit). Only when the person asks for it. The person reviews and accepts each change on the returned page." }),
-  zodResponsesFunction({ name: "write_cover_letter", parameters: letterArgs, description: "Write a cover letter for a posting (uses a monthly credit). Only when the person asks for it. Returns the editor page." }),
+  zodResponsesFunction({ name: "tailor_cv", parameters: bySlug, description: "Propose a version of the person's CV tailored to a posting. Only when the person asks for it. The person reviews and accepts each change on the returned page." }),
+  zodResponsesFunction({ name: "write_cover_letter", parameters: letterArgs, description: "Write a cover letter for a posting. Only when the person asks for it. Returns the editor page." }),
 ].map(({ type, name, parameters, strict, description }) => ({ type, name, parameters, strict, description }));
 
 const SCHEMAS = {
@@ -165,7 +164,7 @@ export async function runTool(name: ToolName, rawArgs: string, ctx: ToolContext)
       const read = () => db.from("matches").select("job_id, score, explanation, created_at").eq("resume_id", resume.id).eq("job_id", job.id).maybeSingle();
       let { data: row } = await read();
       if (!row) {
-        const scored = await withQuota(ctx, "match", async () => ((await matchOneJob(db, user.id, job.id, locale)) ? { ok: true } : { error: "scoring_failed" }));
+        const scored = await logged(ctx, "match", async () => ((await matchOneJob(db, user.id, job.id, locale)) ? { ok: true } : { error: "scoring_failed" }));
         if ("error" in scored) return scored;
         ({ data: row } = await read());
       }
@@ -211,7 +210,7 @@ export async function runTool(name: ToolName, rawArgs: string, ctx: ToolContext)
     case "tailor_cv": {
       const job = await jobBySlug(args.slug as string);
       if (!job) return { error: "job_not_found_or_expired" };
-      return withQuota(ctx, "tailor", async () => {
+      return logged(ctx, "tailor", async () => {
         const result = await createTailoredVersion(db, user.id, job.id, locale);
         if ("error" in result && result.error) return { error: result.error };
         return { review_page: `/${locale}/cv/${result.version!.resume_id}/tailored/${result.version!.id}`, note: "proposed changes need the person's review" };
@@ -221,7 +220,7 @@ export async function runTool(name: ToolName, rawArgs: string, ctx: ToolContext)
       const a = args as z.infer<typeof letterArgs>;
       const job = await jobBySlug(a.slug);
       if (!job) return { error: "job_not_found_or_expired" };
-      return withQuota(ctx, "cover_letter", async () => {
+      return logged(ctx, "cover_letter", async () => {
         const result = await createLetter(db, user.id, job.id, { language: a.language, tone: a.tone ?? "friendly", length: a.length ?? "standard" });
         if ("error" in result && result.error) return { error: result.error };
         return { editor: `/${locale}/letters/${result.letterId}` };

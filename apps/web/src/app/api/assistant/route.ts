@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { isServiceError } from "@/lib/ai/client";
+import { aiErrorCode, hasOpenAIKey } from "@/lib/ai/client";
 import { runAssistant, type AssistantEvent, type HistoryMessage, type StoredChatContent } from "@/lib/assistant/run";
 import type { ToolName } from "@/lib/assistant/tools";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getQuota, recordUsage } from "@/lib/usage";
+import { recordUsage } from "@/lib/usage";
 
 // A turn may chain several tools, including tailoring a CV (~30 s)
 export const maxDuration = 300;
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "failed" }, { status: 400 });
   const { message, locale } = parsed.data;
-  if (!(await getQuota(user, "chat")).allowed) return Response.json({ error: "quota" }, { status: 429 });
+  if (!hasOpenAIKey()) return Response.json({ error: "no_key" }, { status: 503 });
 
   const db = await createClient();
   let threadId = parsed.data.threadId;
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     threadId = thread.id;
   }
   await db.from("chat_messages").insert({ thread_id: threadId, user_id: user.id, role: "user", content: { text: message } });
-  await recordUsage(user.id, "chat"); // counted when sent, so stopping a reply doesn't refund it
+  await recordUsage(user.id, "chat");
 
   const abort = new AbortController();
   request.signal.addEventListener("abort", () => abort.abort());
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       } catch (error) {
         if (!abort.signal.aborted) {
           console.error("Assistant turn failed", error);
-          emit({ type: "error", code: isServiceError(error) ? "service" : "failed" });
+          emit({ type: "error", code: aiErrorCode(error) });
         }
       }
       if (reply.text.trim()) {

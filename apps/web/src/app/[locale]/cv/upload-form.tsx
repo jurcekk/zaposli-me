@@ -24,13 +24,11 @@ export function UploadForm({
   userId,
   locale,
   needsConsent,
-  disabled,
   labels,
 }: {
   userId: string;
   locale: Locale;
   needsConsent: boolean;
-  disabled: boolean;
   labels: UploadLabels;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -86,7 +84,7 @@ export function UploadForm({
           type="file"
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           className="sr-only"
-          disabled={busy || disabled}
+          disabled={busy}
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
         />
       </label>
@@ -98,7 +96,7 @@ export function UploadForm({
       )}
       <button
         type="submit"
-        disabled={!file || busy || disabled}
+        disabled={!file || busy}
         className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {stage === "uploading" ? labels.uploading : stage === "processing" ? labels.processing : labels.submit}

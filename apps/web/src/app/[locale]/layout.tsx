@@ -6,6 +6,8 @@ import "../globals.css";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n";
 import { MainNav } from "@/components/main-nav";
+import { REPO_URL } from "@/lib/project";
+import { hasOpenAIKey } from "@/lib/ai/client";
 import { LanguageSwitch } from "@/components/language-switch";
 import { UserMenu } from "@/components/user-menu";
 
@@ -62,18 +64,21 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             </Suspense>
           </div>
         </header>
+        {!hasOpenAIKey() && (
+          <div role="alert" className="border-b border-amber-200 bg-amber-50">
+            <p className="mx-auto max-w-6xl px-4 py-2 text-sm text-amber-900">{dict.setup.noKey}</p>
+          </div>
+        )}
         <main className="flex-1">{children}</main>
         <footer className="border-t border-slate-200 bg-white">
           <div className="mx-auto max-w-6xl space-y-1 px-4 py-6 text-sm text-slate-500">
             <p className="font-medium text-slate-700">rezime · {dict.footer.tagline}</p>
             <p>{dict.footer.sourcesNote}</p>
-            <p className="flex gap-4 pt-2">
-              <Link href={`/${locale}/privacy`} className="hover:text-slate-900">
-                {dict.legal.privacy}
-              </Link>
-              <Link href={`/${locale}/terms`} className="hover:text-slate-900">
-                {dict.legal.terms}
-              </Link>
+            <p className="pt-2">
+              {dict.footer.openSource}{" "}
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-900">
+                {dict.footer.source}
+              </a>
             </p>
           </div>
         </footer>

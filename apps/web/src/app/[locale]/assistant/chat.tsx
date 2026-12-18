@@ -18,7 +18,7 @@ export type ChatLabels = {
   suggestionsTitle: string;
   suggestions: string[];
   tools: Record<ToolName, string>;
-  errors: Record<"auth" | "quota" | "service" | "failed", string>;
+  errors: Record<"auth" | "no_key" | "service" | "failed", string>;
 };
 
 export function Chat({ locale, threadId, initialMessages, labels }: { locale: Locale; threadId: string | null; initialMessages: ChatMessage[]; labels: ChatLabels }) {
