@@ -2,7 +2,7 @@
   "name": "rezime",
   "private": true,
   "description": "IT jobs in Serbia with an AI CV assistant. Self-hosted, with your own OpenAI key.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "setup": "bash scripts/setup.sh",
     "dev": "npm --prefix apps/web run dev --",

@@ -43,8 +43,8 @@ The app is in Serbian (Latin script) and English, and works with CVs in both lan
 ## Quick start
 
 ```bash
-git clone https://github.com/OWNER/rezime.git
-cd rezime
+git clone https://github.com/jurcekk/zaposli-me.git
+cd zaposli-me
 npm run setup     # checks the requirements, starts the database, asks for your OpenAI key, installs everything
 npm run crawl     # collects today's jobs (the first run takes a while)
 npm run dev       # starts the app
@@ -72,8 +72,8 @@ if cron can't read the folder). Cron has a minimal `PATH`, so set it:
 
 ```cron
 PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
-0 7 * * * cd /path/to/rezime && npm run crawl >> crawl.log 2>&1
-30 7 * * * cd /path/to/rezime && npm run emails >> emails.log 2>&1
+0 7 * * * cd /path/to/zaposli-me && npm run crawl >> crawl.log 2>&1
+30 7 * * * cd /path/to/zaposli-me && npm run emails >> emails.log 2>&1
 ```
 
 ## What it costs
@@ -212,4 +212,5 @@ crawler at sites whose terms forbid it, and keep its request rate as it is.
 
 ## License
 
-To be added.
+[MIT](LICENSE). The bundled Noto Sans fonts are under the SIL Open Font License
+(`apps/web/src/assets/fonts/OFL.txt`).

@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "Crawler for IT job postings in Serbia"
 readme = "README.md"
 authors = [
-    { name = "David", email = "jurcekdavid@gmail.com" }
+    { name = "David" }
 ]
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.29.0",
