@@ -2,6 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Banknote,
+  BookmarkCheck,
+  Calendar,
+  Clock,
+  ExternalLink,
+  FileText,
+  Globe,
+  Mail,
+  MapPin,
+  Paperclip,
+  Scissors,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { TailorButton } from "@/app/[locale]/cv/[id]/tailored/tailor-button";
@@ -11,6 +28,7 @@ import { TrackButton } from "@/app/[locale]/tracker/track-button";
 import { AiOrb } from "@/components/ai-task";
 import { ScoreRing } from "@/components/fx";
 import { JobPosting } from "@/components/job-posting";
+import { CATEGORY_ICONS, WORK_MODE_ICONS } from "@/components/job-card";
 import { MatchDetails, matchLevel } from "@/components/match-score";
 import { AiBadge, Notice, scoreTier, TIER_STYLES } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -33,9 +51,10 @@ export default async function JobPage({ params }: PageProps<"/[locale]/jobs/[slu
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
-      <Link href={`/${locale}/jobs`} className="link text-sm">
-        ← {dict.job.back}
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <Link href={`/${locale}/jobs`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+        <ArrowLeft aria-hidden className="size-4" />
+        {dict.job.back}
       </Link>
       <Suspense fallback={<div className="skeleton mt-6 h-56" />}>
         <JobDetail params={params} locale={locale} dict={dict} />
@@ -67,77 +86,125 @@ async function JobDetail({
   const posted = formatDate(job.posted_at ?? job.first_seen_at, locale);
   const deadline = formatDate(job.valid_through, locale);
   const primaryLink = job.job_links[0];
+  const CategoryIcon = CATEGORY_ICONS[job.category];
+  const ModeIcon = job.work_mode ? WORK_MODE_ICONS[job.work_mode] : null;
 
   return (
-    <article className="mt-4 space-y-6">
-      <header className="card relative overflow-hidden p-6 sm:p-8">
-        <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-brand-100/70" />
-        <span aria-hidden className="pointer-events-none absolute -bottom-16 right-24 size-28 rounded-full bg-amber-100/70" />
-        <div className="relative space-y-4">
-          <div className="space-y-1">
-            <h1 className="page-title max-w-3xl">{job.title}</h1>
-            <p className="text-lg font-extrabold text-slate-500">{job.company_name}</p>
+    <article className="mt-5 space-y-6">
+      <header className="card space-y-5 p-5 sm:p-7">
+        <div className="flex items-start gap-4">
+          <span
+            aria-hidden
+            className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-raised text-lg font-semibold text-fg-muted ring-1 ring-inset ring-line sm:flex"
+          >
+            {job.company_name.trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0 space-y-1">
+            <h1 className="page-title max-w-3xl sm:text-[1.75rem] sm:leading-9">{job.title}</h1>
+            <p className="text-fg-muted">{job.company_name}</p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {job.seniority !== "unknown" && <span className="chip bg-violet-100 text-violet-800">{dict.seniority[job.seniority]}</span>}
-            <span className="chip bg-brand-100 text-brand-800">{dict.category[job.category]}</span>
-            {job.cities.length > 0 && <span className="chip bg-slate-100 text-slate-700">📍 {job.cities.join(", ")}</span>}
-            {job.work_mode && <span className="chip bg-sky-100 text-sky-800">{dict.workMode[job.work_mode]}</span>}
-            {job.remote_abroad && <span className="chip bg-emerald-100 text-emerald-800">🌍 {dict.jobs.remoteAbroad}</span>}
-            {salary && <span className="chip bg-amber-100 text-amber-900">💰 {salary}</span>}
-            {posted && <span className="chip bg-slate-100 text-slate-600">🗓️ {t(dict.job.posted, { date: posted })}</span>}
-            {deadline && <span className="chip bg-rose-100 text-rose-700">⏰ {t(dict.job.deadline, { date: deadline })}</span>}
-          </div>
-          {job.technologies.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" aria-label={dict.job.technologies}>
-              {job.technologies.map((tech) => (
-                <li key={tech} className="rounded-lg border-2 border-slate-100 bg-white px-2 py-0.5 text-xs font-bold text-slate-600">
-                  {tech}
-                </li>
-              ))}
-            </ul>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {job.seniority !== "unknown" && <span className="chip text-fg">{dict.seniority[job.seniority]}</span>}
+          <span className="chip">
+            {CategoryIcon && <CategoryIcon aria-hidden />}
+            {dict.category[job.category]}
+          </span>
+          {job.cities.length > 0 && (
+            <span className="chip">
+              <MapPin aria-hidden />
+              {job.cities.join(", ")}
+            </span>
           )}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            {primaryLink && (
-              <a href={primaryLink.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary">
-                {dict.job.apply} ↗
-              </a>
-            )}
-            <Suspense fallback={null}>
-              <JobTrack jobId={job.id} locale={locale} dict={dict} />
-            </Suspense>
-            <a href="#ai" className="btn btn-ai btn-sm lg:hidden">
-              ✨ {dict.job.jumpToAi}
+          {job.work_mode && (
+            <span className="chip">
+              {ModeIcon && <ModeIcon aria-hidden />}
+              {dict.workMode[job.work_mode]}
+            </span>
+          )}
+          {job.remote_abroad && (
+            <span className="chip tone-brand">
+              <Globe aria-hidden />
+              {dict.jobs.remoteAbroad}
+            </span>
+          )}
+          {salary && (
+            <span className="chip tone-success">
+              <Banknote aria-hidden />
+              {salary}
+            </span>
+          )}
+          {posted && (
+            <span className="chip">
+              <Calendar aria-hidden />
+              {t(dict.job.posted, { date: posted })}
+            </span>
+          )}
+          {deadline && (
+            <span className="chip tone-warning">
+              <Clock aria-hidden />
+              {t(dict.job.deadline, { date: deadline })}
+            </span>
+          )}
+        </div>
+        {job.technologies.length > 0 && (
+          <ul className="flex flex-wrap gap-1" aria-label={dict.job.technologies}>
+            {job.technologies.map((tech) => (
+              <li key={tech} className="rounded px-1.5 py-0.5 font-mono text-xs text-fg-muted ring-1 ring-inset ring-line">
+                {tech}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
+          {primaryLink && (
+            <a href={primaryLink.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary">
+              {dict.job.apply}
+              <ExternalLink aria-hidden />
             </a>
-          </div>
+          )}
+          <Suspense fallback={null}>
+            <JobTrack jobId={job.id} locale={locale} dict={dict} />
+          </Suspense>
+          <a href="#ai" className="btn btn-ai lg:hidden">
+            <Sparkles aria-hidden />
+            {dict.job.jumpToAi}
+          </a>
         </div>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <section className="card space-y-5 p-6 sm:p-8">
-          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
-            <span aria-hidden>📋</span>
+        <section className="card space-y-5 p-5 sm:p-7">
+          <h2 className="section-title flex items-center gap-2">
+            <FileText aria-hidden className="size-4 text-fg-subtle" />
             {dict.job.posting}
           </h2>
           <Suspense fallback={<PostingSkeleton />}>
             <PostingBody job={job} locale={locale} dict={dict} />
           </Suspense>
-          <div className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-slate-100 pt-4 text-sm">
-            <span className="font-extrabold text-slate-500">{dict.job.sources}:</span>
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+            <span className="text-fg-subtle">{dict.job.sources}:</span>
             {job.job_links.map((link) => (
-              <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="chip bg-slate-100 text-slate-700 hover:bg-brand-100 hover:text-brand-800">
-                {sourceName(link.source, dict)} ↗
+              <a
+                key={link.id}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="chip transition-colors hover:text-fg hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+              >
+                {sourceName(link.source, dict)}
+                <ExternalLink aria-hidden />
               </a>
             ))}
           </div>
         </section>
 
-        <aside id="ai" className="scroll-mt-20 space-y-4">
+        <aside id="ai" className="scroll-mt-20 space-y-3 lg:sticky lg:top-[4.5rem]">
           <div className="flex items-center gap-3 px-1">
             <AiOrb size="sm" />
             <div className="min-w-0">
-              <h2 className="ai-text text-xl font-black">{dict.job.aiTools}</h2>
-              <p className="text-xs font-semibold text-slate-500">{dict.job.aiToolsHint}</p>
+              <h2 className="section-title">{dict.job.aiTools}</h2>
+              <p className="text-xs text-fg-subtle">{dict.job.aiToolsHint}</p>
             </div>
           </div>
           <Suspense fallback={<div className="ai-card h-40 p-5"><div className="skeleton h-full" /></div>}>
@@ -172,12 +239,13 @@ async function PostingBody({ job, locale, dict }: { job: Job; locale: Locale; di
     return (
       <>
         <JobPosting content={posting.content} isMarkdown={posting.is_markdown} />
-        <p className="flex items-start gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500">
-          <span aria-hidden>📎</span>
+        <p className="flex items-start gap-2 rounded-lg bg-raised px-4 py-3 text-xs text-fg-subtle">
+          <Paperclip aria-hidden className="size-3.5 shrink-0" />
           <span>
             {t(dict.job.postingSource, { source: sourceName(posting.source, dict), date: formatDate(posting.fetched_at, locale) ?? "" })}{" "}
-            <a href={posting.url} target="_blank" rel="noopener noreferrer nofollow" className="link">
-              {dict.job.apply} ↗
+            <a href={posting.url} target="_blank" rel="noopener noreferrer nofollow" className="link inline-flex items-center gap-1">
+              {dict.job.apply}
+              <ExternalLink aria-hidden className="size-3" />
             </a>
           </span>
         </p>
@@ -192,14 +260,14 @@ async function PostingBody({ job, locale, dict }: { job: Job; locale: Locale; di
   ].filter((section) => section.items.length > 0);
   return (
     <>
-      <Notice tone="warning" icon="📄">
+      <Notice tone="warning" icon={FileText}>
         {dict.job.postingMissing}
       </Notice>
-      {job.summary && <p className="leading-relaxed text-slate-700">{job.summary}</p>}
+      {job.summary && <p className="leading-relaxed text-fg-muted">{job.summary}</p>}
       {sections.map((section) => (
         <div key={section.title} className="space-y-2">
-          <h3 className="text-lg font-extrabold text-slate-800">{section.title}</h3>
-          <ul className="list-disc space-y-1.5 pl-6 text-slate-700 marker:text-brand-500">
+          <h3 className="font-semibold text-fg">{section.title}</h3>
+          <ul className="list-disc space-y-1.5 pl-6 text-fg-muted marker:text-fg-subtle">
             {section.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -220,13 +288,14 @@ async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale
   if (!resume) {
     return (
       <div className="ai-card space-y-3 p-5">
-        <p className="flex items-center gap-2 text-lg font-black text-slate-800">
-          <span aria-hidden>🎯</span>
+        <p className="section-title flex items-center gap-2">
+          <Target aria-hidden className="size-4 text-violet-300" />
           {dict.job.matchCta}
         </p>
-        <p className="text-sm font-semibold text-slate-500">{dict.matches.addCvHint}</p>
+        <p className="text-sm text-fg-muted">{dict.matches.addCvHint}</p>
         <Link href={`/${locale}/cv`} className="btn btn-ai btn-sm">
-          📄 {dict.matches.addCv}
+          <FileText aria-hidden />
+          {dict.matches.addCv}
         </Link>
       </div>
     );
@@ -254,11 +323,11 @@ async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale
   return (
     <div className="ai-card space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-lg font-black text-slate-800">{dict.matches.jobTitle}</h3>
+        <h3 className="section-title">{dict.matches.jobTitle}</h3>
         <AiBadge />
       </div>
       <div className="flex items-center gap-4">
-        <ScoreRing score={match.score} size={92} stroke={9} />
+        <ScoreRing score={match.score} size={80} stroke={6} />
         <span className={`chip ${TIER_STYLES[scoreTier(match.score)].chip}`}>{dict.matches.levels[matchLevel(match.score)]}</span>
       </div>
       <MatchDetails explanation={match.explanation} dict={dict} />
@@ -283,14 +352,15 @@ async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Local
     .maybeSingle();
   return (
     <div className="ai-card space-y-3 p-5">
-      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
-        <span aria-hidden>✂️</span>
+      <p className="section-title flex items-center gap-2">
+        <Scissors aria-hidden className="size-4 text-violet-300" />
         {dict.job.tailorTitle}
       </p>
-      <p className="text-sm font-semibold text-slate-500">{dict.tailor.hint}</p>
+      <p className="text-sm text-fg-muted">{dict.tailor.hint}</p>
       {version ? (
         <Link href={`/${locale}/cv/${resume.id}/tailored/${version.id}`} className="btn btn-secondary btn-sm">
-          {dict.tailor.open} →
+          {dict.tailor.open}
+          <ArrowRight aria-hidden />
         </Link>
       ) : (
         <TailorButton jobId={jobId} locale={locale} labels={{ button: dict.tailor.button, errors: dict.tailor.errors }} ai={dict.ai} />
@@ -315,14 +385,15 @@ async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; 
   const text = dict.letters;
   return (
     <div className="ai-card space-y-3 p-5">
-      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
-        <span aria-hidden>✉️</span>
+      <p className="section-title flex items-center gap-2">
+        <Mail aria-hidden className="size-4 text-violet-300" />
         {dict.job.letterTitle}
       </p>
-      <p className="text-sm font-semibold text-slate-500">{text.hint}</p>
+      <p className="text-sm text-fg-muted">{text.hint}</p>
       {letter ? (
         <Link href={`/${locale}/letters/${letter.id}`} className="btn btn-secondary btn-sm">
-          {text.open} →
+          {text.open}
+          <ArrowRight aria-hidden />
         </Link>
       ) : (
         <LetterForm jobId={jobId} locale={locale} defaultLanguage={jobLanguage === "en" ? "en" : "sr"} labels={text} ai={dict.ai} />
@@ -338,10 +409,11 @@ async function JobTrack({ jobId, locale, dict }: { jobId: string; locale: Locale
   const { data: application } = await supabase.from("applications").select("status").eq("job_id", jobId).maybeSingle();
   if (application) {
     return (
-      <Link href={`/${locale}/tracker`} className="chip bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
-        📋 {t(dict.tracker.tracked, { status: dict.tracker.statuses[application.status] })}
+      <Link href={`/${locale}/tracker`} className="btn btn-success">
+        <BookmarkCheck aria-hidden />
+        {t(dict.tracker.tracked, { status: dict.tracker.statuses[application.status] })}
       </Link>
     );
   }
-  return <TrackButton jobId={jobId} label={`📌 ${dict.tracker.track}`} failed={dict.tracker.failed} />;
+  return <TrackButton jobId={jobId} label={dict.tracker.track} failed={dict.tracker.failed} />;
 }

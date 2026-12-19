@@ -1,3 +1,4 @@
+import { CircleCheck, Lightbulb, Puzzle, Target, type LucideIcon } from "lucide-react";
 import { scoreTier, TIER_STYLES } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { matchLevel } from "@/lib/matching/rules";
@@ -8,17 +9,18 @@ export { matchLevel };
 /** Small "87%" pill in the score's color. */
 export function MatchBadge({ score, label }: { score: number; label?: string }) {
   return (
-    <span title={label} className={`chip shrink-0 font-black tabular-nums ${TIER_STYLES[scoreTier(score)].chip}`}>
-      🎯 {score}%
+    <span title={label} className={`chip shrink-0 font-mono tabular-nums ${TIER_STYLES[scoreTier(score)].chip}`}>
+      <Target aria-hidden />
+      {score}%
     </span>
   );
 }
 
-const LISTS = {
-  matched: { icon: "✅", box: "border-emerald-100 bg-emerald-50/60", title: "text-emerald-700" },
-  missing: { icon: "🧩", box: "border-amber-100 bg-amber-50/60", title: "text-amber-700" },
-  tips: { icon: "💡", box: "border-violet-100 bg-violet-50/60", title: "text-violet-700" },
-} as const;
+const LISTS: Record<"matched" | "missing" | "tips", { icon: LucideIcon; iconClass: string; title: string }> = {
+  matched: { icon: CircleCheck, iconClass: "text-emerald-400", title: "text-emerald-300" },
+  missing: { icon: Puzzle, iconClass: "text-amber-400", title: "text-amber-300" },
+  tips: { icon: Lightbulb, iconClass: "text-violet-300", title: "text-violet-300" },
+};
 
 /** The AI's explanation of a match: verdict, what fits, what is missing, and (in full) how to close the gap. */
 export function MatchDetails({ explanation, dict, compact = false }: { explanation: MatchExplanation; dict: Dictionary; compact?: boolean }) {
@@ -30,20 +32,19 @@ export function MatchDetails({ explanation, dict, compact = false }: { explanati
   if (!compact) lists.push({ key: "tips", title: text.tips, items: explanation.tips });
   return (
     <div className="@container space-y-3 text-sm">
-      <p className="font-semibold text-slate-700">{explanation.verdict}</p>
+      <p className="text-fg">{explanation.verdict}</p>
       <div className="grid gap-3 @lg:grid-cols-2">
         {lists.filter((list) => list.items.length > 0).map((list) => {
           const style = LISTS[list.key];
+          const Icon = style.icon;
           return (
-            <div key={list.key} className={`rounded-2xl border-2 p-3 ${style.box} ${list.key === "tips" ? "@lg:col-span-2" : ""}`}>
-              <p className={`mb-1.5 text-xs font-extrabold uppercase tracking-wide ${style.title}`}>{list.title}</p>
-              <ul className="space-y-1">
+            <div key={list.key} className={`rounded-lg border border-line bg-raised/60 p-3 ${list.key === "tips" ? "@lg:col-span-2" : ""}`}>
+              <p className={`eyebrow mb-2 ${style.title}`}>{list.title}</p>
+              <ul className="space-y-1.5">
                 {list.items.map((item) => (
                   <li key={item} className="flex gap-2">
-                    <span className="shrink-0" aria-hidden>
-                      {style.icon}
-                    </span>
-                    <span className="text-slate-700">{item}</span>
+                    <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${style.iconClass}`} />
+                    <span className="text-fg-muted">{item}</span>
                   </li>
                 ))}
               </ul>

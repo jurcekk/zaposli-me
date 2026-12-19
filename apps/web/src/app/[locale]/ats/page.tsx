@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FileText, History, ScanSearch } from "lucide-react";
 import { ScoreRing } from "@/components/fx";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
@@ -20,8 +21,8 @@ export default async function AtsPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <PageHeader icon="🔍" color="violet" title={dict.ats.title} subtitle={dict.ats.subtitle} />
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
+      <PageHeader icon={ScanSearch} color="violet" title={dict.ats.title} subtitle={dict.ats.subtitle} />
       <Suspense fallback={<div className="skeleton h-72" />}>
         <Ats locale={locale} dict={dict} />
       </Suspense>
@@ -40,8 +41,9 @@ async function Ats({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const text = dict.ats;
   if (!resumes?.length) {
     return (
-      <EmptyState icon="📄" title={dict.matches.noCv}>
+      <EmptyState icon={FileText} title={dict.matches.noCv}>
         <Link href={`/${locale}/cv`} className="btn btn-primary">
+          <FileText aria-hidden />
           {dict.matches.uploadCv}
         </Link>
       </EmptyState>
@@ -52,18 +54,23 @@ async function Ats({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       <AtsForm locale={locale} resumes={resumes.map((resume) => ({ id: resume.id, title: resume.title || dict.cv.defaultTitle }))} labels={text} ai={dict.ai} />
       {checks && checks.length > 0 && (
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
-            <span aria-hidden>🕘</span>
+          <h2 className="section-title flex items-center gap-2">
+            <History aria-hidden className="size-4 text-fg-subtle" />
             {text.history}
           </h2>
-          <ul className="card divide-y-2 divide-slate-100">
+          <ul className="card divide-y divide-line">
             {checks.map((check) => (
-              <li key={check.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                <ScoreRing score={check.score} size={44} stroke={5} animate={false} />
-                <Link href={`/${locale}/ats/${check.id}`} className="link min-w-0 flex-1 truncate">
-                  {[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}
+              <li key={check.id}>
+                <Link
+                  href={`/${locale}/ats/${check.id}`}
+                  className="group flex items-center gap-3 px-4 py-3 text-sm transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-raised"
+                >
+                  <ScoreRing score={check.score} size={40} stroke={4} animate={false} />
+                  <span className="min-w-0 flex-1 truncate font-medium text-fg group-hover:text-brand-300">
+                    {[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}
+                  </span>
+                  <span className="shrink-0 font-mono text-xs text-fg-subtle">{formatDate(check.created_at, locale)}</span>
                 </Link>
-                <span className="shrink-0 text-xs font-semibold text-slate-400">{formatDate(check.created_at, locale)}</span>
               </li>
             ))}
           </ul>

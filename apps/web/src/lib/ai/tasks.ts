@@ -63,14 +63,15 @@ export const AI_TASKS = {
         await (await createClient()).storage.from(RESUME_BUCKET).remove([path]);
         throw error;
       }
+      let overall: number;
       try {
-        await createReview(user, resumeId, locale, reporter);
+        ({ overall } = await createReview(user, resumeId, locale, reporter));
       } catch (error) {
         // The CV is saved; the review can be retried from its page
         console.error("CV review failed", error);
         return { href: `/${locale}/cv/${resumeId}`, reviewed: false };
       }
-      return { href: `/${locale}/cv/${resumeId}`, reviewed: true };
+      return { href: `/${locale}/cv/${resumeId}`, reviewed: true, overall };
     },
   }),
 
@@ -81,8 +82,8 @@ export const AI_TASKS = {
     ],
     input: z.object({ resumeId: z.uuid(), locale }),
     async run({ resumeId, locale }, user, reporter) {
-      await createReview(user, resumeId, locale, reporter); // RLS: only the user's own CV loads
-      return {};
+      const { overall } = await createReview(user, resumeId, locale, reporter); // RLS: only the user's own CV loads
+      return { overall };
     },
   }),
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Circle, LoaderCircle, Sparkles } from "lucide-react";
 import { ProgressBar } from "@/components/ui";
 import type { AiEvent, AiPhase } from "@/lib/ai/events";
 
@@ -89,14 +90,14 @@ export function useAiTask<R = unknown, P = unknown>(task: string) {
   return { state, run, reset, running: state.status === "running" };
 }
 
-/** The spinning gradient orb that means "the AI is on it". */
+/** A sparkle inside a turning violet arc: "the AI is on it". */
 export function AiOrb({ size = "md" }: { size?: "sm" | "md" }) {
-  const sizes = { sm: "size-9 text-base", md: "size-14 text-2xl" };
+  const sizes = { sm: "size-8 [&_svg]:size-3.5", md: "size-10 [&_svg]:size-4" };
   return (
     <span aria-hidden className={`relative inline-flex shrink-0 ${sizes[size]}`}>
-      <span className="absolute inset-0 animate-spin-slow rounded-full bg-[conic-gradient(var(--color-violet-500),var(--color-fuchsia-500),var(--color-brand-500),var(--color-violet-500))]" />
-      <span className="absolute inset-[3px] flex items-center justify-center rounded-full bg-white">
-        <span className="animate-float">✨</span>
+      <span className="absolute inset-0 animate-spin-slow rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,var(--color-violet-400)_300deg,transparent_360deg)]" />
+      <span className="absolute inset-[1.5px] flex items-center justify-center rounded-full bg-surface text-violet-300">
+        <Sparkles strokeWidth={1.75} />
       </span>
     </span>
   );
@@ -130,50 +131,45 @@ export function AiLoader({
   const preview = Children.toArray(children).length > 0;
   return (
     <div role="status" aria-live="polite" className={`ai-card animate-rise space-y-4 p-5 ${className}`}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3.5">
         <AiOrb />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-black text-slate-800">{current?.label ?? "…"}</p>
-          <p className="flex items-center gap-2 text-sm font-extrabold">
+          <p className="truncate font-medium text-fg">{current?.label ?? "…"}</p>
+          <p className="flex items-center gap-2 text-sm">
             <span className="ai-text">
               {phases[state.phase]}
               <span className="animate-pulse">…</span>
             </span>
-            <span className="tabular-nums text-slate-400">{seconds} s</span>
+            <span className="font-mono text-xs tabular-nums text-fg-subtle">{seconds}s</span>
           </p>
         </div>
-        <span className="ai-text text-3xl font-black tabular-nums">{pct}%</span>
+        <span className="font-mono text-xl font-medium tabular-nums text-fg">{pct}%</span>
       </div>
 
       <div className="relative">
-        <ProgressBar value={state.progress} color="ai" size="lg" label={current?.label} />
+        <ProgressBar value={state.progress} color="ai" size="md" label={current?.label} />
         {/* No exact signal while the model prepares or thinks: a moving glint shows it is working */}
         {state.phase !== "writing" && state.progress < 1 && (
           <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
-            <span className="absolute inset-y-0 left-0 w-1/4 animate-glide rounded-full bg-gradient-to-r from-transparent via-fuchsia-400/45 to-transparent" />
+            <span className="absolute inset-y-0 left-0 w-1/4 animate-glide rounded-full bg-gradient-to-r from-transparent via-violet-300/50 to-transparent" />
           </span>
         )}
       </div>
 
       {steps.length > 1 && (
-        <ol className="flex flex-wrap gap-2">
+        <ol className="flex flex-wrap gap-1.5">
           {steps.map((step, i) => {
             const done = i < index;
             const active = i === index;
             return (
-              <li
-                key={step.key}
-                className={`chip border-2 ${
-                  done
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : active
-                      ? "border-violet-300 bg-violet-50 text-violet-700"
-                      : "border-slate-200 bg-white text-slate-400"
-                }`}
-              >
-                <span aria-hidden className={done ? "animate-pop" : active ? "animate-pulse" : ""}>
-                  {done ? "✓" : active ? "●" : "○"}
-                </span>
+              <li key={step.key} className={`chip ${done ? "tone-success" : active ? "tone-ai" : "text-fg-subtle"}`}>
+                {done ? (
+                  <Check aria-hidden />
+                ) : active ? (
+                  <LoaderCircle aria-hidden className="animate-spin" />
+                ) : (
+                  <Circle aria-hidden />
+                )}
                 {step.label}
               </li>
             );
@@ -181,7 +177,7 @@ export function AiLoader({
         </ol>
       )}
 
-      {preview && <div className="border-t-2 border-dashed border-violet-100 pt-4">{children}</div>}
+      {preview && <div className="border-t border-line pt-4">{children}</div>}
     </div>
   );
 }
@@ -200,8 +196,8 @@ function useSeconds() {
 /** AiLoader in a dialog over the page, for AI actions started from a button. */
 export function AiOverlay(props: Parameters<typeof AiLoader>[0]) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/30 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true">
-      <AiLoader {...props} className={`w-full max-w-xl bg-white shadow-2xl ${props.className ?? ""}`} />
+    <div className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true">
+      <AiLoader {...props} className={`w-full max-w-xl shadow-2xl shadow-black/60 ${props.className ?? ""}`} />
     </div>
   );
 }

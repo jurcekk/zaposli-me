@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CircleCheck, Sparkles, Target } from "lucide-react";
 import { aiError, aiSteps, BatchPreviewView, MatchPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiLoader, AiOverlay, useAiTask } from "@/components/ai-task";
-import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/fill";
 import type { BatchPreview, MatchPreview } from "@/lib/ai/previews";
@@ -26,12 +26,11 @@ export function FindMatchesButton({ locale, labels, found, noneNew, ai }: { loca
           const result = await run({ locale });
           if (!result) return;
           setMessage(result.scored ? fill(found, { count: result.scored }) : noneNew);
-          if (result.scored) celebrate();
           router.refresh();
         }}
         className="btn btn-ai"
       >
-        <span aria-hidden>✨</span>
+        <Sparkles aria-hidden />
         {labels.idle}
       </button>
       {state.status === "running" && (
@@ -40,13 +39,14 @@ export function FindMatchesButton({ locale, labels, found, noneNew, ai }: { loca
         </AiOverlay>
       )}
       {state.status === "error" ? (
-        <p role="alert" className="text-sm font-bold text-rose-600">
+        <p role="alert" className="text-sm text-rose-300">
           {aiError(ai, labels.errors, state.error)}
         </p>
       ) : (
         message && (
-          <p role="status" className="animate-pop text-sm font-bold text-emerald-600">
-            🎉 {message}
+          <p role="status" className="flex animate-pop items-center gap-1.5 text-sm text-emerald-300">
+            <CircleCheck aria-hidden className="size-4" />
+            {message}
           </p>
         )
       )}
@@ -83,25 +83,24 @@ export function CheckMatchButton({
   }
   return (
     <div className="ai-card space-y-3 p-5">
-      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
-        <span aria-hidden>🎯</span>
+      <p className="section-title flex items-center gap-2">
+        <Target aria-hidden className="size-4 text-violet-300" />
         {title}
       </p>
-      <p className="text-sm font-semibold text-slate-500">{hint}</p>
+      <p className="text-sm text-fg-muted">{hint}</p>
       <button
         type="button"
         onClick={async () => {
           if (!(await run({ jobId, locale }))) return;
-          celebrate({ particles: 90 });
           router.refresh();
         }}
         className="btn btn-ai w-full"
       >
-        <span aria-hidden>✨</span>
+        <Sparkles aria-hidden />
         {labels.idle}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="text-sm font-bold text-rose-600">
+        <p role="alert" className="text-sm text-rose-300">
           {aiError(ai, labels.errors, state.error)}
         </p>
       )}

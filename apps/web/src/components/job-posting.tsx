@@ -3,38 +3,38 @@ import remarkGfm from "remark-gfm";
 
 /** Styles for the posting's Markdown (headings, lists, bold, links and tables as the employer wrote them). */
 const COMPONENTS: Components = {
-  h1: ({ children }) => <h2 className="mt-6 text-xl font-black text-slate-800 first:mt-0">{children}</h2>,
-  h2: ({ children }) => <h2 className="mt-6 text-xl font-black text-slate-800 first:mt-0">{children}</h2>,
-  h3: ({ children }) => <h3 className="mt-5 text-lg font-extrabold text-slate-800 first:mt-0">{children}</h3>,
-  h4: ({ children }) => <h4 className="mt-4 font-extrabold text-slate-800 first:mt-0">{children}</h4>,
-  h5: ({ children }) => <h5 className="mt-4 font-bold text-slate-800 first:mt-0">{children}</h5>,
-  h6: ({ children }) => <h6 className="mt-4 font-bold text-slate-700 first:mt-0">{children}</h6>,
+  h1: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-fg first:mt-0">{children}</h2>,
+  h2: ({ children }) => <h2 className="mt-6 text-lg font-semibold text-fg first:mt-0">{children}</h2>,
+  h3: ({ children }) => <h3 className="mt-5 text-base font-semibold text-fg first:mt-0">{children}</h3>,
+  h4: ({ children }) => <h4 className="mt-4 font-semibold text-fg first:mt-0">{children}</h4>,
+  h5: ({ children }) => <h5 className="mt-4 font-medium text-fg first:mt-0">{children}</h5>,
+  h6: ({ children }) => <h6 className="mt-4 font-medium text-fg-muted first:mt-0">{children}</h6>,
   p: ({ children }) => <p className="mt-3 leading-relaxed first:mt-0">{children}</p>,
-  ul: ({ children }) => <ul className="mt-3 list-disc space-y-1.5 pl-6 first:mt-0 marker:text-brand-500">{children}</ul>,
-  ol: ({ children }) => <ol className="mt-3 list-decimal space-y-1.5 pl-6 first:mt-0 marker:font-bold marker:text-brand-500">{children}</ol>,
+  ul: ({ children }) => <ul className="mt-3 list-disc space-y-1.5 pl-6 first:mt-0 marker:text-fg-subtle">{children}</ul>,
+  ol: ({ children }) => <ol className="mt-3 list-decimal space-y-1.5 pl-6 first:mt-0 marker:font-medium marker:text-fg-subtle">{children}</ol>,
   li: ({ children }) => <li className="pl-1 leading-relaxed">{children}</li>,
-  strong: ({ children }) => <strong className="font-extrabold text-slate-800">{children}</strong>,
+  strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="link break-words">
       {children}
     </a>
   ),
-  blockquote: ({ children }) => <blockquote className="mt-3 border-l-4 border-brand-200 pl-4 italic text-slate-600">{children}</blockquote>,
-  hr: () => <hr className="my-5 border-t-2 border-dashed border-slate-200" />,
+  blockquote: ({ children }) => <blockquote className="mt-3 border-l-2 border-line-strong pl-4 italic text-fg-muted">{children}</blockquote>,
+  hr: () => <hr className="my-5 border-t border-line" />,
   table: ({ children }) => (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full border-collapse text-sm">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th className="border-2 border-slate-100 bg-slate-50 px-3 py-1.5 text-left font-extrabold">{children}</th>,
-  td: ({ children }) => <td className="border-2 border-slate-100 px-3 py-1.5 align-top">{children}</td>,
-  code: ({ children }) => <code className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[0.9em]">{children}</code>,
+  th: ({ children }) => <th className="border border-line bg-raised px-3 py-1.5 text-left font-medium text-fg">{children}</th>,
+  td: ({ children }) => <td className="border border-line px-3 py-1.5 align-top">{children}</td>,
+  code: ({ children }) => <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.85em] text-fg">{children}</code>,
 };
 
 /** The posting's full text as it was published: Markdown when the crawler kept the formatting, else plain text. */
 export function JobPosting({ content, isMarkdown }: { content: string; isMarkdown: boolean }) {
   return (
-    <div className="posting text-[0.97rem] text-slate-700">
+    <div className="posting text-[0.9375rem] text-fg-muted">
       {isMarkdown ? (
         <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS} disallowedElements={["img"]} unwrapDisallowed>
           {content}
@@ -75,7 +75,7 @@ function PlainPosting({ content }: { content: string }) {
     <>
       {plainBlocks(content).map((block, i) =>
         block.kind === "list" ? (
-          <ul key={i} className="mt-3 list-disc space-y-1.5 pl-6 first:mt-0 marker:text-brand-500">
+          <ul key={i} className="mt-3 list-disc space-y-1.5 pl-6 first:mt-0 marker:text-fg-subtle">
             {block.items.map((item, j) => (
               <li key={j} className="pl-1 leading-relaxed">
                 {item}
@@ -83,7 +83,7 @@ function PlainPosting({ content }: { content: string }) {
             ))}
           </ul>
         ) : block.kind === "heading" ? (
-          <h3 key={i} className="mt-5 text-lg font-extrabold text-slate-800 first:mt-0">
+          <h3 key={i} className="mt-5 text-base font-semibold text-fg first:mt-0">
             {block.text}
           </h3>
         ) : (

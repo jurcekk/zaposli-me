@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ClipboardList, FileText, Link2, Sparkles } from "lucide-react";
 import { aiError, aiSteps, AtsPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiLoader, useAiTask } from "@/components/ai-task";
 import type { Locale } from "@/i18n/config";
@@ -37,7 +38,7 @@ export function AtsForm({ locale, resumes, labels, ai }: { locale: Locale; resum
 
   return (
     <form
-      className="ai-card space-y-4 p-6"
+      className="ai-card space-y-5 p-5 sm:p-6"
       onSubmit={async (event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -52,8 +53,11 @@ export function AtsForm({ locale, resumes, labels, ai }: { locale: Locale; resum
       }}
     >
       <label className="block space-y-1.5 text-sm">
-        <span className="font-extrabold text-slate-700">📄 {labels.cv}</span>
-        <select name="resumeId" className={`${field} max-w-md font-semibold`}>
+        <span className="flex items-center gap-1.5 font-medium text-fg">
+          <FileText aria-hidden className="size-4 text-fg-subtle" />
+          {labels.cv}
+        </span>
+        <select name="resumeId" className={`${field} max-w-md`}>
           {resumes.map((resume) => (
             <option key={resume.id} value={resume.id}>
               {resume.title}
@@ -62,25 +66,31 @@ export function AtsForm({ locale, resumes, labels, ai }: { locale: Locale; resum
         </select>
       </label>
       <label className="block space-y-1.5 text-sm">
-        <span className="font-extrabold text-slate-700">📋 {labels.text}</span>
+        <span className="flex items-center gap-1.5 font-medium text-fg">
+          <ClipboardList aria-hidden className="size-4 text-fg-subtle" />
+          {labels.text}
+        </span>
         <textarea name="text" rows={10} maxLength={30_000} placeholder={labels.textPlaceholder} className={field} />
       </label>
-      <div className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-wide text-slate-400">
-        <span className="h-0.5 flex-1 rounded bg-slate-100" />
+      <div className="flex items-center gap-3 text-xs text-fg-subtle">
+        <span className="h-px flex-1 bg-line" />
         {labels.or}
-        <span className="h-0.5 flex-1 rounded bg-slate-100" />
+        <span className="h-px flex-1 bg-line" />
       </div>
       <label className="block space-y-1.5 text-sm">
-        <span className="font-extrabold text-slate-700">🔗 {labels.url}</span>
+        <span className="flex items-center gap-1.5 font-medium text-fg">
+          <Link2 aria-hidden className="size-4 text-fg-subtle" />
+          {labels.url}
+        </span>
         <input name="url" type="url" placeholder={labels.urlPlaceholder} className={field} />
-        <span className="block text-xs font-semibold text-slate-500">{labels.urlHint}</span>
+        <span className="block text-xs text-fg-subtle">{labels.urlHint}</span>
       </label>
-      <button type="submit" className="btn btn-ai w-full py-3.5 text-base sm:w-auto">
-        <span aria-hidden>✨</span>
+      <button type="submit" className="btn btn-primary w-full sm:w-auto">
+        <Sparkles aria-hidden />
         {labels.submit}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/[0.08] px-4 py-3 text-sm text-rose-200">
           {aiError(ai, labels.errors, state.error)}
         </p>
       )}

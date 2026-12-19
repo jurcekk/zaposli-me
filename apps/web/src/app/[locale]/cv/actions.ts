@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -33,6 +34,26 @@ export async function deleteResume(formData: FormData) {
     if (next) await supabase.from("resumes").update({ is_primary: true }).eq("id", next.id);
   }
   redirect(`/${locale}/cv`);
+}
+
+const primarySchema = z.object({ resumeId: z.uuid() });
+
+/** Makes one CV the primary one: job matching, tailoring and cover letters use it. */
+export async function setPrimaryResume(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return;
+  const { resumeId } = primarySchema.parse(Object.fromEntries(formData));
+  const supabase = await createClient();
+  const { data: resume } = await supabase.from("resumes").select("id").eq("id", resumeId).maybeSingle(); // RLS: own CVs only
+  if (!resume) return;
+  // Mark the new one first, so a failure in between never leaves no primary CV
+  const { error } = await supabase.from("resumes").update({ is_primary: true }).eq("id", resumeId);
+  if (error) {
+    console.error("Setting the primary CV failed", error);
+    return;
+  }
+  await supabase.from("resumes").update({ is_primary: false }).eq("user_id", user.id).eq("is_primary", true).neq("id", resumeId);
+  refresh();
 }
 
 const saveSchema = z.object({

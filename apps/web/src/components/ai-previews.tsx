@@ -1,5 +1,6 @@
 "use client";
 
+import { Briefcase, Check, CircleCheck, CircleDashed, CircleMinus, CircleX, GraduationCap, Lightbulb, PenLine, Wrench, X } from "lucide-react";
 import { ScoreRing } from "@/components/fx";
 import { Stars } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
@@ -30,7 +31,7 @@ export function aiError(ai: AiDict, errors: Record<string, string>, code: string
 }
 
 const Heading = ({ children }: { children: React.ReactNode }) => (
-  <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-violet-500">{children}</p>
+  <p className="eyebrow mb-2 text-violet-300">{children}</p>
 );
 
 export function ParsePreviewView({ data, ai }: { data: ParsePreview; ai: AiDict }) {
@@ -39,23 +40,23 @@ export function ParsePreviewView({ data, ai }: { data: ParsePreview; ai: AiDict 
       <Heading>{ai.preview.found}</Heading>
       {(data.name || data.headline) && (
         <div className="animate-pop">
-          {data.name && <p className="text-xl font-black text-slate-800">{data.name}</p>}
-          {data.headline && <p className="font-bold text-slate-500">{data.headline}</p>}
+          {data.name && <p className="text-lg font-semibold text-fg">{data.name}</p>}
+          {data.headline && <p className="text-fg-muted">{data.headline}</p>}
         </div>
       )}
       {data.jobs.length > 0 && (
         <ul className="space-y-1.5">
           {data.jobs.map((job, i) => (
-            <li key={`${i}-${job}`} className="flex animate-rise items-center gap-2 text-sm font-semibold text-slate-700">
-              <span aria-hidden>💼</span>
+            <li key={`${i}-${job}`} className="flex animate-rise items-center gap-2 text-sm text-fg-muted">
+              <Briefcase aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />
               {job}
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        {data.skills > 0 && <span className="chip animate-pop bg-brand-100 text-brand-800">🛠️ {fill(ai.preview.skills, { n: data.skills })}</span>}
-        {data.schools > 0 && <span className="chip animate-pop bg-amber-100 text-amber-800">🎓 {fill(ai.preview.schools, { n: data.schools })}</span>}
+        {data.skills > 0 && <span className="chip tone-brand animate-pop"><Wrench aria-hidden />{fill(ai.preview.skills, { n: data.skills })}</span>}
+        {data.schools > 0 && <span className="chip animate-pop"><GraduationCap aria-hidden />{fill(ai.preview.schools, { n: data.schools })}</span>}
       </div>
     </div>
   );
@@ -75,8 +76,8 @@ export function ReviewPreviewView({
       <Heading>{ai.preview.scores}</Heading>
       <ul className="grid gap-2 sm:grid-cols-2">
         {data.scores.map(({ key, score }) => (
-          <li key={key} className="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2">
-            <span className="text-sm font-bold text-slate-600">{categories[key] ?? key}</span>
+          <li key={key} className="flex items-center justify-between gap-2 rounded-lg bg-raised px-3 py-2">
+            <span className="text-sm text-fg-muted">{categories[key] ?? key}</span>
             {score === null ? (
               <span className="skeleton h-5 w-24" />
             ) : (
@@ -88,13 +89,24 @@ export function ReviewPreviewView({
         ))}
       </ul>
       {data.suggestions > 0 && (
-        <span className="chip animate-pop bg-violet-100 text-violet-700">💡 {fill(ai.preview.suggestions, { n: data.suggestions })}</span>
+        <span className="chip tone-ai animate-pop"><Lightbulb aria-hidden />{fill(ai.preview.suggestions, { n: data.suggestions })}</span>
       )}
     </div>
   );
 }
 
-const MET_ICON = { yes: "✅", partly: "🟡", no: "❌" } as const;
+const MET_ICON = {
+  yes: { icon: CircleCheck, className: "text-emerald-400" },
+  partly: { icon: CircleMinus, className: "text-amber-400" },
+  no: { icon: CircleX, className: "text-rose-400" },
+} as const;
+
+/** Whether the CV meets a requirement: a check, a half or a cross once the AI has decided; a dashed ring until then. */
+function MetIcon({ met }: { met: keyof typeof MET_ICON | null | undefined }) {
+  if (!met) return <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-subtle" />;
+  const { icon: Icon, className } = MET_ICON[met];
+  return <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 animate-pop ${className}`} />;
+}
 
 export function MatchPreviewView({ data, ai }: { data: MatchPreview; ai: AiDict }) {
   return (
@@ -103,8 +115,8 @@ export function MatchPreviewView({ data, ai }: { data: MatchPreview; ai: AiDict 
         <Heading>{ai.preview.requirements}</Heading>
         <ul className="space-y-1.5">
           {data.requirements.map((item, i) => (
-            <li key={i} className="flex animate-rise items-start gap-2 text-sm font-semibold text-slate-700">
-              <span aria-hidden className={item.met ? "animate-pop" : "opacity-40"}>{item.met ? MET_ICON[item.met] : "⏳"}</span>
+            <li key={i} className="flex animate-rise items-start gap-2 text-sm text-fg-muted">
+              <MetIcon met={item.met} />
               <span className="min-w-0">{item.requirement}</span>
             </li>
           ))}
@@ -125,11 +137,11 @@ export function BatchPreviewView({ data, ai }: { data: BatchPreview; ai: AiDict 
       <Heading>{fill(ai.preview.scored, { done: data.items.length, total: data.total })}</Heading>
       <ul className="space-y-2">
         {data.items.map((item, i) => (
-          <li key={i} className="flex animate-rise items-center gap-3 rounded-2xl bg-slate-50 px-3 py-2">
+          <li key={i} className="flex animate-rise items-center gap-3 rounded-lg bg-raised px-3 py-2">
             <ScoreRing score={item.score} size={44} stroke={5} />
             <div className="min-w-0">
-              <p className="truncate font-bold text-slate-800">{item.title}</p>
-              <p className="truncate text-xs font-semibold text-slate-500">{item.company}</p>
+              <p className="truncate text-sm font-medium text-fg">{item.title}</p>
+              <p className="truncate text-xs text-fg-subtle">{item.company}</p>
             </div>
           </li>
         ))}
@@ -143,8 +155,9 @@ export function TailorPreviewView({ data, ai }: { data: TailorPreview; ai: AiDic
     <div className="space-y-2">
       <Heading>{fill(ai.preview.changes, { n: data.changes })}</Heading>
       {data.latest && (
-        <p key={data.changes} className="animate-rise rounded-2xl bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-900">
-          ✍️ {data.latest}
+        <p key={data.changes} className="tone-ai flex animate-rise gap-2 rounded-lg px-3 py-2 text-sm">
+          <PenLine aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          {data.latest}
         </p>
       )}
     </div>
@@ -155,11 +168,11 @@ export function LetterPreviewView({ data, ai }: { data: LetterPreview; ai: AiDic
   return (
     <div className="space-y-2">
       <Heading>{ai.preview.letter}</Heading>
-      <div className="max-h-72 space-y-3 overflow-y-auto rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+      <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg bg-raised p-4 text-sm leading-relaxed text-fg-muted">
         {data.paragraphs.map((paragraph, i) => (
           <p key={i} className="animate-rise whitespace-pre-line">
             {paragraph}
-            {i === data.paragraphs.length - 1 && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-violet-400 align-middle" />}
+            {i === data.paragraphs.length - 1 && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-violet-300 align-middle" />}
           </p>
         ))}
       </div>
@@ -167,7 +180,7 @@ export function LetterPreviewView({ data, ai }: { data: LetterPreview; ai: AiDic
   );
 }
 
-const IN_CV = { yes: "bg-emerald-100 text-emerald-800", related: "bg-amber-100 text-amber-800", no: "bg-rose-100 text-rose-800" } as const;
+const IN_CV = { yes: "tone-success", related: "tone-warning", no: "tone-danger" } as const;
 
 export function AtsPreviewView({ data, ai }: { data: AtsPreview; ai: AiDict }) {
   return (
@@ -178,8 +191,8 @@ export function AtsPreviewView({ data, ai }: { data: AtsPreview; ai: AiDict }) {
       </Heading>
       <ul className="flex flex-wrap gap-1.5">
         {data.keywords.map((keyword, i) => (
-          <li key={i} className={`chip animate-pop ${keyword.inCv ? IN_CV[keyword.inCv] : "bg-slate-100 text-slate-500"}`}>
-            {keyword.inCv === "yes" ? "✓ " : keyword.inCv === "no" ? "✗ " : keyword.inCv === "related" ? "≈ " : ""}
+          <li key={i} className={`chip animate-pop ${keyword.inCv ? IN_CV[keyword.inCv] : ""}`}>
+            {keyword.inCv === "yes" ? <Check aria-hidden /> : keyword.inCv === "no" ? <X aria-hidden /> : keyword.inCv === "related" ? <span aria-hidden>≈</span> : null}
             {keyword.keyword}
           </li>
         ))}

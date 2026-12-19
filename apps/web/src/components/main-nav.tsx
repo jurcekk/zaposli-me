@@ -2,21 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Briefcase, ClipboardList, FileText, House, Menu, Radar, ScanSearch, Settings, Target, X, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: string; exact?: boolean };
+/** Icons by key: the layout is a server component, so it names icons instead of passing components. */
+const ICONS = {
+  home: House,
+  cv: FileText,
+  matches: Target,
+  jobs: Briefcase,
+  tracker: ClipboardList,
+  ats: ScanSearch,
+  crawler: Radar,
+  settings: Settings,
+} satisfies Record<string, LucideIcon>;
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: keyof typeof ICONS;
+  exact?: boolean;
+  /** Secondary items sit on the right of the top bar, as icons until there is room for their labels */
+  secondary?: boolean;
+};
 type NavProps = {
   items: NavItem[];
-  /** On phones, items after the first `tabs` go into the "more" sheet */
-  tabs: number;
-  moreLabel: string;
+  label: string;
+  menuLabel: string;
   closeLabel: string;
-  /** Extra controls (the language switch) at the bottom of the sidebar and the phone sheet */
+  /** Extra controls (the language switch) at the right of the top bar and in the phone menu */
   footer?: ReactNode;
 };
 
 /**
- * Sidebar with big icon links on wide screens; a bottom tab bar plus a "more" sheet on phones.
+ * Top bar navigation on wide screens; a menu button with a drop-down panel on phones and tablets.
  * The current path (for highlighting) is request data, so that part streams in behind Suspense;
  * until then the same nav renders without a highlighted item.
  */
@@ -32,115 +51,116 @@ function NavWithPath(props: NavProps) {
   return <Nav {...props} pathname={usePathname()} />;
 }
 
-function Nav({ items, tabs, moreLabel, closeLabel, footer, pathname }: NavProps & { pathname: string | null }) {
-  const [sheetOpen, setSheetOpen] = useState(false);
+function Nav({ items, label, menuLabel, closeLabel, footer, pathname }: NavProps & { pathname: string | null }) {
+  const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
+  const button = useRef<HTMLButtonElement>(null);
   if (pathname !== lastPath) {
     setLastPath(pathname);
-    setSheetOpen(false);
+    setOpen(false);
   }
 
   useEffect(() => {
-    if (!sheetOpen) return;
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setSheetOpen(false);
+    if (!open) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
-  }, [sheetOpen]);
+  }, [open]);
 
   const active = (item: NavItem) =>
     pathname !== null && (pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`)));
-  const tabItems = items.slice(0, tabs);
-  const sheetItems = items.slice(tabs);
-  const sheetActive = sheetItems.some(active);
+  const primary = items.filter((item) => !item.secondary);
+  const secondary = items.filter((item) => item.secondary);
 
   return (
     <>
-      {/* Wide screens: sidebar */}
-      <nav className="hidden flex-1 flex-col gap-1.5 lg:flex">
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active(item) ? "page" : undefined}
-            className={`group flex items-center gap-3 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold uppercase tracking-wide transition-colors ${
-              active(item)
-                ? "border-brand-300 bg-brand-50 text-brand-700"
-                : "border-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-            }`}
-          >
-            <span aria-hidden className="text-2xl transition-transform group-hover:scale-110">{item.icon}</span>
-            {item.label}
-          </Link>
+      {/* Wide screens: links in the top bar */}
+      <nav aria-label={label} className="hidden min-w-0 flex-1 items-center gap-1 lg:flex">
+        {primary.map((item) => (
+          <TopLink key={item.href} item={item} active={active(item)} />
         ))}
-        {footer && <div className="mt-auto px-3 pt-4">{footer}</div>}
+        <span className="flex-1" />
+        {secondary.map((item) => (
+          <TopLink key={item.href} item={item} active={active(item)} compact />
+        ))}
+        {footer && <span className="ml-1 border-l border-line pl-2">{footer}</span>}
       </nav>
 
-      {/* Phones: bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-lg justify-between px-2">
-          {tabItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active(item) ? "page" : undefined}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[10px] font-extrabold uppercase tracking-wide ${
-                active(item) ? "text-brand-700" : "text-slate-400"
-              }`}
-            >
-              <span
-                aria-hidden
-                className={`flex size-10 items-center justify-center rounded-2xl text-2xl transition-all ${
-                  active(item) ? "scale-110 bg-brand-50 ring-2 ring-brand-300" : ""
-                }`}
-              >
-                {item.icon}
-              </span>
-              <span className="max-w-full truncate">{item.label}</span>
-            </Link>
-          ))}
-          {sheetItems.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={sheetOpen}
-              aria-controls="more-sheet"
-              onClick={() => setSheetOpen(!sheetOpen)}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[10px] font-extrabold uppercase tracking-wide ${
-                sheetActive || sheetOpen ? "text-brand-700" : "text-slate-400"
-              }`}
-            >
-              <span
-                aria-hidden
-                className={`flex size-10 items-center justify-center rounded-2xl text-2xl ${sheetActive ? "bg-brand-50 ring-2 ring-brand-300" : ""}`}
-              >
-                ☰
-              </span>
-              {moreLabel}
-            </button>
-          )}
-        </div>
-      </nav>
-      {sheetOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={moreLabel}>
-          <button type="button" aria-label={closeLabel} onClick={() => setSheetOpen(false)} className="absolute inset-0 bg-slate-900/30" />
-          <div id="more-sheet" className="absolute inset-x-0 bottom-0 animate-rise space-y-2 rounded-t-3xl border-t-2 border-slate-200 bg-white p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            <div aria-hidden className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200" />
-            {sheetItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active(item) ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 font-extrabold uppercase tracking-wide ${
-                  active(item) ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600"
-                }`}
-              >
-                <span aria-hidden className="text-2xl">{item.icon}</span>
-                {item.label}
-              </Link>
-            ))}
-            {footer && <div className="px-1 pt-2">{footer}</div>}
-          </div>
+      {/* Phones and tablets: menu button and a panel under the bar */}
+      <div className="ml-auto flex items-center lg:hidden">
+        <button
+          ref={button}
+          type="button"
+          aria-expanded={open}
+          aria-controls="main-menu"
+          onClick={() => setOpen(!open)}
+          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-white/5 hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-400"
+        >
+          {open ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
+          <span className="sr-only">{open ? closeLabel : menuLabel}</span>
+        </button>
+      </div>
+      {/* Absolute, not fixed: the header's backdrop blur makes it the containing block for fixed children */}
+      {open && (
+        <div className="absolute inset-x-0 top-full z-40 h-[calc(100dvh-3.5rem)] lg:hidden">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={closeLabel}
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 animate-fade cursor-default bg-black/55"
+          />
+          <nav
+            id="main-menu"
+            aria-label={label}
+            className="relative max-h-full animate-rise overflow-y-auto border-b border-line bg-surface px-4 pb-4 pt-2 shadow-2xl shadow-black/50"
+          >
+            <ul className="mx-auto grid max-w-2xl gap-1 sm:grid-cols-2">
+              {items.map((item) => {
+                const Icon = ICONS[item.icon];
+                const current = active(item);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={current ? "page" : undefined}
+                      className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium transition-colors ${
+                        current ? "bg-white/[0.06] text-fg" : "text-fg-muted hover:bg-white/[0.04] hover:text-fg"
+                      }`}
+                    >
+                      <Icon aria-hidden strokeWidth={1.75} className={`size-[1.125rem] ${current ? "text-brand-400" : ""}`} />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            {footer && <div className="mx-auto mt-2 max-w-2xl border-t border-line pt-3">{footer}</div>}
+          </nav>
         </div>
       )}
     </>
+  );
+}
+
+function TopLink({ item, active, compact = false }: { item: NavItem; active: boolean; compact?: boolean }) {
+  const Icon = ICONS[item.icon];
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      title={compact ? item.label : undefined}
+      className={`relative flex h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-400 ${
+        active ? "bg-white/[0.06] text-fg" : "text-fg-muted hover:bg-white/[0.04] hover:text-fg"
+      }`}
+    >
+      <Icon aria-hidden strokeWidth={1.75} className={`size-4 ${active ? "text-brand-400" : ""}`} />
+      <span className={compact ? "sr-only xl:not-sr-only" : ""}>{item.label}</span>
+      {active && <span aria-hidden className="absolute inset-x-2.5 -bottom-[11px] h-0.5 rounded-full bg-brand-400" />}
+    </Link>
   );
 }

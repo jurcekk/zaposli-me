@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { LoaderCircle, Play, Square } from "lucide-react";
 import { startCrawl, stopCrawl, type CrawlActionResult } from "./actions";
 
 type Labels = {
@@ -28,10 +29,10 @@ export function RunControls({ running, canStart, labels }: { running: boolean; c
     <div className="flex flex-wrap items-center gap-3">
       {running ? (
         <>
-          <span className="flex items-center gap-2 text-sm font-extrabold text-brand-700">
-            <span className="relative flex size-3" aria-hidden>
-              <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand-400" />
-              <span className="relative size-3 rounded-full bg-brand-600" />
+          <span className="flex items-center gap-2 text-sm font-medium text-brand-300">
+            <span className="relative flex size-2.5" aria-hidden>
+              <span className="absolute inset-0 animate-ping rounded-full bg-brand-400/70" />
+              <span className="relative size-2.5 rounded-full bg-brand-400" />
             </span>
             {labels.running}
           </span>
@@ -41,6 +42,7 @@ export function RunControls({ running, canStart, labels }: { running: boolean; c
             onClick={() => startTransition(() => stopCrawl())}
             className="btn btn-danger btn-sm"
           >
+            <Square aria-hidden className="fill-current" />
             {labels.stop}
           </button>
         </>
@@ -57,11 +59,12 @@ export function RunControls({ running, canStart, labels }: { running: boolean; c
           }
           className="btn btn-primary"
         >
-          🚀 {pending ? labels.starting : labels.start}
+          {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : <Play aria-hidden className="fill-current" />}
+          {pending ? labels.starting : labels.start}
         </button>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-rose-300">
           {error}
         </p>
       )}

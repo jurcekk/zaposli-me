@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { KeyRound } from "lucide-react";
 import "../globals.css";
 import { locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n";
@@ -9,8 +10,9 @@ import { REPO_URL } from "@/lib/project";
 import { hasOpenAIKey } from "@/lib/ai/client";
 import { LanguageSwitch } from "@/components/language-switch";
 
-// Rounded, friendly type with Serbian Latin characters (č ć š ž đ)
-const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "latin-ext"] });
+// Clean, sharp type with Serbian Latin characters (č ć š ž đ); the mono cut is for numbers and code
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext"] });
 
 export async function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -27,14 +29,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function Logo({ href }: { href: string }) {
   return (
-    <Link href={href} className="group inline-flex items-center gap-2.5">
+    <Link
+      href={href}
+      className="inline-flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-400"
+    >
       <span
         aria-hidden
-        className="flex size-10 items-center justify-center rounded-2xl bg-brand-500 text-xl font-black text-white shadow-[0_4px_0_var(--color-brand-700)] transition-transform group-hover:-rotate-6"
+        className="flex size-7 items-center justify-center rounded-md bg-gradient-to-b from-brand-500 to-accent text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]"
       >
         r
       </span>
-      <span className="text-2xl font-black tracking-tight text-brand-600">rezime</span>
+      <span className="text-[0.9375rem] font-semibold tracking-tight text-fg">rezime</span>
     </Link>
   );
 }
@@ -42,54 +47,58 @@ function Logo({ href }: { href: string }) {
 export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
-  const language = <LanguageSwitch label={dict.nav.language} />;
 
   return (
-    <html lang={locale} className={`${nunito.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-50 text-slate-800">
-        {/* Phones: top bar (navigation is the tab bar at the bottom) */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
-          <Logo href={`/${locale}`} />
-          {language}
+    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="min-h-full">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+          {dict.nav.skip}
+        </a>
+
+        <header className="sticky top-0 z-40 border-b border-line bg-canvas/80 backdrop-blur-md">
+          <div className="relative mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
+            <Logo href={`/${locale}`} />
+            <MainNav
+              items={[
+                { href: `/${locale}`, label: dict.nav.home, icon: "home", exact: true },
+                { href: `/${locale}/cv`, label: dict.nav.cv, icon: "cv" },
+                { href: `/${locale}/matches`, label: dict.nav.matches, icon: "matches" },
+                { href: `/${locale}/jobs`, label: dict.nav.jobs, icon: "jobs" },
+                { href: `/${locale}/tracker`, label: dict.nav.tracker, icon: "tracker" },
+                { href: `/${locale}/ats`, label: dict.nav.ats, icon: "ats" },
+                { href: `/${locale}/crawler`, label: dict.nav.crawler, icon: "crawler", secondary: true },
+                { href: `/${locale}/settings`, label: dict.nav.settings, icon: "settings", secondary: true },
+              ]}
+              label={dict.nav.main}
+              menuLabel={dict.nav.menu}
+              closeLabel={dict.nav.close}
+              footer={<LanguageSwitch label={dict.nav.language} />}
+            />
+          </div>
         </header>
 
-        <aside className="lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-64 lg:flex-col lg:gap-8 lg:overflow-y-auto lg:border-r-2 lg:border-slate-200 lg:bg-white lg:px-4 lg:py-6">
-          <div className="hidden px-3 lg:block">
-            <Logo href={`/${locale}`} />
-          </div>
-          <MainNav
-            items={[
-              { href: `/${locale}`, label: dict.nav.home, icon: "🏠", exact: true },
-              { href: `/${locale}/cv`, label: dict.nav.cv, icon: "📄" },
-              { href: `/${locale}/matches`, label: dict.nav.matches, icon: "🎯" },
-              { href: `/${locale}/jobs`, label: dict.nav.jobs, icon: "💼" },
-              { href: `/${locale}/tracker`, label: dict.nav.tracker, icon: "📋" },
-              { href: `/${locale}/crawler`, label: dict.nav.crawler, icon: "🚀" },
-              { href: `/${locale}/ats`, label: dict.nav.ats, icon: "🔍" },
-              { href: `/${locale}/settings`, label: dict.nav.settings, icon: "⚙️" },
-            ]}
-            tabs={5}
-            moreLabel={dict.nav.more}
-            closeLabel={dict.nav.close}
-            footer={language}
-          />
-        </aside>
-
-        <div className="flex min-h-screen flex-col pb-24 lg:pb-0 lg:pl-64">
+        <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
           {!hasOpenAIKey() && (
-            <div role="alert" className="mx-4 mt-4 flex gap-3 rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 lg:mx-8">
-              <span aria-hidden className="text-lg">🔑</span>
-              <p>{dict.setup.noKey}</p>
+            <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6">
+              <div role="alert" className="flex gap-3 rounded-lg border border-amber-400/25 bg-amber-500/[0.07] px-4 py-3 text-sm text-amber-100">
+                <KeyRound aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-400" />
+                <p>{dict.setup.noKey}</p>
+              </div>
             </div>
           )}
-          <main className="flex-1">{children}</main>
-          <footer className="px-4 py-8 text-sm text-slate-400 lg:px-8">
-            <div className="mx-auto max-w-5xl space-y-1">
-              <p className="font-bold text-slate-500">rezime · {dict.footer.tagline}</p>
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
+            {children}
+          </main>
+          <footer className="border-t border-line">
+            <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-sm text-fg-subtle sm:px-6">
+              <p className="font-medium text-fg-muted">rezime · {dict.footer.tagline}</p>
               <p>{dict.footer.sourcesNote}</p>
               <p>
                 {dict.footer.openSource}{" "}
-                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="font-bold underline hover:text-slate-600">
+                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="link">
                   {dict.footer.source}
                 </a>
               </p>

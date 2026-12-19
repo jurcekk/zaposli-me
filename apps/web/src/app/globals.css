@@ -1,15 +1,35 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /*
- * Design tokens. Playful and chunky: bright blue, thick borders, buttons with a solid "3D" edge.
- * brand-600 is the darkest blue that still reads as bright; white text on it passes WCAG AA.
- * AI features use violet/fuchsia, so everything the AI does is recognizable at a glance.
+ * Design tokens. Clean and professional, dark only.
+ * Use the semantic names (canvas, surface, line, fg…) in components rather than raw palette colors.
+ * Contrast (WCAG): fg 15:1, fg-muted 7.6:1 and fg-subtle 5.3:1 on surface; white on accent 5.3:1,
+ * on accent-hover 4.65:1; brand-400 links 7.6:1. AI features carry a quiet violet accent.
  */
 @theme {
+  /* Surfaces, from the page back to the front */
+  --color-canvas: #0b0d12;
+  --color-surface: #11141b;
+  --color-raised: #171b24;
+  --color-overlay: #1d222d;
+
+  /* Lines */
+  --color-line: #232836;
+  --color-line-strong: #343b4b;
+
+  /* Text */
+  --color-fg: #e6e8ee;
+  --color-fg-muted: #a0a7b5;
+  --color-fg-subtle: #818a9c;
+
+  /* Accent: the rezime blue. Solid buttons use accent; text and indicators use brand-300/400. */
+  --color-accent: #0a6dc0;
+  --color-accent-hover: #0a77cb;
   --color-brand-50: #eef8ff;
   --color-brand-100: #d8eeff;
   --color-brand-200: #b6e0ff;
@@ -22,31 +42,24 @@
   --color-brand-900: #124371;
   --color-brand-950: #0d2a49;
 
-  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
-  --animate-rise: rise 0.4s ease-out both;
-  --animate-wiggle: wiggle 0.6s ease-in-out;
-  --animate-float: float 3s ease-in-out infinite;
+  --animate-pop: pop 0.2s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-rise: rise 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-fade: fade 0.2s ease-out both;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-spin-slow: spin 3s linear infinite;
-  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+  --animate-spin-slow: spin 2.4s linear infinite;
   --animate-glide: glide 1.5s ease-in-out infinite;
 
   @keyframes pop {
-    0% { opacity: 0; transform: scale(0.6); }
+    0% { opacity: 0; transform: scale(0.96); }
     100% { opacity: 1; transform: scale(1); }
   }
   @keyframes rise {
-    0% { opacity: 0; transform: translateY(10px); }
+    0% { opacity: 0; transform: translateY(6px); }
     100% { opacity: 1; transform: translateY(0); }
   }
-  @keyframes wiggle {
-    0%, 100% { transform: rotate(0); }
-    25% { transform: rotate(-8deg); }
-    75% { transform: rotate(8deg); }
-  }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+  @keyframes fade {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
   }
   @keyframes shimmer {
     0% { background-position: -200% 0; }
@@ -56,109 +69,144 @@
     0% { transform: translateX(-100%); }
     100% { transform: translateX(400%); }
   }
-  @keyframes pulse-ring {
-    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand-400) 60%, transparent); }
-    100% { box-shadow: 0 0 0 14px transparent; }
-  }
+}
+
+:root {
+  color-scheme: dark;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: var(--color-canvas);
+  /* A faint blue glow behind the top of every page */
+  background-image: radial-gradient(70rem 22rem at 50% -8rem, color-mix(in oklab, var(--color-brand-500) 9%, transparent), transparent);
+  background-repeat: no-repeat;
+  color: var(--color-fg);
 }
 
-/* Cards: thick border with a heavier bottom edge */
+::selection {
+  background-color: color-mix(in oklab, var(--color-brand-500) 40%, transparent);
+  color: white;
+}
+
+/* Cards: a quiet surface with a hairline border */
 @utility card {
-  border-radius: 1.5rem;
-  border: 2px solid var(--color-slate-200);
-  border-bottom-width: 4px;
-  background-color: white;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface);
 }
 
-/* Cards for anything the AI produced or does: violet-to-blue gradient border */
+/* Cards for anything the AI produced or does: a violet hairline along the top edge */
 @utility ai-card {
-  border-radius: 1.5rem;
-  border: 2px solid transparent;
-  border-bottom-width: 4px;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-violet-400) 22%, var(--color-line));
   background:
-    linear-gradient(white, white) padding-box,
-    linear-gradient(135deg, var(--color-violet-400), var(--color-fuchsia-400) 50%, var(--color-brand-400)) border-box;
+    linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-violet-400) 70%, transparent), transparent) top / 100% 1px no-repeat,
+    var(--color-surface);
 }
 
-/* Buttons: bold uppercase label on a solid color with a darker edge that presses down */
+/* Buttons. Sentence case, one solid primary per screen, the rest quieter. */
 @utility btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 1rem;
-  padding: 0.7rem 1.25rem;
+  min-height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
   font-size: 0.875rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
+  font-weight: 500;
   line-height: 1.25rem;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 150ms;
-  box-shadow: 0 4px 0 var(--btn-edge, var(--color-slate-300));
-  &:hover:not(:disabled) {
-    filter: brightness(1.06);
+  touch-action: manipulation;
+  transition: background-color 150ms, border-color 150ms, color 150ms, transform 100ms ease-out;
+  & svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
   }
   &:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 var(--btn-edge, var(--color-slate-300));
+    transform: scale(0.98);
   }
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
+    opacity: 0.5;
   }
   &:focus-visible {
-    outline: 3px solid var(--color-brand-300);
+    outline: 2px solid var(--color-brand-400);
     outline-offset: 2px;
   }
 }
 @utility btn-sm {
-  padding: 0.45rem 0.85rem;
-  font-size: 0.75rem;
-  border-radius: 0.85rem;
+  min-height: 2rem;
+  padding: 0.3125rem 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: 0.4375rem;
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }
 @utility btn-primary {
-  --btn-edge: var(--color-brand-700);
-  background-color: var(--color-brand-600);
+  background-color: var(--color-accent);
   color: white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  &:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
 }
 @utility btn-secondary {
-  --btn-edge: var(--color-slate-200);
-  border: 2px solid var(--color-slate-200);
-  background-color: white;
-  color: var(--color-slate-600);
+  border-color: var(--color-line-strong);
+  background-color: var(--color-raised);
+  color: var(--color-fg);
   &:hover:not(:disabled) {
-    background-color: var(--color-slate-50);
+    background-color: var(--color-overlay);
+    border-color: color-mix(in oklab, var(--color-line-strong) 70%, white);
   }
 }
 @utility btn-ai {
-  --btn-edge: var(--color-violet-800);
-  background-image: linear-gradient(120deg, var(--color-violet-600), var(--color-fuchsia-600));
-  color: white;
+  border-color: color-mix(in oklab, var(--color-violet-400) 35%, transparent);
+  background-color: color-mix(in oklab, var(--color-violet-500) 16%, transparent);
+  color: var(--color-violet-200);
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--color-violet-500) 26%, transparent);
+    border-color: color-mix(in oklab, var(--color-violet-400) 55%, transparent);
+  }
 }
 @utility btn-success {
-  --btn-edge: var(--color-emerald-700);
-  background-color: var(--color-emerald-600);
-  color: white;
+  border-color: color-mix(in oklab, var(--color-emerald-400) 35%, transparent);
+  background-color: color-mix(in oklab, var(--color-emerald-500) 15%, transparent);
+  color: var(--color-emerald-200);
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--color-emerald-500) 24%, transparent);
+  }
 }
 @utility btn-danger {
-  --btn-edge: var(--color-rose-700);
-  background-color: var(--color-rose-600);
-  color: white;
+  border-color: color-mix(in oklab, var(--color-rose-400) 35%, transparent);
+  background-color: color-mix(in oklab, var(--color-rose-500) 14%, transparent);
+  color: var(--color-rose-200);
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--color-rose-500) 24%, transparent);
+  }
 }
 @utility btn-ghost {
-  --btn-edge: transparent;
-  box-shadow: none;
   background: transparent;
-  color: var(--color-slate-500);
+  color: var(--color-fg-muted);
   &:hover:not(:disabled) {
-    background-color: var(--color-slate-100);
+    background-color: rgb(255 255 255 / 0.05);
+    color: var(--color-fg);
+  }
+}
+@utility btn-ghost-danger {
+  background: transparent;
+  color: var(--color-rose-300);
+  &:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--color-rose-500) 12%, transparent);
+    color: var(--color-rose-200);
   }
 }
 
@@ -166,67 +214,135 @@ body {
 @utility field {
   display: block;
   width: 100%;
-  border-radius: 0.9rem;
-  border: 2px solid var(--color-slate-200);
-  background-color: var(--color-slate-50);
-  padding: 0.55rem 0.9rem;
-  color: var(--color-slate-800);
-  transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-line-strong);
+  background-color: var(--color-canvas);
+  padding: 0.5rem 0.75rem;
+  color: var(--color-fg);
+  transition: border-color 150ms, box-shadow 150ms;
   &::placeholder {
-    color: var(--color-slate-400);
+    color: var(--color-fg-subtle);
+  }
+  &:hover:not(:focus):not(:disabled) {
+    border-color: color-mix(in oklab, var(--color-line-strong) 70%, white);
   }
   &:focus {
     outline: none;
-    border-color: var(--color-brand-400);
-    background-color: white;
-    box-shadow: 0 0 0 4px var(--color-brand-100);
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand-500) 28%, transparent);
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 
-/* Small rounded labels (technologies, levels, cities…) */
+/* Checkboxes and radios in the accent color */
+@utility check {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  accent-color: var(--color-brand-500);
+  cursor: pointer;
+}
+
+/* Small labels (technologies, levels, cities…). Neutral by default; add a tone class for meaning. */
 @utility chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  border-radius: 9999px;
-  padding: 0.2rem 0.65rem;
+  gap: 0.3rem;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.5rem;
   font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  background-color: rgb(255 255 255 / 0.04);
+  color: var(--color-fg-muted);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  & svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    flex-shrink: 0;
+  }
+}
+
+/* Tones for chips, badges and small panels: a tinted fill, light text and a matching hairline */
+@utility tone-brand {
+  background-color: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
+  color: var(--color-brand-300);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-brand-400) 25%, transparent);
+}
+@utility tone-ai {
+  background-color: color-mix(in oklab, var(--color-violet-500) 12%, transparent);
+  color: var(--color-violet-300);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-violet-400) 25%, transparent);
+}
+@utility tone-success {
+  background-color: color-mix(in oklab, var(--color-emerald-500) 12%, transparent);
+  color: var(--color-emerald-300);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-emerald-400) 22%, transparent);
+}
+@utility tone-warning {
+  background-color: color-mix(in oklab, var(--color-amber-500) 12%, transparent);
+  color: var(--color-amber-300);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-amber-400) 22%, transparent);
+}
+@utility tone-danger {
+  background-color: color-mix(in oklab, var(--color-rose-500) 12%, transparent);
+  color: var(--color-rose-300);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-rose-400) 24%, transparent);
 }
 
 /* Text links */
 @utility link {
-  font-weight: 700;
-  color: var(--color-brand-700);
+  font-weight: 500;
+  color: var(--color-brand-400);
   text-underline-offset: 3px;
   &:hover {
+    color: var(--color-brand-300);
     text-decoration: underline;
   }
 }
 
 /* Page titles */
 @utility page-title {
-  font-size: 1.875rem;
-  line-height: 2.25rem;
-  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--color-slate-800);
+  color: var(--color-fg);
+  text-wrap: balance;
 }
 
-/* Gradient text for "AI" marks */
+/* Section headings inside a page */
+@utility section-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-fg);
+}
+
+/* Small label above a group of content */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--color-fg-subtle);
+}
+
+/* Text for "AI" marks */
 @utility ai-text {
-  background-image: linear-gradient(120deg, var(--color-violet-600), var(--color-fuchsia-600));
-  background-clip: text;
-  color: transparent;
+  color: var(--color-violet-300);
 }
 
 /* Loading placeholder sheen */
 @utility skeleton {
-  background-image: linear-gradient(90deg, var(--color-slate-100) 25%, var(--color-slate-200) 50%, var(--color-slate-100) 75%);
+  background-image: linear-gradient(90deg, var(--color-raised) 25%, var(--color-overlay) 50%, var(--color-raised) 75%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

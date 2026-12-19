@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ClipboardList } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -17,8 +18,8 @@ export default async function TrackerPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 lg:px-8">
-      <PageHeader icon="📋" color="amber" title={dict.tracker.title} subtitle={dict.tracker.subtitle} />
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6">
+      <PageHeader icon={ClipboardList} color="amber" title={dict.tracker.title} subtitle={dict.tracker.subtitle} />
       <Suspense fallback={<div className="skeleton h-64" />}>
         <Board locale={locale} dict={dict} />
       </Suspense>

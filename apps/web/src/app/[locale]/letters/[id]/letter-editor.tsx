@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { Check, Copy, Download, LoaderCircle, Save, Sparkles } from "lucide-react";
 import { aiError, type AiDict } from "@/components/ai-previews";
 import { AiOrb, useAiTask } from "@/components/ai-task";
 import { ProgressBar } from "@/components/ui";
@@ -52,19 +53,19 @@ function Paragraph({
       <div className="ai-card space-y-3 p-4" role="status" aria-live="polite">
         <div className="flex items-center gap-3">
           <AiOrb size="sm" />
-          <p className="ai-text flex-1 text-sm font-extrabold">{ai.phases[live.phase]}…</p>
-          <span className="ai-text text-sm font-black tabular-nums">{Math.round(live.progress * 100)}%</span>
+          <p className="ai-text flex-1 text-sm font-medium">{ai.phases[live.phase]}…</p>
+          <span className="font-mono text-sm tabular-nums text-fg">{Math.round(live.progress * 100)}%</span>
         </div>
         <ProgressBar value={live.progress} color="ai" size="sm" />
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
-          {live.text || <span className="text-slate-400 line-through decoration-violet-300">{value}</span>}
-          {live.text && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-violet-400 align-middle" />}
+        <p className="whitespace-pre-line text-sm leading-relaxed text-fg">
+          {live.text || <span className="text-fg-subtle line-through decoration-violet-300/60">{value}</span>}
+          {live.text && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-violet-300 align-middle" />}
         </p>
       </div>
     );
   }
   return (
-    <div className={`card space-y-2 p-3 ${fresh ? "animate-pop border-violet-300" : ""}`}>
+    <div className={`card space-y-2 p-3 transition-colors ${fresh ? "animate-pop border-violet-400/50" : ""}`}>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -77,10 +78,10 @@ function Paragraph({
           onChange={(event) => setHint(event.target.value)}
           placeholder={labels.hintPlaceholder}
           maxLength={500}
-          className="field min-w-0 flex-1 rounded-xl px-2.5 py-1.5 text-xs"
+          className="field min-h-8 min-w-0 flex-1 px-2.5 py-1.5 text-xs"
         />
         <button type="button" disabled={disabled} onClick={() => onRewrite(hint)} className="btn btn-ai btn-sm">
-          <span aria-hidden>✨</span>
+          <Sparkles aria-hidden />
           {labels.rewrite}
         </button>
       </div>
@@ -150,14 +151,16 @@ export function LetterEditor({
 
   return (
     <div className="space-y-4">
-      <div className="card sticky top-16 z-10 flex flex-wrap items-center gap-3 bg-white/95 p-3 backdrop-blur lg:top-2">
+      <div className="sticky top-[4.25rem] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/90 p-3 shadow-lg shadow-black/30 backdrop-blur-md">
         <button type="button" onClick={save} disabled={saving || !dirty || busy !== null} className="btn btn-primary btn-sm">
-          💾 {saving ? labels.saving : labels.save}
+          {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : <Save aria-hidden />}
+          {saving ? labels.saving : labels.save}
         </button>
-        <span role="status" className={`text-sm font-bold ${dirty ? "text-amber-600" : "text-slate-500"}`}>
+        <span role="status" className={`flex items-center gap-1.5 text-sm ${dirty ? "text-amber-300" : "text-fg-muted"}`}>
+          {dirty && <span aria-hidden className="size-1.5 rounded-full bg-amber-400" />}
           {dirty ? labels.unsaved : status}
         </span>
-        <span className="ml-auto chip bg-slate-100 text-slate-600">{labels.words.replace("{count}", String(words))}</span>
+        <span className="chip ml-auto font-mono tabular-nums">{labels.words.replace("{count}", String(words))}</span>
         <button
           type="button"
           onClick={async () => {
@@ -167,20 +170,23 @@ export function LetterEditor({
           }}
           className="btn btn-secondary btn-sm"
         >
-          {copied ? `✅ ${labels.copied}` : `📋 ${labels.copy}`}
+          {copied ? <Check aria-hidden className="text-emerald-400" /> : <Copy aria-hidden />}
+          {copied ? labels.copied : labels.copy}
         </button>
         {dirty ? (
-          <span title={labels.saveFirst} aria-disabled className="btn btn-secondary btn-sm cursor-not-allowed opacity-50">
-            ⬇️ {labels.download}
+          <span title={labels.saveFirst} aria-disabled="true" className="btn btn-secondary btn-sm cursor-not-allowed opacity-50">
+            <Download aria-hidden />
+            {labels.download}
           </span>
         ) : (
           <a href={exportHref} className="btn btn-secondary btn-sm">
-            ⬇️ {labels.download}
+            <Download aria-hidden />
+            {labels.download}
           </a>
         )}
       </div>
       {rewriteError && (
-        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/[0.08] px-4 py-3 text-sm text-rose-200">
           {rewriteError}
         </p>
       )}

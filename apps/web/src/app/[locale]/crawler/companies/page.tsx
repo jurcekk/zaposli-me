@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Building2, ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import {
@@ -14,9 +15,9 @@ import {
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { addCompany, setCompanyStatus, updateCompanyLinks } from "./actions";
-import { PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 
-const inputClass = "field py-1.5 text-sm";
+const inputClass = "field min-h-9 py-1.5 text-sm";
 const buttonClass = "btn btn-sm";
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/[locale]/crawler/companies">) {
@@ -24,7 +25,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/[local
   const dict = await getDictionary(locale);
   return (
     <div className="space-y-6">
-      <PageHeader icon="🏢" color="orange" title={dict.crawler.companies.title} />
+      <PageHeader icon={Building2} color="slate" title={dict.crawler.companies.title} />
       <Suspense fallback={<div className="skeleton h-64" />}>
         <Companies searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
@@ -61,16 +62,28 @@ async function Companies({
           <Link
             key={status}
             href={href({ status, page: 1 })}
-            className={`rounded-full border-2 px-3.5 py-1 text-sm font-bold ${
-              status === filters.status ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
+            aria-current={status === filters.status ? "page" : undefined}
+            className={`inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm font-medium ring-1 ring-inset transition-colors ${
+              status === filters.status ? "bg-white/[0.06] text-fg ring-line-strong" : "text-fg-muted ring-line hover:bg-white/[0.03] hover:text-fg"
             }`}
           >
-            {text.status[status]} <span className="tabular-nums opacity-75">{counts[status]}</span>
+            {text.status[status]}
+            <span className="font-mono text-xs tabular-nums text-fg-subtle">{counts[status]}</span>
           </Link>
         ))}
-        <form action={`/${locale}/crawler/companies`} method="get" className="ml-auto flex gap-2">
+        <form action={`/${locale}/crawler/companies`} method="get" role="search" className="ml-auto flex gap-2">
           <input type="hidden" name="status" value={filters.status} />
-          <input type="search" name="q" defaultValue={filters.q} placeholder={text.searchPlaceholder} className={inputClass} />
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" />
+            <input
+              type="search"
+              name="q"
+              defaultValue={filters.q}
+              placeholder={text.searchPlaceholder}
+              aria-label={text.search}
+              className={`${inputClass} pl-9`}
+            />
+          </div>
           <button type="submit" className={`${buttonClass} btn-primary`}>
             {text.search}
           </button>
@@ -80,9 +93,9 @@ async function Companies({
       <AddCompanyForm dict={dict} />
 
       {companies.length === 0 ? (
-        <p className="card border-dashed p-8 text-center text-slate-500">{text.empty}</p>
+        <EmptyState icon={Building2} title={text.empty} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {companies.map((company) => (
             <CompanyItem key={company.id} company={company} locale={locale} dict={dict} />
           ))}
@@ -92,18 +105,20 @@ async function Companies({
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm">
           {filters.page > 1 ? (
-            <Link href={href({ page: filters.page - 1 })} className="link">
+            <Link href={href({ page: filters.page - 1 })} className="btn btn-secondary btn-sm">
+              <ChevronLeft aria-hidden />
               {text.previous}
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-slate-500 tabular-nums">
+          <span className="font-mono text-xs tabular-nums text-fg-subtle">
             {filters.page} / {pages}
           </span>
           {filters.page < pages ? (
-            <Link href={href({ page: filters.page + 1 })} className="link">
+            <Link href={href({ page: filters.page + 1 })} className="btn btn-secondary btn-sm">
               {text.next}
+              <ChevronRight aria-hidden />
             </Link>
           ) : (
             <span />
@@ -125,38 +140,38 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
     <li className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="font-bold">
+          <p className="font-medium text-fg">
             {company.source_url ? (
-              <a href={company.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              <a href={company.source_url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                 {company.name}
               </a>
             ) : (
               company.name
             )}
-            <span className="ml-2 text-xs font-normal text-slate-500">
+            <span className="ml-2 text-xs font-normal text-fg-subtle">
               {text.source}: {company.source ?? "—"} · {jobs} {text.jobs}
             </span>
           </p>
-          <p className="truncate text-sm text-slate-600">
+          <p className="truncate text-sm text-fg-muted">
             {text.website}:{" "}
-            {company.website ? <ExternalLink href={company.website} /> : <span className="text-slate-400">—</span>}
+            {company.website ? <ExternalLink href={company.website} /> : <span className="text-fg-subtle">—</span>}
           </p>
-          <p className="truncate text-sm text-slate-600">
+          <p className="truncate text-sm text-fg-muted">
             {text.careersUrl}:{" "}
             {company.careers_url ? (
               <>
                 <ExternalLink href={company.careers_url} />
                 {careersSource && careersSource in text.careersSource && (
-                  <span className="ml-2 text-xs text-slate-400">({text.careersSource[careersSource]})</span>
+                  <span className="ml-2 text-xs text-fg-subtle">({text.careersSource[careersSource]})</span>
                 )}
               </>
             ) : (
-              <span className="text-amber-700">{text.noCareers}</span>
+              <span className="text-amber-300">{text.noCareers}</span>
             )}
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-fg-subtle">
             {text.lastChecked}: {formatDateTime(company.careers_checked_at, locale) ?? text.never}
-            {company.careers_error && <span className="ml-2 text-red-700">{company.careers_error}</span>}
+            {company.careers_error && <span className="ml-2 text-rose-300">{company.careers_error}</span>}
           </p>
         </div>
         <div className="flex gap-2">
@@ -175,7 +190,10 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
         </div>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-brand-700">{text.edit}</summary>
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 text-fg-muted transition-colors hover:text-fg">
+          <Pencil aria-hidden className="size-3.5" />
+          {text.edit}
+        </summary>
         <form action={updateCompanyLinks} className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input type="hidden" name="id" value={company.id} />
           <input name="website" defaultValue={company.website ?? ""} placeholder={text.website} aria-label={text.website} className={inputClass} />
@@ -199,8 +217,11 @@ function AddCompanyForm({ dict }: { dict: Dictionary }) {
   const text = dict.crawler.companies;
   return (
     <details className="card p-4 text-sm">
-      <summary className="cursor-pointer font-semibold text-brand-700">{text.add}</summary>
-      <p className="mt-2 text-slate-500">{text.addHint}</p>
+      <summary className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-brand-400 transition-colors hover:text-brand-300">
+        <Plus aria-hidden className="size-4" />
+        {text.add}
+      </summary>
+      <p className="mt-2 text-fg-subtle">{text.addHint}</p>
       <form action={addCompany} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <input name="name" required minLength={2} placeholder={text.name} aria-label={text.name} className={inputClass} />
         <input name="website" placeholder={text.website} aria-label={text.website} className={inputClass} />

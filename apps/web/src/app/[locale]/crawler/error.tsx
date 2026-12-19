@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useParams } from "next/navigation";
+import { CircleAlert, RotateCw } from "lucide-react";
 import en from "@/i18n/dictionaries/en.json";
 import sr from "@/i18n/dictionaries/sr.json";
 
@@ -17,17 +18,14 @@ export default function CrawlerError({ error, retry }: { error: unknown; retry: 
   }, [error]);
 
   return (
-    <div role="alert" className="rounded-3xl border-2 border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
-      <h2 className="flex items-center gap-2 text-lg font-black">
-        <span aria-hidden>😬</span>
+    <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/[0.07] p-6 text-sm text-rose-100">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+        <CircleAlert aria-hidden className="size-5 text-rose-400" />
         {text.title}
       </h2>
-      <p className="mt-1">{text.text}</p>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="btn btn-secondary btn-sm mt-4"
-      >
+      <p className="mt-1 text-fg-muted">{text.text}</p>
+      <button type="button" onClick={() => retry()} className="btn btn-secondary btn-sm mt-4">
+        <RotateCw aria-hidden />
         {text.retry}
       </button>
     </div>

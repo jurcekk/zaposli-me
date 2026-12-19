@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -19,8 +20,8 @@ export default async function EditCvPage({ params }: PageProps<"/[locale]/cv/[id
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <Suspense fallback={<p className="text-sm text-fg-subtle">{dict.common.loading}</p>}>
         <Editor params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -39,8 +40,9 @@ async function Editor({ params, locale, dict }: { params: Promise<{ id: string }
   const text = dict.cv.editor;
 
   return (
-    <div className="space-y-2">
-      <Link href={`/${locale}/cv/${resume.id}`} className="link text-sm">
+    <div className="space-y-3">
+      <Link href={`/${locale}/cv/${resume.id}`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+        <ArrowLeft aria-hidden className="size-4" />
         {text.back}
       </Link>
       <h1 className="page-title">{text.title}</h1>

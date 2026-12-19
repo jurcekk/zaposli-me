@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Check, CircleAlert, Download, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
 import { ResumePreview } from "@/components/resume-preview";
 import type { Locale } from "@/i18n/config";
 import { TEMPLATES, type DocumentLabels, type TemplateId } from "@/lib/resume/document";
@@ -40,8 +41,8 @@ export type EditorLabels = {
   fields: Fields;
 };
 
-const input = "field py-2 text-sm";
-const card = "card space-y-3 p-4";
+const input = "field text-sm";
+const card = "card space-y-4 p-4 sm:p-5";
 
 export function ResumeEditor({
   resumeId,
@@ -115,26 +116,34 @@ export function ResumeEditor({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-50/95 py-3 backdrop-blur">
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || !dirty}
-            className="btn btn-primary btn-sm"
-          >
+        <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-b-lg lg:px-0">
+          <button type="button" onClick={save} disabled={saving || !dirty} className="btn btn-primary btn-sm">
+            {saving ? <LoaderCircle aria-hidden className="animate-spin" /> : <Save aria-hidden />}
             {saving ? labels.saving : labels.save}
           </button>
-          <span className={`text-sm ${status === "error" ? "text-red-700" : dirty ? "text-amber-700" : "text-emerald-700"}`} role="status">
+          <span
+            role="status"
+            className={`flex items-center gap-1.5 text-sm ${status === "error" ? "text-rose-300" : dirty ? "text-amber-300" : "text-emerald-300"}`}
+          >
+            {status === "error" ? (
+              <CircleAlert aria-hidden className="size-4" />
+            ) : !dirty && status === "saved" ? (
+              <Check aria-hidden className="size-4" />
+            ) : dirty ? (
+              <span aria-hidden className="size-1.5 rounded-full bg-amber-400" />
+            ) : null}
             {status === "error" ? labels.failed : dirty ? labels.unsaved : status === "saved" ? labels.saved : ""}
           </span>
-          <div className="ml-auto flex gap-2 text-sm">
+          <div className="ml-auto flex gap-2">
             {(["pdf", "docx"] as const).map((format) =>
               dirty ? (
-                <span key={format} title={labels.saveFirst} className="cursor-not-allowed rounded-xl px-3 py-1.5 text-slate-400 ring-1 ring-slate-200">
+                <span key={format} title={labels.saveFirst} aria-disabled="true" className="btn btn-secondary btn-sm cursor-not-allowed opacity-50">
+                  <Download aria-hidden />
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </span>
               ) : (
                 <a key={format} href={exportHref(format)} className="btn btn-secondary btn-sm">
+                  <Download aria-hidden />
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </a>
               ),
@@ -143,7 +152,7 @@ export function ResumeEditor({
         </div>
 
         <section className={card}>
-          <h2 className="font-bold">{labels.settings}</h2>
+          <h2 className="section-title">{labels.settings}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <Labeled label={labels.cvTitle}>
               <input className={input} value={title} onChange={(e) => touch(setTitle)(e.target.value)} />
@@ -210,8 +219,8 @@ export function ResumeEditor({
                     <Text label={f.end} value={job.current ? null : job.end} disabled={job.current} onChange={(v) => edit((j) => void (j.end = v))} />
                   </div>
                 </div>
-                <label className="flex items-center gap-2 text-xs text-slate-600">
-                  <input type="checkbox" checked={job.current} onChange={(e) => edit((j) => void (j.current = e.target.checked))} />
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-fg-muted">
+                  <input type="checkbox" className="check" checked={job.current} onChange={(e) => edit((j) => void (j.current = e.target.checked))} />
                   {f.current}
                 </label>
                 <LinesField label={f.bullets} values={job.bullets} onChange={(v) => edit((j) => void (j.bullets = v))} />
@@ -307,9 +316,9 @@ export function ResumeEditor({
       </div>
 
       <aside className="hidden lg:block">
-        <div className="sticky top-4 space-y-2">
-          <p className="text-sm font-semibold text-slate-600">{labels.preview}</p>
-          <div className="max-h-[calc(100vh-6rem)] overflow-auto rounded-2xl bg-slate-200 p-4">
+        <div className="sticky top-[4.5rem] space-y-2">
+          <p className="eyebrow">{labels.preview}</p>
+          <div className="max-h-[calc(100dvh-7.5rem)] overflow-auto rounded-xl bg-raised/60 p-4 ring-1 ring-inset ring-line">
             {/* An A4 page at about two thirds of its size */}
             <FitWidth>
               <div className="min-h-[842pt] bg-white">
@@ -325,7 +334,7 @@ export function ResumeEditor({
 
 function Labeled({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1 text-xs text-slate-500">
+    <label className="block space-y-1.5 text-xs font-medium text-fg-subtle">
       <span>{label}</span>
       {children}
     </label>
@@ -335,7 +344,7 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={card}>
-      <h2 className="font-bold">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {children}
     </section>
   );
@@ -442,18 +451,19 @@ function ListEditor<T>({
     });
   return (
     <div className="space-y-2">
-      {title && <p className="text-xs text-slate-500">{title}</p>}
+      {title && <p className="text-xs font-medium text-fg-subtle">{title}</p>}
       {items.map((item, index) => (
-        <div key={index} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div key={index} className="space-y-3 rounded-lg border border-line bg-raised/50 p-3">
           {render(item, (recipe) => onChange((list) => recipe(list[index])))}
           <div className="flex justify-end gap-1 text-xs">
             <IconButton label={labels.moveUp} disabled={index === 0} onClick={() => move(index, index - 1)}>
-              ↑
+              <ArrowUp className="size-3.5" />
             </IconButton>
             <IconButton label={labels.moveDown} disabled={index === items.length - 1} onClick={() => move(index, index + 1)}>
-              ↓
+              <ArrowDown className="size-3.5" />
             </IconButton>
-            <button type="button" onClick={() => onChange((list) => void list.splice(index, 1))} className="rounded-lg px-2 py-1 text-red-700 hover:bg-red-50">
+            <button type="button" onClick={() => onChange((list) => void list.splice(index, 1))} className="btn btn-ghost-danger btn-sm">
+              <Trash2 aria-hidden />
               {labels.remove}
             </button>
           </div>
@@ -462,9 +472,10 @@ function ListEditor<T>({
       <button
         type="button"
         onClick={() => onChange((list) => void list.push(create()))}
-        className="rounded-xl px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-brand-50"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-brand-400 transition-colors hover:bg-brand-500/10 hover:text-brand-300 [&>svg]:size-4"
       >
-        + {labels.add}
+        <Plus aria-hidden />
+        {labels.add}
       </button>
     </div>
   );
@@ -478,7 +489,7 @@ function IconButton({ label, disabled, onClick, children }: { label: string; dis
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded-lg px-2 py-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30"
+      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-white/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
     >
       {children}
     </button>

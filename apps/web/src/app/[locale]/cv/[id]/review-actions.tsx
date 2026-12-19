@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Sparkles, Trash2 } from "lucide-react";
 import { aiError, aiSteps, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiOverlay, useAiTask } from "@/components/ai-task";
 import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
 import type { ReviewPreview } from "@/lib/ai/previews";
 import { deleteResume } from "../actions";
+import { isTopScore } from "../score";
 
 /** Runs the AI review again (or for the first time) and shows the new score. */
 export function ReviewAgainButton({
@@ -27,20 +29,21 @@ export function ReviewAgainButton({
   primary?: boolean;
 }) {
   const router = useRouter();
-  const { state, run, running } = useAiTask<unknown, ReviewPreview>("cv-review");
+  const { state, run, running } = useAiTask<{ overall?: number }, ReviewPreview>("cv-review");
   return (
     <div className="space-y-1">
       <button
         type="button"
         disabled={running}
         onClick={async () => {
-          if ((await run({ resumeId, locale })) === null) return;
-          celebrate();
+          const result = await run({ resumeId, locale });
+          if (result === null) return;
+          if (isTopScore(result.overall)) celebrate();
           router.refresh();
         }}
-        className={`btn ${primary ? "btn-ai" : "btn-ai btn-sm"}`}
+        className={`btn ${primary ? "btn-primary" : "btn-ai btn-sm"}`}
       >
-        <span aria-hidden>✨</span>
+        <Sparkles aria-hidden />
         {label}
       </button>
       {state.status === "running" && (
@@ -49,7 +52,7 @@ export function ReviewAgainButton({
         </AiOverlay>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm font-bold text-rose-600">
+        <p role="alert" className="text-sm text-rose-300">
           {aiError(ai, errors, state.error)}
         </p>
       )}
@@ -72,8 +75,9 @@ export function DeleteResumeButton({
     <form action={deleteResume} onSubmit={(e) => !confirm(confirmText) && e.preventDefault()}>
       <input type="hidden" name="resumeId" value={resumeId} />
       <input type="hidden" name="locale" value={locale} />
-      <button type="submit" className="btn btn-ghost btn-sm text-rose-600">
-        🗑️ {label}
+      <button type="submit" className="btn btn-ghost-danger btn-sm">
+        <Trash2 aria-hidden />
+        {label}
       </button>
     </form>
   );

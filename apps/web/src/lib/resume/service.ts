@@ -90,8 +90,13 @@ export async function marketTechnologies(category: JobCategory | null) {
   };
 }
 
-/** Runs checks and the AI review for one of the user's CVs and stores the result. Returns the review id. */
-export async function createReview(user: CurrentUser, resumeId: string, locale: Locale, reporter?: TaskReporter): Promise<string> {
+/** Runs checks and the AI review for one of the user's CVs and stores the result. Returns the review id and overall score. */
+export async function createReview(
+  user: CurrentUser,
+  resumeId: string,
+  locale: Locale,
+  reporter?: TaskReporter,
+): Promise<{ id: string; overall: number }> {
   reporter?.step("review");
   const supabase = await createClient();
   const { data: resume, error } = await supabase.from("resumes").select("*").eq("id", resumeId).single();
@@ -143,11 +148,11 @@ export async function createReview(user: CurrentUser, resumeId: string, locale: 
       model: MODELS.smart,
       locale,
     })
-    .select("id")
+    .select("id, overall")
     .single();
   if (saveError) throw new Error(`Failed to save the review: ${saveError.message}`);
   await recordUsage(user.id, "review");
-  return saved.id;
+  return { id: saved.id, overall: Number(saved.overall) };
 }
 
 export function readReview(row: ReviewRow) {

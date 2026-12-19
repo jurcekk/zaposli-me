@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Globe } from "lucide-react";
+
+const CLASS =
+  "inline-flex h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-fg-muted transition-colors hover:bg-white/[0.04] hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-400";
 
 function Switch({ label }: { label: string }) {
   const pathname = usePathname();
@@ -12,12 +16,8 @@ function Switch({ label }: { label: string }) {
   const query = searchParams.toString();
   const href = `/${[target, ...rest].join("/")}${query ? `?${query}` : ""}`;
   return (
-    <Link
-      href={href}
-      hrefLang={target}
-      className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-    >
-      <span aria-hidden>🌐</span>
+    <Link href={href} hrefLang={target} className={CLASS}>
+      <Globe aria-hidden strokeWidth={1.75} className="size-4" />
       {label}
     </Link>
   );
@@ -25,7 +25,14 @@ function Switch({ label }: { label: string }) {
 
 export function LanguageSwitch({ label }: { label: string }) {
   return (
-    <Suspense fallback={<span className="px-2 py-1.5 text-sm font-bold text-slate-400">🌐 {label}</span>}>
+    <Suspense
+      fallback={
+        <span className={CLASS}>
+          <Globe aria-hidden strokeWidth={1.75} className="size-4" />
+          {label}
+        </span>
+      }
+    >
       <Switch label={label} />
     </Suspense>
   );

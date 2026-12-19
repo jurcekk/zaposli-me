@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { TabLinks } from "@/components/tab-links";
 import { getDictionary, getLocale } from "@/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,15 +11,14 @@ export default async function CrawlerLayout({ children }: LayoutProps<"/[locale]
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <nav className="mb-6 flex gap-4 border-b border-slate-200 pb-3 text-sm font-semibold text-slate-600">
-        <Link href={`/${locale}/crawler`} className="hover:text-slate-900">
-          {dict.crawler.title}
-        </Link>
-        <Link href={`/${locale}/crawler/companies`} className="hover:text-slate-900">
-          {dict.crawler.companies.title}
-        </Link>
-      </nav>
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6">
+      <TabLinks
+        label={dict.crawler.title}
+        tabs={[
+          { href: `/${locale}/crawler`, label: dict.crawler.title, exact: true },
+          { href: `/${locale}/crawler/companies`, label: dict.crawler.companies.title },
+        ]}
+      />
       {children}
     </div>
   );

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, Mail } from "lucide-react";
+import { IconTile } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -18,7 +20,7 @@ export default async function LetterPage({ params }: PageProps<"/[locale]/letter
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <Suspense fallback={<div className="skeleton h-72" />}>
         <Letter params={params} locale={locale} dict={dict} />
       </Suspense>
@@ -44,19 +46,18 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
+      <div className="space-y-3">
         {letter.resume_id && (
-          <Link href={`/${locale}/cv/${letter.resume_id}`} className="link text-sm">
-            ← {dict.nav.cv}
+          <Link href={`/${locale}/cv/${letter.resume_id}`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+            <ArrowLeft aria-hidden className="size-4" />
+            {dict.nav.cv}
           </Link>
         )}
-        <div className="flex items-center gap-3 pt-1">
-          <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl ring-2 ring-violet-200">
-            ✉️
-          </span>
+        <div className="flex items-center gap-3">
+          <IconTile icon={Mail} color="violet" />
           <h1 className="page-title">{text.title}</h1>
         </div>
-        <p className="text-sm font-semibold text-slate-600">
+        <p className="text-sm text-fg-muted">
           {t(text.for, { job: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") })}
           {letter.jobs?.slug && (
             <>
@@ -67,7 +68,7 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
             </>
           )}
         </p>
-        <p className="chip mt-1 bg-violet-50 text-violet-700">{details}</p>
+        <p className="chip tone-ai">{details}</p>
       </div>
       <LetterEditor
         letterId={letter.id}

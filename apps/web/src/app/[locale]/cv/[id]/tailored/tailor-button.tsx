@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { aiError, aiSteps, TailorPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiOverlay, useAiTask } from "@/components/ai-task";
 import type { Locale } from "@/i18n/config";
@@ -37,7 +38,7 @@ export function TailorButton({
         }}
         className="btn btn-ai w-full"
       >
-        <span aria-hidden>✨</span>
+        <Sparkles aria-hidden />
         {labels.button}
       </button>
       {overlay && (
@@ -46,7 +47,7 @@ export function TailorButton({
         </AiOverlay>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm font-bold text-rose-600">
+        <p role="alert" className="text-sm text-rose-300">
           {aiError(ai, labels.errors, state.error)}
         </p>
       )}

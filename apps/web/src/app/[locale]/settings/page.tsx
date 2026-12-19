@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ExternalLink, Settings as SettingsIcon, Sparkles } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, CITIES, SENIORITIES, WORK_MODES } from "@/lib/jobs";
@@ -19,8 +20,8 @@ export default async function SettingsPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <PageHeader icon="⚙️" color="slate" title={dict.settings.title} />
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
+      <PageHeader icon={SettingsIcon} color="slate" title={dict.settings.title} />
       <Suspense fallback={<div className="skeleton h-64" />}>
         <Settings dict={dict} />
         <AiUsage dict={dict} />
@@ -78,27 +79,28 @@ async function AiUsage({ dict }: { dict: Dictionary }) {
   const text = dict.settings.usage;
   const rows = USAGE_ORDER.filter((kind) => usage[kind]);
   return (
-    <section className="ai-card space-y-3 p-6">
-      <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
-        <span aria-hidden>✨</span>
+    <section className="ai-card space-y-4 p-5 sm:p-6">
+      <h2 className="section-title flex items-center gap-2">
+        <Sparkles aria-hidden className="size-4 text-violet-300" />
         {text.title}
       </h2>
       {rows.length ? (
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
           {rows.map((kind) => (
-            <div key={kind} className="flex justify-between gap-2 border-b border-slate-100 py-1">
-              <dt className="text-slate-600">{text.kinds[kind]}</dt>
-              <dd className="font-black tabular-nums text-violet-700">{usage[kind]}</dd>
+            <div key={kind} className="rounded-lg bg-raised px-3 py-2.5">
+              <dt className="text-xs text-fg-subtle">{text.kinds[kind]}</dt>
+              <dd className="font-mono text-lg font-medium tabular-nums text-fg">{usage[kind]}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="text-sm text-slate-600">{text.none}</p>
+        <p className="text-sm text-fg-muted">{text.none}</p>
       )}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-fg-subtle">
         {text.cost}{" "}
-        <a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer" className="underline">
+        <a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">
           platform.openai.com/usage
+          <ExternalLink aria-hidden className="size-3" />
         </a>
       </p>
     </section>

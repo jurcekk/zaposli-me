@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CircleAlert, CircleCheck, LoaderCircle, Save } from "lucide-react";
 import { saveSettings, type SettingsState } from "./actions";
 
 export type SettingsValues = {
@@ -39,8 +40,8 @@ type Labels = {
 
 function Check({ name, value, label, checked }: { name: string; value?: string; label: string; checked: boolean }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-slate-700">
-      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="size-5 shrink-0 accent-brand-600" />
+    <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm text-fg-muted transition-colors hover:border-line-strong hover:text-fg has-[:checked]:border-brand-400/40 has-[:checked]:bg-brand-500/[0.08] has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-400">
+      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="check" />
       {label}
     </label>
   );
@@ -67,18 +68,18 @@ export function SettingsForm({
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, null);
   return (
     <form action={action} className="space-y-6">
-      <section id="target" className="card space-y-4 p-6">
-        <div>
-          <h2 className="font-bold">{labels.target}</h2>
-          <p className="text-sm text-slate-500">{labels.targetHint}</p>
+      <section id="target" className="card scroll-mt-20 space-y-5 p-5 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="section-title">{labels.target}</h2>
+          <p className="text-sm text-fg-muted">{labels.targetHint}</p>
           {fromCv && (
-            <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">
-              {labels.fromCv} <span className="font-semibold">{fromCv}</span>
+            <p className="mt-3 rounded-lg border border-brand-400/25 bg-brand-500/[0.07] px-3 py-2 text-sm text-brand-100">
+              {labels.fromCv} <span className="font-medium text-fg">{fromCv}</span>
             </p>
           )}
         </div>
-        <label className="block space-y-1 text-sm">
-          <span className="font-semibold">{labels.role}</span>
+        <label className="block space-y-1.5 text-sm">
+          <span className="font-medium text-fg">{labels.role}</span>
           <input
             name="role"
             defaultValue={values.role}
@@ -87,9 +88,9 @@ export function SettingsForm({
             className="field w-full"
           />
         </label>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold">{labels.categories}</legend>
-          <p className="text-xs text-slate-500">{labels.categoriesHint}</p>
+        <fieldset className="space-y-2.5">
+          <legend className="text-sm font-medium text-fg">{labels.categories}</legend>
+          <p className="text-xs text-fg-subtle">{labels.categoriesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {categories.map((category) => (
               <Check
@@ -102,8 +103,8 @@ export function SettingsForm({
             ))}
           </div>
         </fieldset>
-        <label className="block space-y-1 text-sm">
-          <span className="font-semibold">{labels.seniority}</span>
+        <label className="block space-y-1.5 text-sm">
+          <span className="font-medium text-fg">{labels.seniority}</span>
           <select name="seniority" defaultValue={values.seniority} className="field w-full max-w-xs">
             <option value="">{labels.anySeniority}</option>
             {seniorities.map((option) => (
@@ -115,30 +116,32 @@ export function SettingsForm({
         </label>
       </section>
 
-      <section className="card space-y-4 p-6">
-        <div>
-          <h2 className="font-bold">{labels.matching}</h2>
-          <p className="text-sm text-slate-500">{labels.matchingHint}</p>
+      <section className="card space-y-5 p-5 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="section-title">{labels.matching}</h2>
+          <p className="text-sm text-fg-muted">{labels.matchingHint}</p>
         </div>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold">{labels.cities}</legend>
-          <p className="text-xs text-slate-500">{labels.citiesHint}</p>
+        <fieldset className="space-y-2.5">
+          <legend className="text-sm font-medium text-fg">{labels.cities}</legend>
+          <p className="text-xs text-fg-subtle">{labels.citiesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {cities.map((city) => (
               <Check key={city} name="cities" value={city} label={city} checked={values.cities.includes(city)} />
             ))}
           </div>
         </fieldset>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold">{labels.workModes}</legend>
-          <p className="text-xs text-slate-500">{labels.workModesHint}</p>
-          <div className="flex flex-wrap gap-4">
+        <fieldset className="space-y-2.5">
+          <legend className="text-sm font-medium text-fg">{labels.workModes}</legend>
+          <p className="text-xs text-fg-subtle">{labels.workModesHint}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {workModes.map((mode) => (
               <Check key={mode.value} name="workModes" value={mode.value} label={mode.label} checked={values.workModes.includes(mode.value)} />
             ))}
           </div>
         </fieldset>
-        <Check name="remoteAbroad" label={labels.remoteAbroad} checked={values.remoteAbroad} />
+        <div className="sm:max-w-sm">
+          <Check name="remoteAbroad" label={labels.remoteAbroad} checked={values.remoteAbroad} />
+        </div>
       </section>
 
       <div className="flex items-center gap-3">
@@ -147,10 +150,12 @@ export function SettingsForm({
           disabled={pending}
           className="btn btn-primary"
         >
+          {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : <Save aria-hidden />}
           {pending ? labels.saving : labels.save}
         </button>
         {state && !pending && (
-          <p role="status" className={`text-sm ${state.status === "saved" ? "text-emerald-700" : "text-red-700"}`}>
+          <p role="status" className={`flex items-center gap-1.5 text-sm ${state.status === "saved" ? "text-emerald-300" : "text-rose-300"}`}>
+            {state.status === "saved" ? <CircleCheck aria-hidden className="size-4" /> : <CircleAlert aria-hidden className="size-4" />}
             {state.status === "saved" ? labels.saved : labels.failed}
           </p>
         )}

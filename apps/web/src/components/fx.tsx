@@ -6,10 +6,10 @@ import { scoreTier, TIER_STYLES } from "@/components/ui";
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const CONFETTI_COLORS = ["#1a95ee", "#46aefc", "#fbbf24", "#a78bfa", "#e879f9", "#34d399", "#fb7185"];
+const CONFETTI_COLORS = ["#1a95ee", "#46aefc", "#84cbff", "#a78bfa", "#34d399", "#fbbf24"];
 
-/** Bursts confetti over the page (skipped when the person prefers reduced motion). */
-export function celebrate({ particles = 140 }: { particles?: number } = {}) {
+/** Bursts confetti over the page, for big moments only (skipped when the person prefers reduced motion). */
+export function celebrate({ particles = 110 }: { particles?: number } = {}) {
   if (typeof document === "undefined" || reducedMotion()) return;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -128,7 +128,7 @@ export function ScoreRing({
   return (
     <div className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} role="img" aria-label={label ?? `${score}%`}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={radius} strokeWidth={stroke} className="fill-none stroke-slate-200" />
+        <circle cx={size / 2} cy={size / 2} r={radius} strokeWidth={stroke} className="fill-none stroke-white/10" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -140,9 +140,9 @@ export function ScoreRing({
           className={`fill-none transition-[stroke-dashoffset] duration-1000 ease-out ${tier.ring}`}
         />
       </svg>
-      <span className={`absolute font-black ${tier.text}`} style={{ fontSize: size * 0.28 }}>
+      <span className={`absolute font-semibold tabular-nums tracking-tight ${tier.text}`} style={{ fontSize: size * 0.27 }}>
         {animate ? <CountUp value={score} /> : score}
-        <span className="text-[0.55em]">%</span>
+        <span className="text-[0.55em] font-medium">%</span>
       </span>
     </div>
   );

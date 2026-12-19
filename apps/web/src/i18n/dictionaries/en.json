@@ -13,11 +13,13 @@
     "ats": "ATS check",
     "crawler": "Fetch jobs",
     "language": "Srpski",
-    "more": "More",
     "menu": "Menu",
-    "close": "Close"
+    "close": "Close",
+    "main": "Main navigation",
+    "skip": "Skip to content"
   },
   "home": {
+    "eyebrow": "AI assistant for IT jobs",
     "title": "Your IT job search",
     "subtitle": "Upload your CV for a 1–5 score, fetch IT jobs in Serbia for the position you want, and see which fit you best. Everything runs on your computer, with your own OpenAI key.",
     "noDatabase": "The database isn't running. Start it with npm run db:start (Docker must be running) and reload the page.",
@@ -61,12 +63,12 @@
     },
     "progress": "{done} of {total} steps",
     "cheer": {
-      "start": "Let's go! The first step is the easiest.",
-      "middle": "Great progress, keep going!",
-      "done": "All set. Good luck with your applications! 🍀"
+      "start": "Set up the app in five steps",
+      "middle": "A few more steps to jobs that fit you",
+      "done": "All set. Good luck with your applications."
     },
     "next": "Next step",
-    "allMatches": "All jobs for you →"
+    "allMatches": "All jobs for you"
   },
   "jobs": {
     "title": "IT jobs in Serbia",
@@ -195,12 +197,14 @@
       "title": "My CVs",
       "empty": "No CVs yet. Upload your first one and get a score!",
       "primary": "Primary",
+      "primaryHint": "Your primary CV is used for job matches, tailored CVs and cover letters.",
+      "makePrimary": "Make primary",
       "linkedin": "LinkedIn",
       "noReview": "Not reviewed",
       "uploaded": "Uploaded {date}"
     },
     "review": {
-      "back": "← My CVs",
+      "back": "My CVs",
       "score": "Overall score",
       "outOf": "out of 5",
       "levels": {
@@ -242,7 +246,8 @@
         "fair": "A solid base! A few changes and it will shine.",
         "good": "Nice work! Almost at the top.",
         "great": "Amazing! This CV is ready to send."
-      }
+      },
+      "primary": "Primary CV"
     },
     "checks": {
       "length": {
@@ -318,7 +323,7 @@
     },
     "editor": {
       "title": "Edit CV",
-      "back": "← Back to the review",
+      "back": "Back to the review",
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved",
@@ -429,7 +434,7 @@
     "addCvHint": "Add your CV to see your match percentage and what you're missing for this job.",
     "setTarget": "Enter a position",
     "byTarget": "Jobs closest to “{target}”, without AI scores.",
-    "addCvForScores": "Upload your CV to get match scores and tips →",
+    "addCvForScores": "Upload your CV to get match scores and tips",
     "noJobsYet": "No jobs yet. Fetch jobs first.",
     "open": "Open"
   },
@@ -730,8 +735,8 @@
       "name": "Company name",
       "addHint": "A company added by hand is approved right away. Without a careers page, the crawler looks for one on its website during the next fetch.",
       "source": "Source",
-      "previous": "← Previous",
-      "next": "Next →"
+      "previous": "Previous",
+      "next": "Next"
     }
   },
   "ai": {

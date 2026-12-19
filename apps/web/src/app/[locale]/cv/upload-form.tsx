@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FileText, Lock, Sparkles, Upload } from "lucide-react";
 import { AiLoader, useAiTask } from "@/components/ai-task";
-import { aiError, aiSteps, ParsePreviewView, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import { celebrate } from "@/components/fx";
+import { aiError, aiSteps, ParsePreviewView, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import type { Locale } from "@/i18n/config";
 import type { ParsePreview, ReviewPreview } from "@/lib/ai/previews";
 import { createClient } from "@/lib/supabase/browser";
+import { isTopScore } from "./score";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, "pdf" | "docx"> = {
@@ -23,7 +25,7 @@ export type UploadLabels = {
   errors: Record<string, string>;
 };
 
-type UploadResult = { href: string; reviewed: boolean };
+type UploadResult = { href: string; reviewed: boolean; overall?: number };
 
 export function UploadForm({
   userId,
@@ -71,7 +73,7 @@ export function UploadForm({
 
     const result = await run({ path, locale });
     if (!result) return;
-    if (result.reviewed) celebrate();
+    if (isTopScore(result.overall)) celebrate();
     router.push(result.href);
   }
 
@@ -95,10 +97,17 @@ export function UploadForm({
   const shownError = error ?? (state.status === "error" ? aiError(ai, labels.errors, state.error) : null);
   return (
     <form onSubmit={submit} className="space-y-4">
-      <label className="group flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-8 text-center transition-colors hover:border-brand-400 hover:bg-brand-50">
-        <span aria-hidden className={`text-5xl ${file ? "animate-pop" : "animate-float"}`}>{file ? "📄" : "📤"}</span>
-        <span className="text-lg font-extrabold text-brand-700">{file ? file.name : labels.choose}</span>
-        {!file && <span className="text-sm font-semibold text-slate-500">{labels.hint}</span>}
+      <label className="group flex cursor-pointer flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong bg-canvas/60 p-8 text-center transition-colors hover:border-brand-400/60 hover:bg-brand-500/[0.04] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-400">
+        <span
+          aria-hidden
+          className={`flex size-11 items-center justify-center rounded-lg ring-1 ring-inset transition-colors ${
+            file ? "animate-pop bg-brand-500/15 text-brand-300 ring-brand-400/30" : "bg-white/[0.04] text-fg-muted ring-line group-hover:text-brand-300"
+          }`}
+        >
+          {file ? <FileText className="size-5" strokeWidth={1.75} /> : <Upload className="size-5" strokeWidth={1.75} />}
+        </span>
+        <span className="max-w-full break-words font-medium text-fg">{file ? file.name : labels.choose}</span>
+        {!file && <span className="text-sm text-fg-subtle">{labels.hint}</span>}
         <input
           type="file"
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -107,13 +116,16 @@ export function UploadForm({
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
         />
       </label>
-      <button type="submit" disabled={!file || busy} className="btn btn-ai w-full py-3.5 text-base">
-        <span aria-hidden>✨</span>
+      <button type="submit" disabled={!file || busy} className="btn btn-primary w-full">
+        <Sparkles aria-hidden />
         {labels.submit}
       </button>
-      <p className="text-center text-xs font-semibold text-slate-400">🔒 {labels.privacy}</p>
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-fg-subtle">
+        <Lock aria-hidden className="size-3.5 shrink-0" />
+        {labels.privacy}
+      </p>
       {shownError && (
-        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/[0.08] px-4 py-3 text-sm text-rose-200">
           {shownError}
         </p>
       )}

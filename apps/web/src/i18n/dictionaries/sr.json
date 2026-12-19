@@ -13,11 +13,13 @@
     "ats": "ATS provera",
     "crawler": "Preuzimanje oglasa",
     "language": "English",
-    "more": "Još",
     "menu": "Meni",
-    "close": "Zatvori"
+    "close": "Zatvori",
+    "main": "Glavna navigacija",
+    "skip": "Preskoči na sadržaj"
   },
   "home": {
+    "eyebrow": "AI asistent za IT posao",
     "title": "Tvoja potraga za IT poslom",
     "subtitle": "Učitaj CV i dobij ocenu od 1 do 5, preuzmi IT oglase iz Srbije za poziciju koju tražiš i vidi koji ti najviše odgovaraju. Sve radi na tvom računaru, sa tvojim OpenAI ključem.",
     "noDatabase": "Baza nije dostupna. Pokreni je komandom npm run db:start (Docker mora da radi) i osveži stranicu.",
@@ -61,12 +63,12 @@
     },
     "progress": "{done} od {total} koraka",
     "cheer": {
-      "start": "Krenimo! Prvi korak je najlakši.",
-      "middle": "Odlično ide, samo nastavi!",
-      "done": "Sve je spremno. Srećno sa prijavama! 🍀"
+      "start": "Podesi aplikaciju u pet koraka",
+      "middle": "Još nekoliko koraka do oglasa za tebe",
+      "done": "Sve je spremno. Srećno sa prijavama."
     },
     "next": "Sledeći korak",
-    "allMatches": "Svi oglasi za tebe →"
+    "allMatches": "Svi oglasi za tebe"
   },
   "jobs": {
     "title": "IT poslovi u Srbiji",
@@ -195,12 +197,14 @@
       "title": "Moji CV-jevi",
       "empty": "Još nema nijednog CV-a. Učitaj prvi i dobij ocenu!",
       "primary": "Glavni",
+      "primaryHint": "Glavni CV se koristi za oglase za tebe, prilagođavanje CV-a i propratna pisma.",
+      "makePrimary": "Postavi kao glavni",
       "linkedin": "LinkedIn",
       "noReview": "Bez ocene",
       "uploaded": "Otpremljen {date}"
     },
     "review": {
-      "back": "← Moji CV-jevi",
+      "back": "Moji CV-jevi",
       "score": "Ukupna ocena",
       "outOf": "od 5",
       "levels": {
@@ -242,7 +246,8 @@
         "fair": "Dobar temelj! Nekoliko izmena i CV će zablistati.",
         "good": "Svaka čast! Još malo do vrha.",
         "great": "Fenomenalno! Ovaj CV je spreman za prijave."
-      }
+      },
+      "primary": "Glavni CV"
     },
     "checks": {
       "length": {
@@ -318,7 +323,7 @@
     },
     "editor": {
       "title": "Uredi CV",
-      "back": "← Nazad na ocenu",
+      "back": "Nazad na ocenu",
       "save": "Sačuvaj",
       "saving": "Čuvamo…",
       "saved": "Sačuvano",
@@ -429,7 +434,7 @@
     "addCvHint": "Dodaj CV da vidiš procenat poklapanja i šta ti nedostaje za ovaj oglas.",
     "setTarget": "Upiši poziciju",
     "byTarget": "Oglasi najbliži poziciji „{target}“, bez AI ocene.",
-    "addCvForScores": "Učitaj CV da dobiješ procenat poklapanja i savete →",
+    "addCvForScores": "Učitaj CV da dobiješ procenat poklapanja i savete",
     "noJobsYet": "Još nema oglasa. Pokreni preuzimanje oglasa.",
     "open": "Otvori"
   },
@@ -730,8 +735,8 @@
       "name": "Naziv firme",
       "addHint": "Firma dodata ručno je odmah odobrena. Ako ne uneseš career stranicu, crawler će je potražiti na sajtu firme pri sledećem preuzimanju.",
       "source": "Izvor",
-      "previous": "← Prethodna",
-      "next": "Sledeća →"
+      "previous": "Prethodna",
+      "next": "Sledeća"
     }
   },
   "ai": {

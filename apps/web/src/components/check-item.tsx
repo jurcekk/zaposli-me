@@ -1,10 +1,11 @@
+import { CircleAlert, CircleCheck, CircleX, type LucideIcon } from "lucide-react";
 import { t, type Dictionary } from "@/i18n";
 import type { CheckResult, CheckStatus } from "@/lib/resume/checks";
 
-const STATUS_ICON: Record<CheckStatus, { icon: string; className: string }> = {
-  pass: { icon: "✓", className: "text-emerald-600" },
-  warn: { icon: "!", className: "text-amber-600" },
-  fail: { icon: "✕", className: "text-red-600" },
+const STATUS_ICON: Record<CheckStatus, { icon: LucideIcon; className: string }> = {
+  pass: { icon: CircleCheck, className: "text-emerald-400" },
+  warn: { icon: CircleAlert, className: "text-amber-400" },
+  fail: { icon: CircleX, className: "text-rose-400" },
 };
 
 export function CheckItem({ check, dict }: { check: CheckResult; dict: Dictionary }) {
@@ -15,14 +16,12 @@ export function CheckItem({ check, dict }: { check: CheckResult; dict: Dictionar
         .join(", ")
     : (check.value ?? "");
   const message = messages[check.status] || messages.pass;
-  const icon = STATUS_ICON[check.status];
+  const { icon: Icon, className } = STATUS_ICON[check.status];
   return (
     <li className="flex gap-2">
-      <span className={`w-4 shrink-0 text-center font-extrabold ${icon.className}`} aria-hidden>
-        {icon.icon}
-      </span>
+      <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${className}`} />
       <span>
-        <span className="font-semibold">{messages.label}:</span> {t(message, { value })}
+        <span className="font-medium text-fg">{messages.label}:</span> {t(message, { value })}
       </span>
     </li>
   );

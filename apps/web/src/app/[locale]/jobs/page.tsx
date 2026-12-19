@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Briefcase, ChevronLeft, ChevronRight, ExternalLink, SearchX } from "lucide-react";
 import { getDictionary, getLocale, plural, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { filtersToSearchParams, listJobs, PAGE_SIZE, parseFilters } from "@/lib/jobs";
 import { JobCard } from "@/components/job-card";
 import { JobFiltersForm } from "@/components/job-filters";
-import { PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -17,8 +18,8 @@ export default async function JobsPage({ searchParams }: PageProps<"/[locale]/jo
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:px-8">
-      <PageHeader icon="💼" title={dict.jobs.title} />
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+      <PageHeader icon={Briefcase} title={dict.jobs.title} />
       <Suspense fallback={<div className="skeleton h-64" />}>
         <JobResults searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
@@ -49,13 +50,11 @@ async function JobResults({
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
       <div className="space-y-4">
         <JobFiltersForm filters={filters} locale={locale} dict={dict} />
-        <p className="text-sm text-slate-500">{plural(dict.jobs.count, total, locale)}</p>
+        <p className="text-sm text-fg-subtle" aria-live="polite">{plural(dict.jobs.count, total, locale)}</p>
         {jobs.length === 0 ? (
-          <p className="card border-dashed p-8 text-center text-slate-500">
-            {dict.jobs.empty}
-          </p>
+          <EmptyState icon={SearchX} title={dict.jobs.empty} />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {jobs.map((job) => (
               <JobCard key={job.id} job={job} locale={locale} dict={dict} />
             ))}
@@ -64,18 +63,20 @@ async function JobResults({
         {pages > 1 && (
           <nav className="flex items-center justify-between pt-2 text-sm">
             {filters.page > 1 ? (
-              <Link href={pageHref(filters.page - 1)} className="link">
-                ← {dict.jobs.prev}
+              <Link href={pageHref(filters.page - 1)} className="btn btn-secondary btn-sm">
+                <ChevronLeft aria-hidden />
+                {dict.jobs.prev}
               </Link>
             ) : (
               <span />
             )}
-            <span className="text-slate-500">
+            <span className="font-mono text-xs tabular-nums text-fg-subtle">
               {t(dict.jobs.page, { page: filters.page })} / {pages}
             </span>
             {filters.page < pages ? (
-              <Link href={pageHref(filters.page + 1)} className="link">
-                {dict.jobs.next} →
+              <Link href={pageHref(filters.page + 1)} className="btn btn-secondary btn-sm">
+                {dict.jobs.next}
+                <ChevronRight aria-hidden />
               </Link>
             ) : (
               <span />
@@ -83,17 +84,18 @@ async function JobResults({
           </nav>
         )}
       </div>
-      <aside className="space-y-3">
+      <aside className="space-y-3 lg:sticky lg:top-[4.5rem] lg:self-start">
         <div className="card p-4 text-sm">
           <a
             href={`https://www.linkedin.com/jobs/search/?keywords=${linkedinQuery}&location=Serbia`}
             target="_blank"
             rel="noopener noreferrer"
-            className="link"
+            className="link inline-flex items-center gap-1.5"
           >
-            {dict.jobs.linkedin} ↗
+            {dict.jobs.linkedin}
+            <ExternalLink aria-hidden className="size-3.5" />
           </a>
-          <p className="mt-2 text-slate-500">{dict.jobs.linkedinHint}</p>
+          <p className="mt-2 text-fg-subtle">{dict.jobs.linkedinHint}</p>
         </div>
       </aside>
     </div>

@@ -1,3 +1,4 @@
+import { Award, Gauge, ThumbsUp, TrendingUp, type LucideIcon } from "lucide-react";
 import { ProgressBar, Stars, type BarColor } from "@/components/ui";
 
 export type ScoreLevel = "low" | "fair" | "good" | "great";
@@ -9,12 +10,17 @@ export function scoreLevel(score: number): ScoreLevel {
   return "low";
 }
 
-const LEVEL_STYLES: Record<ScoreLevel, { text: string; bg: string; bar: BarColor; emoji: string }> = {
-  low: { text: "text-rose-600", bg: "bg-rose-50 ring-rose-200", bar: "danger", emoji: "🌱" },
-  fair: { text: "text-amber-600", bg: "bg-amber-50 ring-amber-200", bar: "warning", emoji: "💪" },
-  good: { text: "text-brand-600", bg: "bg-brand-50 ring-brand-200", bar: "brand", emoji: "👍" },
-  great: { text: "text-emerald-600", bg: "bg-emerald-50 ring-emerald-200", bar: "success", emoji: "🏆" },
+const LEVEL_STYLES: Record<ScoreLevel, { text: string; tone: string; bar: BarColor; icon: LucideIcon }> = {
+  low: { text: "text-rose-400", tone: "tone-danger", bar: "danger", icon: TrendingUp },
+  fair: { text: "text-amber-400", tone: "tone-warning", bar: "warning", icon: Gauge },
+  good: { text: "text-brand-400", tone: "tone-brand", bar: "brand", icon: ThumbsUp },
+  great: { text: "text-emerald-400", tone: "tone-success", bar: "success", icon: Award },
 };
+
+/** Confetti is kept for big moments: a CV the review rates as excellent. */
+export function isTopScore(score: number | undefined): boolean {
+  return score !== undefined && scoreLevel(score) === "great";
+}
 
 export function levelStyles(score: number) {
   return LEVEL_STYLES[scoreLevel(score)];
@@ -28,9 +34,9 @@ export function formatScore(score: number) {
 export function ScoreBadge({ score }: { score: number }) {
   const styles = levelStyles(score);
   return (
-    <span className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-3 py-1.5 ring-2 ${styles.bg}`}>
+    <span className="inline-flex shrink-0 items-center gap-2 rounded-md bg-white/[0.04] px-2.5 py-1 ring-1 ring-inset ring-line">
       <Stars value={score} size="sm" />
-      <span className={`text-sm font-black tabular-nums ${styles.text}`}>{formatScore(score)}</span>
+      <span className={`font-mono text-sm font-medium tabular-nums ${styles.text}`}>{formatScore(score)}</span>
     </span>
   );
 }

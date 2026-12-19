@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
 import { aiError, aiSteps, LetterPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiOverlay, useAiTask } from "@/components/ai-task";
 import type { Locale } from "@/i18n/config";
@@ -34,7 +35,7 @@ export function LetterForm({
 }) {
   const router = useRouter();
   const { state, run, running } = useAiTask<{ href: string }, LetterPreview>("cover-letter");
-  const select = "field py-2 text-sm font-semibold";
+  const select = "field text-sm";
   const overlay =
     state.status === "running"
       ? state
@@ -57,8 +58,8 @@ export function LetterForm({
         if (result) router.push(result.href);
       }}
     >
-      <div className="grid grid-cols-2 gap-2 text-xs font-bold text-slate-500">
-        <label className="col-span-2 space-y-1">
+      <div className="grid grid-cols-2 gap-2 text-xs font-medium text-fg-subtle">
+        <label className="col-span-2 space-y-1.5">
           <span>{labels.tone}</span>
           <select name="tone" defaultValue="formal" className={select}>
             {TONES.map((tone) => (
@@ -68,7 +69,7 @@ export function LetterForm({
             ))}
           </select>
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span>{labels.length}</span>
           <select name="length" defaultValue="standard" className={select}>
             {LENGTHS.map((length) => (
@@ -78,7 +79,7 @@ export function LetterForm({
             ))}
           </select>
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span>{labels.language}</span>
           <select name="language" defaultValue={defaultLanguage} className={select}>
             {(["sr", "en"] as const).map((language) => (
@@ -90,7 +91,7 @@ export function LetterForm({
         </label>
       </div>
       <button type="submit" disabled={running || state.status === "done"} className="btn btn-ai w-full">
-        <span aria-hidden>✨</span>
+        <Sparkles aria-hidden />
         {labels.write}
       </button>
       {overlay && (
@@ -99,7 +100,7 @@ export function LetterForm({
         </AiOverlay>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm font-bold text-rose-600">
+        <p role="alert" className="text-sm text-rose-300">
           {aiError(ai, labels.errors, state.error)}
         </p>
       )}

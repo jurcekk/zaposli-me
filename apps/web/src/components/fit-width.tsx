@@ -16,7 +16,7 @@ export function FitWidth({ children, max = 0.9 }: { children: ReactNode; max?: n
   }, [max]);
   return (
     <div ref={box}>
-      <div className="mx-auto w-[595pt] shadow-md" style={{ zoom }}>
+      <div className="mx-auto w-[595pt] rounded-sm shadow-2xl shadow-black/50 ring-1 ring-white/10" style={{ zoom }}>
         {children}
       </div>
     </div>

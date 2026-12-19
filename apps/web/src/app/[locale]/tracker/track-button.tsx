@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BookmarkPlus, LoaderCircle } from "lucide-react";
 import { trackJob } from "./actions";
 
 export function TrackButton({ jobId, label, failed }: { jobId: string; label: string; failed: string }) {
@@ -17,12 +18,13 @@ export function TrackButton({ jobId, label, failed }: { jobId: string; label: st
             setError("error" in result);
           })
         }
-        className="btn btn-secondary btn-sm"
+        className="btn btn-secondary"
       >
+        {pending ? <LoaderCircle aria-hidden className="animate-spin" /> : <BookmarkPlus aria-hidden />}
         {label}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-rose-300">
           {failed}
         </p>
       )}

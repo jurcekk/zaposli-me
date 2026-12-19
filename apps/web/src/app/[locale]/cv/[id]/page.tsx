@@ -2,6 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleCheck,
+  Download,
+  FileSearch,
+  FileText,
+  Flame,
+  Lightbulb,
+  ListChecks,
+  Mail,
+  Pencil,
+  Sparkles,
+  Star,
+  Target,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
 import { CheckItem } from "@/components/check-item";
 import { CountUp } from "@/components/fx";
 import { AiBadge, IconTile, Stars } from "@/components/ui";
@@ -13,6 +33,7 @@ import { mentionsTechnology, resumeSkills, ResumeData } from "@/lib/resume/schem
 import { marketTechnologies, readReview, type Review } from "@/lib/resume/service";
 import { createClient } from "@/lib/supabase/server";
 import { levelStyles, ScoreBar, scoreLevel } from "../score";
+import { SetPrimaryButton } from "../set-primary-button";
 import { DeleteResumeButton, ReviewAgainButton } from "./review-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,8 +45,9 @@ export default async function CvReviewPage({ params }: PageProps<"/[locale]/cv/[
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
-      <Link href={`/${locale}/cv`} className="link text-sm">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <Link href={`/${locale}/cv`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+        <ArrowLeft aria-hidden className="size-4" />
         {dict.cv.review.back}
       </Link>
       <Suspense fallback={<div className="skeleton mt-6 h-72" />}>
@@ -76,37 +98,43 @@ async function ReviewContent({
   const errors: Record<string, string> = { ...text.errors };
 
   return (
-    <div className="mt-4 space-y-8">
+    <div className="mt-5 space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
-          <IconTile icon="📄" size="lg" className="animate-pop" />
-          <div className="min-w-0 space-y-1.5">
+          <IconTile icon={FileText} />
+          <div className="min-w-0 space-y-2">
             <h1 className="page-title">{resume.title || text.defaultTitle}</h1>
             <div className="flex flex-wrap gap-1.5">
+              {resume.is_primary && (
+                <span className="chip tone-brand" title={text.list.primaryHint}>
+                  <Star aria-hidden className="fill-current" />
+                  {text.review.primary}
+                </span>
+              )}
               {resume.role_category && (
-                <span className="chip bg-brand-100 text-brand-800">
+                <span className="chip tone-brand">
                   {t(text.review.inferred, {
                     category: dict.category[resume.role_category],
                     seniority: dict.seniority[resume.seniority ?? "unknown"],
                   })}
                 </span>
               )}
-              {review && (
-                <span className="chip bg-slate-100 text-slate-600">
-                  {t(text.review.reviewedAt, { date: formatDate(review.created_at, locale) ?? "" })}
-                </span>
-              )}
+              {review && <span className="chip">{t(text.review.reviewedAt, { date: formatDate(review.created_at, locale) ?? "" })}</span>}
             </div>
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          <Link href={`/${locale}/cv/${resume.id}/edit`} className="btn btn-primary btn-sm">
-            ✏️ {text.editor.edit}
+          {!resume.is_primary && <SetPrimaryButton resumeId={resume.id} label={text.list.makePrimary} hint={text.list.primaryHint} />}
+          <Link href={`/${locale}/cv/${resume.id}/edit`} className="btn btn-secondary btn-sm">
+            <Pencil aria-hidden />
+            {text.editor.edit}
           </Link>
           <a href={`/${locale}/cv/${resume.id}/export?format=pdf`} className="btn btn-secondary btn-sm">
+            <Download aria-hidden />
             PDF
           </a>
           <a href={`/${locale}/cv/${resume.id}/export?format=docx`} className="btn btn-secondary btn-sm">
+            <Download aria-hidden />
             DOCX
           </a>
           {review && (
@@ -126,11 +154,9 @@ async function ReviewContent({
       {review ? (
         <ReviewBody review={review} resume={resume} dict={dict} />
       ) : (
-        <div className="ai-card flex flex-col items-center gap-4 p-8 text-center">
-          <span aria-hidden className="animate-float text-5xl">
-            🔎
-          </span>
-          <p className="max-w-md font-bold text-slate-600">
+        <div className="ai-card flex flex-col items-center gap-4 px-6 py-10 text-center">
+          <IconTile icon={FileSearch} color="violet" size="lg" />
+          <p className="max-w-md text-fg-muted">
             {resume.source === "builder" && !resume.raw_text ? text.editor.emptyReviewHint : text.review.missing}
           </p>
           <ReviewAgainButton
@@ -146,63 +172,84 @@ async function ReviewContent({
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
-            <span aria-hidden>🎯</span>
-            {dict.tailor.list}
-          </h2>
-          {versions?.length ? (
-            <ul className="card divide-y-2 divide-slate-100">
-              {versions.map((version) => (
-                <li key={version.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <Link href={`/${locale}/cv/${resume.id}/tailored/${version.id}`} className="link">
-                    {version.job_title ?? dict.tailor.title}
-                  </Link>
-                  <span className="shrink-0 text-xs font-semibold text-slate-400">{formatDate(version.created_at, locale)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card border-dashed p-4 text-sm font-semibold text-slate-400">{dict.tailor.listEmpty}</p>
-          )}
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
-            <span aria-hidden>✉️</span>
-            {dict.letters.list}
-          </h2>
-          {letters?.length ? (
-            <ul className="card divide-y-2 divide-slate-100">
-              {letters.map((letter) => (
-                <li key={letter.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <Link href={`/${locale}/letters/${letter.id}`} className="link">
-                    {[letter.job_title, letter.company_name].filter(Boolean).join(" · ") || dict.letters.title}
-                  </Link>
-                  <span className="shrink-0 text-xs font-semibold text-slate-400">{formatDate(letter.created_at, locale)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="card border-dashed p-4 text-sm font-semibold text-slate-400">{dict.letters.listEmpty}</p>
-          )}
-        </section>
+        <DocumentList
+          icon={<Target aria-hidden className="size-4 text-fg-subtle" />}
+          title={dict.tailor.list}
+          empty={dict.tailor.listEmpty}
+          items={(versions ?? []).map((version) => ({
+            id: version.id,
+            href: `/${locale}/cv/${resume.id}/tailored/${version.id}`,
+            label: version.job_title ?? dict.tailor.title,
+            date: formatDate(version.created_at, locale),
+          }))}
+        />
+        <DocumentList
+          icon={<Mail aria-hidden className="size-4 text-fg-subtle" />}
+          title={dict.letters.list}
+          empty={dict.letters.listEmpty}
+          items={(letters ?? []).map((letter) => ({
+            id: letter.id,
+            href: `/${locale}/letters/${letter.id}`,
+            label: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") || dict.letters.title,
+            date: formatDate(letter.created_at, locale),
+          }))}
+        />
       </div>
     </div>
+  );
+}
+
+/** Documents made from this CV (tailored versions, cover letters). */
+function DocumentList({
+  icon,
+  title,
+  empty,
+  items,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  empty: string;
+  items: { id: string; href: string; label: string; date: string | null }[];
+}) {
+  return (
+    <section className="space-y-3">
+      <h2 className="section-title flex items-center gap-2">
+        {icon}
+        {title}
+      </h2>
+      {items.length ? (
+        <ul className="card divide-y divide-line">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={item.href}
+                className="group flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-raised"
+              >
+                <span className="min-w-0 truncate font-medium text-fg group-hover:text-brand-300">{item.label}</span>
+                <span className="shrink-0 font-mono text-xs text-fg-subtle">{item.date}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-xl border border-dashed border-line-strong p-4 text-sm text-fg-subtle">{empty}</p>
+      )}
+    </section>
   );
 }
 
 type ResumeWithText = { raw_text: string | null; data: unknown; role_category: string | null };
 
 const PRIORITY_STYLES = {
-  high: { chip: "bg-rose-100 text-rose-700", icon: "🔥" },
-  medium: { chip: "bg-amber-100 text-amber-800", icon: "⚡" },
-  low: { chip: "bg-slate-100 text-slate-600", icon: "💡" },
+  high: { chip: "tone-danger", icon: Flame },
+  medium: { chip: "tone-warning", icon: Zap },
+  low: { chip: "", icon: Lightbulb },
 } as const;
 
 async function ReviewBody({ review, resume, dict }: { review: Review; resume: ResumeWithText; dict: Dictionary }) {
   const text = dict.cv.review;
   const styles = levelStyles(review.overall);
+  const LevelIcon = styles.icon;
   const level = scoreLevel(review.overall);
   const market = await marketTechnologies(resume.role_category as Parameters<typeof marketTechnologies>[0]);
   const parsed = ResumeData.safeParse(resume.data);
@@ -211,51 +258,49 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
 
   return (
     <>
-      <section className="ai-card grid gap-6 p-6 md:grid-cols-[260px_1fr]">
-        <div className={`relative flex flex-col items-center justify-center gap-2 rounded-3xl p-6 text-center ring-2 ${styles.bg}`}>
+      <section className="ai-card grid gap-6 p-5 sm:p-6 md:grid-cols-[240px_1fr]">
+        <div className="relative flex flex-col items-center justify-center gap-2 rounded-lg bg-canvas/60 p-6 text-center ring-1 ring-inset ring-line">
           <AiBadge className="absolute left-3 top-3" />
-          <span aria-hidden className="animate-pop text-4xl">
-            {styles.emoji}
+          <span aria-hidden className={`mb-1 flex size-10 items-center justify-center rounded-full ${styles.tone}`}>
+            <LevelIcon className="size-5" strokeWidth={1.75} />
           </span>
-          <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{text.score}</p>
-          <p className={`text-6xl font-black tabular-nums ${styles.text}`}>
+          <p className="eyebrow">{text.score}</p>
+          <p className={`text-5xl font-semibold tracking-tight tabular-nums ${styles.text}`}>
             <CountUp value={review.overall} decimals={1} />
           </p>
           <Stars value={review.overall} size="md" />
-          <p className="text-sm font-bold text-slate-500">{text.outOf}</p>
-          <p className={`mt-1 text-base font-black ${styles.text}`}>{text.levels[level]}</p>
-          <p className="text-sm font-semibold text-slate-600">{text.cheer[level]}</p>
+          <p className="text-xs text-fg-subtle">{text.outOf}</p>
+          <p className={`mt-2 font-semibold ${styles.text}`}>{text.levels[level]}</p>
+          <p className="text-sm text-fg-muted">{text.cheer[level]}</p>
         </div>
         <div className="space-y-5">
-          <h2 className="text-xl font-black text-slate-800">{text.categoriesTitle}</h2>
+          <h2 className="section-title">{text.categoriesTitle}</h2>
           {review.categories.map((category, i) => (
-            <div key={category.key} className="animate-rise space-y-1.5" style={{ animationDelay: `${i * 80}ms` }}>
+            <div key={category.key} className="animate-rise space-y-2" style={{ animationDelay: `${i * 50}ms` }}>
               <div className="flex items-center justify-between gap-3">
-                <span className="font-extrabold text-slate-700">{text.categories[category.key]}</span>
+                <span className="text-sm font-medium text-fg">{text.categories[category.key]}</span>
                 <span className="flex items-center gap-2">
                   <Stars value={category.score} size="sm" />
-                  <span className="text-sm font-black tabular-nums text-slate-500">{category.score}/5</span>
+                  <span className="font-mono text-xs tabular-nums text-fg-subtle">{category.score}/5</span>
                 </span>
               </div>
               <ScoreBar score={category.score} />
-              <p className="text-sm text-slate-600">{category.summary}</p>
+              <p className="text-sm text-fg-muted">{category.summary}</p>
             </div>
           ))}
         </div>
       </section>
 
       {review.strengths.length > 0 && (
-        <section className="card space-y-3 border-emerald-200 bg-emerald-50/40 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-black text-emerald-800">
-            <span aria-hidden>💪</span>
+        <section className="card space-y-3 p-5">
+          <h2 className="section-title flex items-center gap-2">
+            <CircleCheck aria-hidden className="size-4 text-emerald-400" />
             {text.strengths}
           </h2>
           <ul className="grid gap-2 sm:grid-cols-2">
             {review.strengths.map((strength) => (
-              <li key={strength} className="flex gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-slate-700">
-                <span className="text-emerald-500" aria-hidden>
-                  ✔
-                </span>
+              <li key={strength} className="flex gap-2 rounded-lg bg-raised px-3 py-2 text-sm text-fg-muted">
+                <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-400" />
                 <span>{strength}</span>
               </li>
             ))}
@@ -265,42 +310,45 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
-            <span aria-hidden>🚀</span>
+          <h2 className="section-title flex items-center gap-2">
+            <Sparkles aria-hidden className="size-4 text-violet-300" />
             {text.suggestions}
           </h2>
           <AiBadge />
         </div>
-        <p className="text-sm font-semibold text-slate-500">{text.placeholderNote}</p>
+        <p className="text-sm text-fg-subtle">{text.placeholderNote}</p>
         <ol className="space-y-3">
           {review.suggestions.map((suggestion, index) => {
             const priority = PRIORITY_STYLES[suggestion.priority];
+            const PriorityIcon = priority.icon;
             return (
-              <li key={index} className="ai-card space-y-3 p-5">
-                <div className="flex flex-wrap items-center gap-2">
+              <li key={index} className="card space-y-3 p-5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className={`chip ${priority.chip}`}>
-                    {priority.icon} {text.priority[suggestion.priority]}
+                    <PriorityIcon aria-hidden />
+                    {text.priority[suggestion.priority]}
                   </span>
-                  <span className="chip bg-violet-50 text-violet-700">{text.categories[suggestion.category]}</span>
+                  <span className="chip">{text.categories[suggestion.category]}</span>
                 </div>
-                <p className="font-bold text-slate-700">{suggestion.issue}</p>
+                <p className="font-medium text-fg">{suggestion.issue}</p>
                 {(suggestion.before || suggestion.after) && (
                   <div className="grid items-stretch gap-2 text-sm md:grid-cols-[1fr_auto_1fr]">
                     {suggestion.before && (
-                      <div className="rounded-2xl border-2 border-rose-100 bg-rose-50/60 p-3">
-                        <p className="mb-1 text-xs font-extrabold uppercase tracking-wide text-rose-600">{text.before}</p>
-                        <p className="whitespace-pre-line text-slate-600">{suggestion.before}</p>
+                      <div className="rounded-lg border border-rose-400/20 bg-rose-500/[0.05] p-3">
+                        <p className="eyebrow mb-1 text-rose-300">{text.before}</p>
+                        <p className="whitespace-pre-line text-fg-muted">{suggestion.before}</p>
                       </div>
                     )}
                     {suggestion.before && suggestion.after && (
-                      <span aria-hidden className="hidden self-center text-2xl text-violet-400 md:block">
-                        ➜
+                      <span aria-hidden className="flex items-center justify-center text-fg-subtle">
+                        <ArrowRight className="hidden size-4 md:block" />
+                        <ArrowDown className="size-4 md:hidden" />
                       </span>
                     )}
                     {suggestion.after && (
-                      <div className="rounded-2xl border-2 border-emerald-100 bg-emerald-50/60 p-3 md:col-start-3">
-                        <p className="mb-1 text-xs font-extrabold uppercase tracking-wide text-emerald-600">{text.after}</p>
-                        <p className="whitespace-pre-line font-semibold text-slate-800">{suggestion.after}</p>
+                      <div className="rounded-lg border border-emerald-400/20 bg-emerald-500/[0.05] p-3 md:col-start-3">
+                        <p className="eyebrow mb-1 text-emerald-300">{text.after}</p>
+                        <p className="whitespace-pre-line text-fg">{suggestion.after}</p>
                       </div>
                     )}
                   </div>
@@ -313,11 +361,11 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="card space-y-3 p-5">
-          <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
-            <span aria-hidden>🧾</span>
+          <h2 className="section-title flex items-center gap-2">
+            <ListChecks aria-hidden className="size-4 text-fg-subtle" />
             {text.checksTitle}
           </h2>
-          <ul className="space-y-1.5 text-sm">
+          <ul className="space-y-2 text-sm text-fg-muted">
             {review.checks.map((check) => (
               <CheckItem key={check.key} check={check} dict={dict} />
             ))}
@@ -325,17 +373,15 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
         </div>
         {market.technologies.length > 0 && (
           <div className="card space-y-3 p-5">
-            <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
-              <span aria-hidden>📈</span>
+            <h2 className="section-title flex items-center gap-2">
+              <TrendingUp aria-hidden className="size-4 text-fg-subtle" />
               {t(text.marketTitle, { category: market.scope ? dict.category[market.scope] : "IT" })}
             </h2>
-            <p className="text-xs font-semibold text-slate-500">{t(text.marketNote, { jobs: market.jobs })}</p>
+            <p className="text-xs text-fg-subtle">{t(text.marketNote, { jobs: market.jobs })}</p>
             <ul className="flex flex-wrap gap-1.5">
               {market.technologies.map(({ technology }) => (
-                <li
-                  key={technology}
-                  className={`chip ${hasSkill(technology) ? "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-200" : "bg-slate-100 text-slate-500"}`}
-                >
+                <li key={technology} className={`chip ${hasSkill(technology) ? "tone-success" : ""}`}>
+                  {hasSkill(technology) && <Check aria-hidden />}
                   {technology}
                 </li>
               ))}
@@ -344,8 +390,8 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
         )}
       </section>
 
-      <p className="flex items-center gap-2 text-xs font-semibold text-slate-400">
-        <span aria-hidden>✨</span>
+      <p className="flex items-center gap-2 text-xs text-fg-subtle">
+        <Sparkles aria-hidden className="size-3.5 text-violet-300" />
         {text.aiNote}
       </p>
     </>

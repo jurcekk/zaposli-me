@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowLeft, Scissors } from "lucide-react";
+import { IconTile } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -19,8 +21,8 @@ export default async function TailoredCvPage({ params }: PageProps<"/[locale]/cv
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <Suspense fallback={<p className="text-sm text-fg-subtle">{dict.common.loading}</p>}>
         <Tailored params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -50,17 +52,16 @@ async function Tailored({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <Link href={`/${locale}/cv/${id}`} className="link text-sm">
+      <div className="space-y-3">
+        <Link href={`/${locale}/cv/${id}`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+          <ArrowLeft aria-hidden className="size-4" />
           {editor.back}
         </Link>
-        <div className="flex items-center gap-3 pt-1">
-          <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl ring-2 ring-violet-200">
-            ✂️
-          </span>
+        <div className="flex items-center gap-3">
+          <IconTile icon={Scissors} color="violet" />
           <h1 className="page-title">{dict.tailor.title}</h1>
         </div>
-        <p className="text-sm font-semibold text-slate-600">
+        <p className="text-sm text-fg-muted">
           {t(dict.tailor.for, { job: job ? `${job.title} · ${job.company_name}` : (version.jobTitle ?? "") })}
           {job && (
             <>
