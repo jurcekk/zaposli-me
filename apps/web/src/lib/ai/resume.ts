@@ -1,8 +1,8 @@
 import "server-only";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai, SERBIAN_STYLE } from "@/lib/ai/client";
+import { MODELS, SERBIAN_STYLE } from "@/lib/ai/client";
+import { generate, type AiProgress } from "@/lib/ai/structured";
 import { REVIEW_CATEGORIES, type CheckResult } from "@/lib/resume/checks";
 import { ParsedResume } from "@/lib/resume/schema";
 
@@ -14,15 +14,19 @@ Copy the CV's own words: do not translate, shorten, fix or improve anything, and
 the text. Keep one bullet per item as written. If the text came from a PDF, lines may be broken or columns mixed:
 put each piece where it belongs. Leave a value null (or a list empty) when the CV doesn't state it.`;
 
-export async function parseResume(text: string): Promise<ParsedResume> {
-  const response = await openai().responses.parse({
-    model: MODELS.fast,
-    instructions: PARSE_PROMPT,
-    input: text,
-    text: { format: zodTextFormat(ParsedResume, "parsed_resume") },
-  });
-  if (!response.output_parsed) throw new Error("The model returned no parsed CV");
-  return response.output_parsed;
+export async function parseResume(text: string, progress?: AiProgress): Promise<ParsedResume> {
+  return generate(
+    {
+      schema: ParsedResume,
+      name: "parsed_resume",
+      model: MODELS.fast,
+      instructions: PARSE_PROMPT,
+      input: text,
+      // The structured CV repeats the text with JSON keys around it
+      expectedChars: Math.round(text.length * 1.35) + 800,
+    },
+    progress,
+  );
 }
 
 // -- Review -------------------------------------------------------------------------------
@@ -97,7 +101,7 @@ function describeChecks(checks: CheckResult[]): string {
     .join("\n");
 }
 
-export async function reviewResume(input: ReviewInput): Promise<ReviewOutput> {
+export async function reviewResume(input: ReviewInput, progress?: AiProgress): Promise<ReviewOutput> {
   const market = input.market.length
     ? input.market.map((item) => `${item.technology} (${item.jobs})`).join(", ")
     : "not enough data";
@@ -110,14 +114,17 @@ export async function reviewResume(input: ReviewInput): Promise<ReviewOutput> {
     `CV text:\n"""\n${input.text}\n"""`,
   ].join("\n\n");
 
-  const response = await openai().responses.parse({
-    model: MODELS.smart,
-    instructions: `${REVIEW_PROMPT}\n${SERBIAN_STYLE}`,
-    input: prompt,
-    text: { format: zodTextFormat(ReviewOutput, "cv_review") },
-  });
-  if (!response.output_parsed) throw new Error("The model returned no review");
-  return response.output_parsed;
+  return generate(
+    {
+      schema: ReviewOutput,
+      name: "cv_review",
+      model: MODELS.smart,
+      instructions: `${REVIEW_PROMPT}\n${SERBIAN_STYLE}`,
+      input: prompt,
+      expectedChars: 3800, // measured: 3.3k-4.2k
+    },
+    progress,
+  );
 }
 
 export function clampScore(value: number, cap: number): number {

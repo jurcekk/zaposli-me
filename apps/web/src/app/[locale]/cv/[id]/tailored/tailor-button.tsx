@@ -1,42 +1,53 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { aiError, aiSteps, TailorPreviewView, type AiDict } from "@/components/ai-previews";
+import { AiOverlay, useAiTask } from "@/components/ai-task";
 import type { Locale } from "@/i18n/config";
-import { tailorForJob, type TailorError } from "./actions";
+import type { TailorPreview } from "@/lib/ai/previews";
 
+/** Tailors the primary CV to a job, showing each proposed change as it is written, then opens the result. */
 export function TailorButton({
   jobId,
   locale,
   labels,
+  ai,
 }: {
   jobId: string;
   locale: Locale;
-  labels: { button: string; pending: string; errors: Record<TailorError, string> };
+  labels: { button: string; errors: Record<string, string> };
+  ai: AiDict;
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const { state, run, running } = useAiTask<{ href: string }, TailorPreview>("tailor");
+  const overlay =
+    state.status === "running"
+      ? state
+      : state.status === "done" // until the next page opens
+        ? { status: "running" as const, step: "save", phase: "working" as const, progress: 1, partial: null }
+        : null;
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <button
         type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            setError(null);
-            const result = await tailorForJob({ jobId, locale });
-            if ("error" in result) setError(labels.errors[result.error]);
-            else router.push(`/${locale}/cv/${result.resumeId}/tailored/${result.versionId}`);
-          })
-        }
-        className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+        disabled={running || state.status === "done"}
+        onClick={async () => {
+          const result = await run({ jobId, locale });
+          if (result) router.push(result.href);
+        }}
+        className="btn btn-ai w-full"
       >
-        {pending ? labels.pending : labels.button}
+        <span aria-hidden>✨</span>
+        {labels.button}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
+      {overlay && (
+        <AiOverlay state={overlay} steps={aiSteps(ai, "tailor")} phases={ai.phases}>
+          {overlay.partial && overlay.partial.changes > 0 && <TailorPreviewView data={overlay.partial} ai={ai} />}
+        </AiOverlay>
+      )}
+      {state.status === "error" && (
+        <p role="alert" className="text-sm font-bold text-rose-600">
+          {aiError(ai, labels.errors, state.error)}
         </p>
       )}
     </div>

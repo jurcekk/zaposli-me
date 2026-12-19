@@ -17,13 +17,16 @@ export default function CrawlerError({ error, retry }: { error: unknown; retry: 
   }, [error]);
 
   return (
-    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-900">
-      <h2 className="font-semibold">{text.title}</h2>
+    <div role="alert" className="rounded-3xl border-2 border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">
+      <h2 className="flex items-center gap-2 text-lg font-black">
+        <span aria-hidden>😬</span>
+        {text.title}
+      </h2>
       <p className="mt-1">{text.text}</p>
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-3 rounded-md bg-white px-3 py-1.5 font-medium text-red-900 ring-1 ring-red-300 hover:bg-red-100"
+        className="btn btn-secondary btn-sm mt-4"
       >
         {text.retry}
       </button>

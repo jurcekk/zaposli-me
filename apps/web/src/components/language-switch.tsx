@@ -12,7 +12,12 @@ function Switch({ label }: { label: string }) {
   const query = searchParams.toString();
   const href = `/${[target, ...rest].join("/")}${query ? `?${query}` : ""}`;
   return (
-    <Link href={href} className="text-sm text-slate-500 hover:text-slate-900" hrefLang={target}>
+    <Link
+      href={href}
+      hrefLang={target}
+      className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+    >
+      <span aria-hidden>🌐</span>
       {label}
     </Link>
   );
@@ -20,7 +25,7 @@ function Switch({ label }: { label: string }) {
 
 export function LanguageSwitch({ label }: { label: string }) {
   return (
-    <Suspense fallback={<span className="text-sm text-slate-400">{label}</span>}>
+    <Suspense fallback={<span className="px-2 py-1.5 text-sm font-bold text-slate-400">🌐 {label}</span>}>
       <Switch label={label} />
     </Suspense>
   );

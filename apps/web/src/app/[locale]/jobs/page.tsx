@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { filtersToSearchParams, listJobs, PAGE_SIZE, parseFilters } from "@/lib/jobs";
 import { JobCard } from "@/components/job-card";
 import { JobFiltersForm } from "@/components/job-filters";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -16,9 +17,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/[locale]/jo
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">{dict.jobs.title}</h1>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.jobs.loading}</p>}>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 lg:px-8">
+      <PageHeader icon="💼" title={dict.jobs.title} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <JobResults searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -50,7 +51,7 @@ async function JobResults({
         <JobFiltersForm filters={filters} locale={locale} dict={dict} />
         <p className="text-sm text-slate-500">{plural(dict.jobs.count, total, locale)}</p>
         {jobs.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500">
+          <p className="card border-dashed p-8 text-center text-slate-500">
             {dict.jobs.empty}
           </p>
         ) : (
@@ -63,7 +64,7 @@ async function JobResults({
         {pages > 1 && (
           <nav className="flex items-center justify-between pt-2 text-sm">
             {filters.page > 1 ? (
-              <Link href={pageHref(filters.page - 1)} className="text-indigo-700 hover:underline">
+              <Link href={pageHref(filters.page - 1)} className="link">
                 ← {dict.jobs.prev}
               </Link>
             ) : (
@@ -73,7 +74,7 @@ async function JobResults({
               {t(dict.jobs.page, { page: filters.page })} / {pages}
             </span>
             {filters.page < pages ? (
-              <Link href={pageHref(filters.page + 1)} className="text-indigo-700 hover:underline">
+              <Link href={pageHref(filters.page + 1)} className="link">
                 {dict.jobs.next} →
               </Link>
             ) : (
@@ -83,12 +84,12 @@ async function JobResults({
         )}
       </div>
       <aside className="space-y-3">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+        <div className="card p-4 text-sm">
           <a
             href={`https://www.linkedin.com/jobs/search/?keywords=${linkedinQuery}&location=Serbia`}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-indigo-700 hover:underline"
+            className="link"
           >
             {dict.jobs.linkedin} ↗
           </a>

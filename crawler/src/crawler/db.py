@@ -51,9 +51,12 @@ def update_run(conn: psycopg.Connection, run_id: str, stats: dict[str, Any]) -> 
 
 # -- raw_postings ------------------------------------------------------------
 def raw_seen_recently(conn: psycopg.Connection, url: str, days: int = 7) -> bool:
-    """Whether this posting's details were fetched in the last N days (so we skip refetching)."""
+    """Whether this posting's details were fetched in the last N days (so we skip refetching).
+
+    Postings fetched before the app kept the published (Markdown) version are fetched again once."""
     row = conn.execute(
-        "select 1 from raw_postings where url = %s and fetched_at > now() - make_interval(days => %s)",
+        """select 1 from raw_postings
+           where url = %s and fetched_at > now() - make_interval(days => %s) and content_markdown is not null""",
         (url, days),
     ).fetchone()
     return row is not None
@@ -83,21 +86,23 @@ def touch_seen(conn: psycopg.Connection, url: str) -> None:
 def upsert_raw(conn: psycopg.Connection, p: Posting) -> bool:
     """Store a raw posting. Returns True if it is new or its content changed (needs AI processing)."""
     row = conn.execute(
-        """insert into raw_postings (source, url, external_id, company_name, title, meta, content_text, content_hash)
-           values (%s, %s, %s, %s, %s, %s, %s, %s)
+        """insert into raw_postings
+             (source, url, external_id, company_name, title, meta, content_text, content_markdown, content_hash)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
            on conflict (url) do update set
              fetched_at = now(),
              title = excluded.title,
              company_name = excluded.company_name,
              meta = excluded.meta,
              content_text = excluded.content_text,
+             content_markdown = excluded.content_markdown,
              content_hash = excluded.content_hash,
              processed_at = case when raw_postings.content_hash is distinct from excluded.content_hash
                                  then null else raw_postings.processed_at end
            returning processed_at""",
         (
             p.source, p.url, p.external_id, p.company_name, p.title,
-            Jsonb(p.meta), p.content_text, p.content_hash,
+            Jsonb(p.meta), p.content_text, p.content_markdown, p.content_hash,
         ),
     ).fetchone()
     return row["processed_at"] is None

@@ -40,7 +40,7 @@ type Labels = {
 function Check({ name, value, label, checked }: { name: string; value?: string; label: string; checked: boolean }) {
   return (
     <label className="flex items-center gap-2 text-sm text-slate-700">
-      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="h-4 w-4 rounded border-slate-300" />
+      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="size-5 shrink-0 accent-brand-600" />
       {label}
     </label>
   );
@@ -67,28 +67,28 @@ export function SettingsForm({
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, null);
   return (
     <form action={action} className="space-y-6">
-      <section id="target" className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <section id="target" className="card space-y-4 p-6">
         <div>
-          <h2 className="font-semibold">{labels.target}</h2>
+          <h2 className="font-bold">{labels.target}</h2>
           <p className="text-sm text-slate-500">{labels.targetHint}</p>
           {fromCv && (
-            <p className="mt-2 rounded-md bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
-              {labels.fromCv} <span className="font-medium">{fromCv}</span>
+            <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">
+              {labels.fromCv} <span className="font-semibold">{fromCv}</span>
             </p>
           )}
         </div>
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">{labels.role}</span>
+          <span className="font-semibold">{labels.role}</span>
           <input
             name="role"
             defaultValue={values.role}
             maxLength={120}
             placeholder={labels.rolePlaceholder}
-            className="block w-full rounded-md border border-slate-300 px-3 py-2"
+            className="field w-full"
           />
         </label>
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{labels.categories}</legend>
+          <legend className="text-sm font-semibold">{labels.categories}</legend>
           <p className="text-xs text-slate-500">{labels.categoriesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {categories.map((category) => (
@@ -103,8 +103,8 @@ export function SettingsForm({
           </div>
         </fieldset>
         <label className="block space-y-1 text-sm">
-          <span className="font-medium">{labels.seniority}</span>
-          <select name="seniority" defaultValue={values.seniority} className="block w-full max-w-xs rounded-md border border-slate-300 px-3 py-2">
+          <span className="font-semibold">{labels.seniority}</span>
+          <select name="seniority" defaultValue={values.seniority} className="field w-full max-w-xs">
             <option value="">{labels.anySeniority}</option>
             {seniorities.map((option) => (
               <option key={option.value} value={option.value}>
@@ -115,13 +115,13 @@ export function SettingsForm({
         </label>
       </section>
 
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+      <section className="card space-y-4 p-6">
         <div>
-          <h2 className="font-semibold">{labels.matching}</h2>
+          <h2 className="font-bold">{labels.matching}</h2>
           <p className="text-sm text-slate-500">{labels.matchingHint}</p>
         </div>
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{labels.cities}</legend>
+          <legend className="text-sm font-semibold">{labels.cities}</legend>
           <p className="text-xs text-slate-500">{labels.citiesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {cities.map((city) => (
@@ -130,7 +130,7 @@ export function SettingsForm({
           </div>
         </fieldset>
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{labels.workModes}</legend>
+          <legend className="text-sm font-semibold">{labels.workModes}</legend>
           <p className="text-xs text-slate-500">{labels.workModesHint}</p>
           <div className="flex flex-wrap gap-4">
             {workModes.map((mode) => (
@@ -145,7 +145,7 @@ export function SettingsForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+          className="btn btn-primary"
         >
           {pending ? labels.saving : labels.save}
         </button>

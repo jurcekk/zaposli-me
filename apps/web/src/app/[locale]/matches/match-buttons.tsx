@@ -1,66 +1,108 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { aiError, aiSteps, BatchPreviewView, MatchPreviewView, type AiDict } from "@/components/ai-previews";
+import { AiLoader, AiOverlay, useAiTask } from "@/components/ai-task";
+import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
-import { checkJobMatch, findMatches } from "./actions";
+import { fill } from "@/i18n/fill";
+import type { BatchPreview, MatchPreview } from "@/lib/ai/previews";
 
-type Labels = { idle: string; pending: string; errors: Record<"auth" | "no_key" | "service" | "failed", string> };
+type Labels = { idle: string; errors: Record<string, string> };
 
-function useMatchAction() {
-  const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
-  return { pending, message, setMessage, startTransition };
-}
-
-export function FindMatchesButton({ locale, labels, found, noneNew }: { locale: Locale; labels: Labels; found: string; noneNew: string }) {
-  const { pending, message, setMessage, startTransition } = useMatchAction();
+/** Scores up to ten new jobs against the primary CV, showing each score as it lands. */
+export function FindMatchesButton({ locale, labels, found, noneNew, ai }: { locale: Locale; labels: Labels; found: string; noneNew: string; ai: AiDict }) {
+  const router = useRouter();
+  const { state, run, running } = useAiTask<{ scored: number }, BatchPreview>("find-matches");
+  const [message, setMessage] = useState<string | null>(null);
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <button
         type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            setMessage(null);
-            const result = await findMatches({ locale });
-            if (result && "error" in result) setMessage({ text: labels.errors[result.error], error: true });
-            else if (result) setMessage({ text: result.scored ? found.replace("{count}", String(result.scored)) : noneNew, error: false });
-          })
-        }
-        className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+        disabled={running}
+        onClick={async () => {
+          setMessage(null);
+          const result = await run({ locale });
+          if (!result) return;
+          setMessage(result.scored ? fill(found, { count: result.scored }) : noneNew);
+          if (result.scored) celebrate();
+          router.refresh();
+        }}
+        className="btn btn-ai"
       >
-        {pending ? labels.pending : labels.idle}
+        <span aria-hidden>✨</span>
+        {labels.idle}
       </button>
-      {message && (
-        <p role={message.error ? "alert" : "status"} className={`text-sm ${message.error ? "text-red-700" : "text-slate-600"}`}>
-          {message.text}
+      {state.status === "running" && (
+        <AiOverlay state={state} steps={aiSteps(ai, "find-matches")} phases={ai.phases}>
+          {state.partial && state.partial.items.length > 0 && <BatchPreviewView data={state.partial} ai={ai} />}
+        </AiOverlay>
+      )}
+      {state.status === "error" ? (
+        <p role="alert" className="text-sm font-bold text-rose-600">
+          {aiError(ai, labels.errors, state.error)}
         </p>
+      ) : (
+        message && (
+          <p role="status" className="animate-pop text-sm font-bold text-emerald-600">
+            🎉 {message}
+          </p>
+        )
       )}
     </div>
   );
 }
 
-export function CheckMatchButton({ jobId, locale, labels }: { jobId: string; locale: Locale; labels: Labels }) {
-  const { pending, message, setMessage, startTransition } = useMatchAction();
+/** The job page's match test: the loader takes the card's place and shows each requirement as it is checked. */
+export function CheckMatchButton({
+  jobId,
+  locale,
+  labels,
+  title,
+  hint,
+  ai,
+}: {
+  jobId: string;
+  locale: Locale;
+  labels: Labels;
+  title: string;
+  hint: string;
+  ai: AiDict;
+}) {
+  const router = useRouter();
+  const { state, run } = useAiTask<{ scored: number }, MatchPreview>("job-match");
+  if (state.status === "running" || state.status === "done") {
+    // "done" keeps the loader until the refreshed page shows the result
+    const running = state.status === "running" ? state : { status: "running" as const, step: "score", phase: "writing" as const, progress: 1, partial: null };
+    return (
+      <AiLoader state={running} steps={aiSteps(ai, "job-match")} phases={ai.phases}>
+        {running.partial && running.partial.requirements.length > 0 && <MatchPreviewView data={running.partial} ai={ai} />}
+      </AiLoader>
+    );
+  }
   return (
-    <div className="space-y-1">
+    <div className="ai-card space-y-3 p-5">
+      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
+        <span aria-hidden>🎯</span>
+        {title}
+      </p>
+      <p className="text-sm font-semibold text-slate-500">{hint}</p>
       <button
         type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            setMessage(null);
-            const result = await checkJobMatch({ jobId, locale });
-            if (result && "error" in result) setMessage({ text: labels.errors[result.error], error: true });
-          })
-        }
-        className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
+        onClick={async () => {
+          if (!(await run({ jobId, locale }))) return;
+          celebrate({ particles: 90 });
+          router.refresh();
+        }}
+        className="btn btn-ai w-full"
       >
-        {pending ? labels.pending : labels.idle}
+        <span aria-hidden>✨</span>
+        {labels.idle}
       </button>
-      {message && (
-        <p role="alert" className="text-sm text-red-700">
-          {message.text}
+      {state.status === "error" && (
+        <p role="alert" className="text-sm font-bold text-rose-600">
+          {aiError(ai, labels.errors, state.error)}
         </p>
       )}
     </div>

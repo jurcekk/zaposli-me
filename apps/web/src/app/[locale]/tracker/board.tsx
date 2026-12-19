@@ -2,8 +2,19 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type DragEvent } from "react";
+import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
 import { daysUntil, STATUSES, type ApplicationStatus } from "@/lib/tracker/board";
+
+/** Each column's color and icon; moving a job to an interview or an offer is worth a celebration. */
+const COLUMNS: Record<ApplicationStatus, { icon: string; box: string; title: string; over: string }> = {
+  saved: { icon: "📌", box: "bg-slate-100", title: "text-slate-600", over: "ring-slate-300" },
+  applied: { icon: "📨", box: "bg-brand-50", title: "text-brand-700", over: "ring-brand-300" },
+  interview: { icon: "🗣️", box: "bg-violet-50", title: "text-violet-700", over: "ring-violet-300" },
+  offer: { icon: "🎉", box: "bg-emerald-50", title: "text-emerald-700", over: "ring-emerald-300" },
+  rejected: { icon: "🌧️", box: "bg-rose-50", title: "text-rose-700", over: "ring-rose-300" },
+};
+const CELEBRATE: readonly ApplicationStatus[] = ["interview", "offer"];
 import { addApplication, deleteApplication, moveApplication, updateApplication } from "./actions";
 
 export type BoardItem = {
@@ -53,7 +64,7 @@ function Reminder({ remindAt, labels }: { remindAt: string; labels: BoardLabels 
   const days = daysUntil(remindAt, new Date());
   const text = days === 0 ? labels.remindToday : days > 0 ? labels.remindIn.replace("{days}", String(days)) : labels.remindOverdue;
   const tone = days <= 0 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600";
-  return <span className={`rounded px-1.5 py-0.5 text-xs ${tone}`}>{text}</span>;
+  return <span className={`chip ${tone}`}>⏰ {text}</span>;
 }
 
 function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Locale; labels: BoardLabels; onMove: (status: ApplicationStatus) => void }) {
@@ -71,22 +82,22 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
     <li
       draggable
       onDragStart={(event) => event.dataTransfer.setData("text/plain", item.id)}
-      className="cursor-grab space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm active:cursor-grabbing"
+      className="card animate-pop cursor-grab space-y-2 p-3 text-sm transition-transform hover:-translate-y-0.5 active:cursor-grabbing"
     >
       <div>
-        <p className="font-medium text-slate-900">{item.title}</p>
-        <p className="text-slate-600">{item.company}</p>
+        <p className="font-extrabold leading-snug text-slate-800">{item.title}</p>
+        <p className="font-semibold text-slate-500">{item.company}</p>
       </div>
       {item.remindAt && <Reminder remindAt={item.remindAt} labels={labels} />}
       {links.length > 0 && (
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
           {links.map((link) =>
             link.external ? (
-              <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-700 hover:underline">
+              <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer nofollow" className="link">
                 {link.label} ↗
               </a>
             ) : (
-              <Link key={link.label} href={link.href} className="text-indigo-700 hover:underline">
+              <Link key={link.label} href={link.href} className="link">
                 {link.label}
               </Link>
             ),
@@ -98,7 +109,7 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
           aria-label={labels.moveTo}
           value={item.status}
           onChange={(event) => onMove(event.target.value as ApplicationStatus)}
-          className="min-w-0 flex-1 rounded border border-slate-200 px-1.5 py-1 text-xs"
+          className="field px-2.5 py-1 rounded-xl min-w-0 flex-1 text-xs"
         >
           {STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -106,7 +117,7 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
             </option>
           ))}
         </select>
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-xs text-slate-500 hover:text-slate-900">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-xs font-bold text-slate-500 hover:text-slate-900">
           {labels.details}
         </button>
       </div>
@@ -130,20 +141,20 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
         >
           <label className="block space-y-1 text-xs text-slate-600">
             <span>{labels.notes}</span>
-            <textarea name="notes" defaultValue={item.notes ?? ""} rows={3} maxLength={5000} className="w-full rounded border border-slate-200 px-2 py-1 text-sm" />
+            <textarea name="notes" defaultValue={item.notes ?? ""} rows={3} maxLength={5000} className="field px-2.5 py-1 rounded-xl w-full text-sm" />
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1 text-xs text-slate-600">
               <span>{labels.appliedAt}</span>
-              <input type="date" name="appliedAt" defaultValue={day(item.appliedAt)} className="w-full rounded border border-slate-200 px-1 py-1 text-xs" />
+              <input type="date" name="appliedAt" defaultValue={day(item.appliedAt)} className="field px-2.5 py-1 rounded-xl w-full text-xs" />
             </label>
             <label className="space-y-1 text-xs text-slate-600">
               <span>{labels.remindAt}</span>
-              <input type="date" name="remindAt" defaultValue={day(item.remindAt)} className="w-full rounded border border-slate-200 px-1 py-1 text-xs" />
+              <input type="date" name="remindAt" defaultValue={day(item.remindAt)} className="field px-2.5 py-1 rounded-xl w-full text-xs" />
             </label>
           </div>
           <div className="flex items-center gap-2">
-            <button type="submit" disabled={pending} className="rounded bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-60">
+            <button type="submit" disabled={pending} className="btn btn-primary btn-sm">
               {labels.save}
             </button>
             <button
@@ -156,7 +167,7 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
                   setError("error" in result);
                 });
               }}
-              className="ml-auto text-xs text-red-700 hover:underline"
+              className="ml-auto text-xs font-bold text-rose-600 hover:underline"
             >
               {labels.delete}
             </button>
@@ -174,15 +185,15 @@ function AddForm({ labels }: { labels: BoardLabels }) {
   const [error, setError] = useState(false);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-md bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-secondary btn-sm">
         + {labels.add}
       </button>
     );
   }
-  const field = "rounded-md border border-slate-300 px-2 py-1.5 text-sm";
+  const field = "field py-1.5 text-sm";
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3"
+      className="card flex flex-wrap items-end gap-2 p-3"
       onSubmit={(event) => {
         event.preventDefault();
         const formElement = event.currentTarget;
@@ -197,11 +208,11 @@ function AddForm({ labels }: { labels: BoardLabels }) {
         });
       }}
     >
-      <p className="w-full text-sm font-medium">{labels.addTitle}</p>
+      <p className="w-full text-sm font-semibold">{labels.addTitle}</p>
       <input name="title" required maxLength={200} placeholder={labels.position} aria-label={labels.position} className={field} />
       <input name="company" required maxLength={200} placeholder={labels.company} aria-label={labels.company} className={field} />
       <input name="url" type="url" maxLength={2000} placeholder={labels.url} aria-label={labels.url} className={`${field} min-w-60 flex-1`} />
-      <button type="submit" disabled={pending} className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-primary btn-sm">
         {labels.save}
       </button>
       <button type="button" onClick={() => setOpen(false)} className="text-sm text-slate-500 hover:text-slate-900">
@@ -222,6 +233,7 @@ export function TrackerBoard({ items, locale, labels }: { items: BoardItem[]; lo
 
   const move = (id: string, status: ApplicationStatus) => {
     if (optimistic.find((item) => item.id === id)?.status === status) return;
+    if (CELEBRATE.includes(status)) celebrate();
     startTransition(async () => {
       setOptimistic({ id, status });
       const result = await moveApplication({ id, status });
@@ -239,10 +251,16 @@ export function TrackerBoard({ items, locale, labels }: { items: BoardItem[]; lo
     <div className="space-y-4">
       <AddForm labels={labels} />
       {failed && <p role="alert" className="text-sm text-red-700">{labels.failed}</p>}
-      {optimistic.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-6 text-sm text-slate-600">{labels.empty}</p>}
+      {optimistic.length === 0 && (
+        <p className="card flex items-center gap-3 border-dashed p-6 text-sm font-semibold text-slate-500">
+          <span aria-hidden className="animate-float text-3xl">📋</span>
+          {labels.empty}
+        </p>
+      )}
       <div className="grid gap-3 md:grid-cols-5">
         {STATUSES.map((status) => {
           const column = optimistic.filter((item) => item.status === status);
+          const style = COLUMNS[status];
           return (
             <section
               key={status}
@@ -253,11 +271,14 @@ export function TrackerBoard({ items, locale, labels }: { items: BoardItem[]; lo
               }}
               onDragLeave={() => setOver(null)}
               onDrop={drop(status)}
-              className={`min-h-32 space-y-2 rounded-lg p-2 ${over === status ? "bg-indigo-50 ring-2 ring-indigo-200" : "bg-slate-100"}`}
+              className={`min-h-40 space-y-2 rounded-3xl p-2.5 transition ${style.box} ${over === status ? `scale-[1.02] ring-4 ${style.over}` : ""}`}
             >
-              <h2 className="flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                {labels.statuses[status]}
-                <span className="font-normal text-slate-400">{column.length}</span>
+              <h2 className={`flex items-center justify-between gap-2 px-1 py-1 text-xs font-black uppercase tracking-wide ${style.title}`}>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="text-base">{style.icon}</span>
+                  {labels.statuses[status]}
+                </span>
+                <span className="flex size-6 items-center justify-center rounded-full bg-white text-[0.7rem] text-slate-600 ring-2 ring-white/60">{column.length}</span>
               </h2>
               <ul className="space-y-2">
                 {column.map((item) => (

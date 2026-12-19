@@ -18,7 +18,7 @@ from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
 from crawler.sources.base import ListedJob, ShouldFetch
 from crawler.sources.helloworld import parse_detail
-from crawler.text import strip_accents
+from crawler.text import html_to_markdown, strip_accents
 
 log = logging.getLogger(__name__)
 
@@ -114,4 +114,5 @@ class InfostudSource:
                     company_name=job.company_name or meta.get("company_ld"),
                     meta={**job.meta, **meta},
                     content_text=text,
+                    content_markdown=html_to_markdown(detail.text, job.url),
                 )

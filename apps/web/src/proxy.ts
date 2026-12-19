@@ -17,9 +17,10 @@ function preferredLocale(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1) Locale in the path: /jobs -> /sr/jobs
+  // 1) Locale in the path: /jobs -> /sr/jobs (API routes have none)
   const firstSegment = pathname.split("/")[1];
-  if (!isLocale(firstSegment)) {
+  const isApi = firstSegment === "api";
+  if (!isApi && !isLocale(firstSegment)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${preferredLocale(request)}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);
@@ -58,7 +59,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  if (!isApi) response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   return response;
 }
 

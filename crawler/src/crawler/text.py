@@ -29,6 +29,33 @@ def html_to_text(html: str, url: str | None = None) -> str:
     return clean_text(text)
 
 
+def html_to_markdown(html: str, url: str | None = None) -> str:
+    """The page's main content as Markdown, keeping its headings, lists and emphasis ("" if none found).
+
+    Works on whole pages and on description fragments (e.g. an API's HTML description)."""
+    if not html.strip():
+        return ""
+    if "<body" not in html.lower():
+        html = f"<html><body><article>{html}</article></body></html>"
+    markdown = trafilatura.extract(
+        html,
+        url=url,
+        output_format="markdown",
+        include_formatting=True,
+        include_comments=False,
+        include_tables=True,
+        include_links=False,
+        favor_recall=True,
+    )
+    return clean_markdown(markdown or "")
+
+
+def clean_markdown(markdown: str) -> str:
+    """Trims trailing spaces and runs of blank lines; keeps line starts (list markers, indentation)."""
+    lines = [line.rstrip().replace("\u00a0", " ") for line in markdown.splitlines()]
+    return _BLANKS.sub("\n\n", "\n".join(lines)).strip()
+
+
 def _fallback_text(html: str) -> str:
     tree = HTMLParser(html)
     for tag in tree.css("script, style, noscript, nav, header, footer, svg, form"):

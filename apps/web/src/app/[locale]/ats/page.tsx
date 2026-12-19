@@ -2,16 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { MatchBadge } from "@/components/match-score";
+import { ScoreRing } from "@/components/fx";
+import { EmptyState, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { AtsForm } from "./ats-form";
-
-// Reading a link and the AI check run in a Server Action on this page
-export const maxDuration = 90;
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -23,11 +21,8 @@ export default async function AtsPage() {
   const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{dict.ats.title}</h1>
-        <p className="text-slate-600">{dict.ats.subtitle}</p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+      <PageHeader icon="🔍" color="violet" title={dict.ats.title} subtitle={dict.ats.subtitle} />
+      <Suspense fallback={<div className="skeleton h-72" />}>
         <Ats locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -45,28 +40,30 @@ async function Ats({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const text = dict.ats;
   if (!resumes?.length) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
-        <p>{dict.matches.noCv}</p>
-        <Link href={`/${locale}/cv`} className="mt-3 inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500">
+      <EmptyState icon="📄" title={dict.matches.noCv}>
+        <Link href={`/${locale}/cv`} className="btn btn-primary">
           {dict.matches.uploadCv}
         </Link>
-      </div>
+      </EmptyState>
     );
   }
   return (
     <div className="space-y-8">
-      <AtsForm locale={locale} resumes={resumes.map((resume) => ({ id: resume.id, title: resume.title || dict.cv.defaultTitle }))} labels={text} />
+      <AtsForm locale={locale} resumes={resumes.map((resume) => ({ id: resume.id, title: resume.title || dict.cv.defaultTitle }))} labels={text} ai={dict.ai} />
       {checks && checks.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">{text.history}</h2>
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
+            <span aria-hidden>🕘</span>
+            {text.history}
+          </h2>
+          <ul className="card divide-y-2 divide-slate-100">
             {checks.map((check) => (
               <li key={check.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                <MatchBadge score={check.score} />
-                <Link href={`/${locale}/ats/${check.id}`} className="min-w-0 flex-1 truncate font-medium text-indigo-700 hover:underline">
+                <ScoreRing score={check.score} size={44} stroke={5} animate={false} />
+                <Link href={`/${locale}/ats/${check.id}`} className="link min-w-0 flex-1 truncate">
                   {[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}
                 </Link>
-                <span className="shrink-0 text-xs text-slate-500">{formatDate(check.created_at, locale)}</span>
+                <span className="shrink-0 text-xs font-semibold text-slate-400">{formatDate(check.created_at, locale)}</span>
               </li>
             ))}
           </ul>

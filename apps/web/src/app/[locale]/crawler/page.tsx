@@ -9,17 +9,16 @@ import { formatDateTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { loadTarget, type Target } from "@/lib/target";
 import { RunControls } from "./run-controls";
+import { CountUp } from "@/components/fx";
+import { IconTile, PageHeader } from "@/components/ui";
 
 export default async function CrawlerPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{dict.crawler.title}</h1>
-        <p className="text-slate-600">{dict.crawler.subtitle}</p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+      <PageHeader icon="🚀" color="orange" title={dict.crawler.title} subtitle={dict.crawler.subtitle} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <Crawler locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -47,24 +46,24 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
 
   return (
     <>
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+      <section className="card space-y-4 p-5">
         <div className="text-sm">
           {target ? (
             <p>
               <span className="text-slate-500">{target.source === "cv" ? text.targetFromCv : text.target}</span>{" "}
-              <span className="font-medium">{targetSummary(target, dict)}</span>{" "}
-              <Link href={`/${locale}/settings#target`} className="text-indigo-700 hover:underline">
+              <span className="font-semibold">{targetSummary(target, dict)}</span>{" "}
+              <Link href={`/${locale}/settings#target`} className="link">
                 {text.changeTarget}
               </Link>
             </p>
           ) : (
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-900">
               {text.noTarget}{" "}
-              <Link href={`/${locale}/settings#target`} className="font-medium underline">
+              <Link href={`/${locale}/settings#target`} className="font-semibold underline">
                 {text.setTarget}
               </Link>{" "}
               ·{" "}
-              <Link href={`/${locale}/cv`} className="font-medium underline">
+              <Link href={`/${locale}/cv`} className="font-semibold underline">
                 {text.uploadCv}
               </Link>
             </p>
@@ -79,9 +78,9 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       </section>
 
       {run && stats && (
-        <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+        <section className="card space-y-4 p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-semibold">{state.running ? text.currentRun : text.lastRun}</h2>
+            <h2 className="font-bold">{state.running ? text.currentRun : text.lastRun}</h2>
             <p className="text-sm text-slate-500">
               {formatDateTime(run.started_at, locale)}
               {run.finished_at && ` – ${formatDateTime(run.finished_at, locale)}`}
@@ -93,7 +92,7 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             <ul className="space-y-1 text-sm">
               {state.steps.map((step) => (
                 <li key={step.id} className="flex flex-wrap gap-x-2">
-                  <span className="font-medium">{text.sources[step.source as keyof typeof text.sources] ?? step.source}</span>
+                  <span className="font-semibold">{text.sources[step.source as keyof typeof text.sources] ?? step.source}</span>
                   <span className="text-slate-600">
                     {step.error ? <span className="text-red-700">{step.error}</span> : <SourceStats stats={step.stats} dict={dict} />}
                   </span>
@@ -104,7 +103,7 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
           {state.log.length > 0 && (
             <details className="text-sm" open={state.running}>
               <summary className="cursor-pointer text-slate-600">{text.log}</summary>
-              <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-slate-900 p-3 text-xs leading-relaxed text-slate-100">
+              <pre className="mt-2 max-h-72 overflow-auto rounded-xl bg-slate-900 p-3 text-xs leading-relaxed text-slate-100">
                 {state.log.join("\n")}
               </pre>
             </details>
@@ -113,9 +112,9 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       )}
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <Stat label={text.activeJobs} value={jobs.active} href={`/${locale}/jobs`} />
-        <Stat label={text.approvedCompanies} value={companies.approved} href={`/${locale}/crawler/companies?status=approved`} />
-        <Stat label={text.suggestedCompanies} value={companies.suggested} href={`/${locale}/crawler/companies?status=suggested`} />
+        <Stat icon="💼" label={text.activeJobs} value={jobs.active} href={`/${locale}/jobs`} />
+        <Stat icon="✅" label={text.approvedCompanies} value={companies.approved} href={`/${locale}/crawler/companies?status=approved`} />
+        <Stat icon="🏢" label={text.suggestedCompanies} value={companies.suggested} href={`/${locale}/crawler/companies?status=suggested`} />
       </section>
       <p className="text-xs text-slate-500">
         {jobs.bySource
@@ -148,7 +147,7 @@ function RunOutcome({ run, running, dict, locale }: { run: CrawlRun; running: bo
         })}
       </p>
       {num(processed.jobs) > 0 && (
-        <Link href={`/${locale}/matches`} className="inline-block font-medium text-indigo-700 hover:underline">
+        <Link href={`/${locale}/matches`} className="link inline-block">
           {text.seeMatches} →
         </Link>
       )}
@@ -161,21 +160,23 @@ function Steps({ current, running, failed, dict }: { current: RunStep; running: 
   const shown = RUN_STEPS.filter((step) => step !== "start" && step !== "done" && step !== "jooble");
   const index = RUN_STEPS.indexOf(current);
   return (
-    <ol className="flex flex-wrap gap-2 text-xs">
+    <ol className="flex flex-wrap gap-2 text-xs font-extrabold">
       {shown.map((step) => {
         const position = RUN_STEPS.indexOf(step);
         const done = current === "done" || position < index;
         const active = running && step === current;
         const style = active
-          ? "bg-indigo-600 text-white"
+          ? "border-brand-600 bg-brand-500 text-white shadow-[0_3px_0_var(--color-brand-700)]"
           : done
-            ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
             : failed && step === current
-              ? "bg-red-50 text-red-800 ring-1 ring-red-200"
-              : "bg-slate-50 text-slate-500 ring-1 ring-slate-200";
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-slate-200 bg-white text-slate-400";
         return (
-          <li key={step} className={`rounded-full px-3 py-1 ${style}`}>
-            {done && "✓ "}
+          <li key={step} className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 ${style}`}>
+            <span aria-hidden className={active ? "inline-block animate-spin-slow" : done ? "animate-pop" : ""}>
+              {active ? "⏳" : done ? "✓" : failed && step === current ? "✗" : "○"}
+            </span>
             {text.steps[step as keyof typeof text.steps]}
           </li>
         );
@@ -197,11 +198,16 @@ function SourceStats({ stats, dict }: { stats: unknown; dict: Dictionary }) {
   );
 }
 
-function Stat({ label, value, href }: { label: string; value: number; href: string }) {
+function Stat({ icon, label, value, href }: { icon: string; label: string; value: number; href: string }) {
   return (
-    <Link href={href} className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-indigo-300">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    <Link href={href} className="card flex items-center gap-4 p-4 transition-transform hover:-translate-y-0.5 hover:border-brand-300">
+      <IconTile icon={icon} color="orange" />
+      <div>
+        <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{label}</p>
+        <p className="text-3xl font-black tabular-nums text-slate-800">
+          <CountUp value={value} />
+        </p>
+      </div>
     </Link>
   );
 }

@@ -7,6 +7,7 @@ import { TEMPLATES, type DocumentLabels, type TemplateId } from "@/lib/resume/do
 import type { ResumeData } from "@/lib/resume/schema";
 import { applyChanges, type TailorChange } from "@/lib/tailor/changes";
 import { saveTailoredChoices } from "../actions";
+import { FitWidth } from "@/components/fit-width";
 
 export type TailorLabels = {
   changes: string;
@@ -36,6 +37,19 @@ export type TailorLabels = {
 const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 
+function Box({ tone, label, children }: { tone: "before" | "after"; label: string; children: React.ReactNode }) {
+  const style =
+    tone === "before"
+      ? { box: "border-rose-100 bg-rose-50/60 text-slate-600", label: "text-rose-600" }
+      : { box: "border-emerald-100 bg-emerald-50/60 font-semibold text-slate-800", label: "text-emerald-600" };
+  return (
+    <div className={`rounded-2xl border-2 p-3 ${style.box}`}>
+      <p className={`mb-0.5 text-xs font-extrabold uppercase tracking-wide ${style.label}`}>{label}</p>
+      <p>{children}</p>
+    </div>
+  );
+}
+
 function ChangeBody({ change, labels }: { change: TailorChange; labels: TailorLabels }) {
   switch (change.kind) {
     case "headline":
@@ -44,37 +58,33 @@ function ChangeBody({ change, labels }: { change: TailorChange; labels: TailorLa
       return (
         <div className="space-y-2 text-sm">
           {change.before && (
-            <p className="text-slate-500">
-              <span className="mr-1 text-xs font-medium uppercase tracking-wide">{labels.before}:</span>
+            <Box tone="before" label={labels.before}>
               {change.before}
-            </p>
+            </Box>
           )}
-          <p className="text-slate-900">
-            <span className="mr-1 text-xs font-medium uppercase tracking-wide text-emerald-700">{labels.after}:</span>
+          <Box tone="after" label={labels.after}>
             {change.after}
-          </p>
-          {change.reason && <p className="text-xs text-slate-500">{change.reason}</p>}
+          </Box>
+          {change.reason && <p className="text-xs font-semibold text-violet-600">💡 {change.reason}</p>}
         </div>
       );
     case "skills_order":
       return (
         <div className="space-y-2 text-sm">
-          <p className="text-slate-500">
-            <span className="mr-1 text-xs font-medium uppercase tracking-wide">{labels.before}:</span>
+          <Box tone="before" label={labels.before}>
             {change.before.flatMap((group) => group.items).join(", ")}
-          </p>
-          <p className="text-slate-900">
-            <span className="mr-1 text-xs font-medium uppercase tracking-wide text-emerald-700">{labels.after}:</span>
+          </Box>
+          <Box tone="after" label={labels.after}>
             {change.after.flatMap((group) => group.items).join(", ")}
-          </p>
-          <p className="text-xs text-slate-500">{labels.skillsOrderReason}</p>
+          </Box>
+          <p className="text-xs font-semibold text-violet-600">💡 {labels.skillsOrderReason}</p>
         </div>
       );
     case "add_skill":
       return (
         <div className="space-y-1 text-sm">
-          <p className="font-medium text-slate-900">{change.skill}</p>
-          <p className={change.evidence ? "text-xs text-slate-500" : "text-xs text-amber-800"}>
+          <p className="chip bg-violet-100 text-violet-800">+ {change.skill}</p>
+          <p className={change.evidence ? "text-xs font-semibold text-slate-500" : "text-xs font-bold text-amber-700"}>
             {change.evidence ? fill(labels.skillEvidence, { evidence: change.evidence }) : labels.skillMissing}
           </p>
         </div>
@@ -138,12 +148,12 @@ export function TailoredEditor({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/95 p-3 backdrop-blur">
+        <div className="card sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-white/95 p-3 backdrop-blur">
           <button
             type="button"
             onClick={save}
             disabled={pending || !dirty}
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="btn btn-primary btn-sm"
           >
             {pending ? labels.saving : labels.save}
           </button>
@@ -155,7 +165,7 @@ export function TailoredEditor({
             <select
               value={template}
               onChange={(event) => setTemplate(event.target.value as TemplateId)}
-              className="rounded-md border border-slate-300 px-2 py-1"
+              className="field px-2.5 py-1 rounded-xl"
             >
               {TEMPLATES.map((id) => (
                 <option key={id} value={id}>
@@ -167,11 +177,11 @@ export function TailoredEditor({
           <div className="flex gap-2 text-sm" title={dirty ? labels.saveFirst : undefined}>
             {(["pdf", "docx"] as const).map((format) =>
               dirty ? (
-                <span key={format} aria-disabled className="cursor-not-allowed rounded-md px-3 py-1.5 text-slate-400 ring-1 ring-slate-200">
+                <span key={format} aria-disabled className="cursor-not-allowed rounded-xl px-3 py-1.5 text-slate-400 ring-1 ring-slate-200">
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </span>
               ) : (
-                <a key={format} href={exportHref(format)} className="rounded-md bg-white px-3 py-1.5 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+                <a key={format} href={exportHref(format)} className="btn btn-secondary btn-sm">
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </a>
               ),
@@ -179,13 +189,16 @@ export function TailoredEditor({
           </div>
         </div>
 
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">{labels.changes}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
+            <span aria-hidden>✨</span>
+            {labels.changes}
+          </h2>
           {changes.length > 0 && (
-            <span className="text-sm text-slate-500">{fill(labels.acceptedCount, { accepted: included, total: changes.length })}</span>
+            <span className="chip bg-violet-100 text-violet-800">{fill(labels.acceptedCount, { accepted: included, total: changes.length })}</span>
           )}
         </div>
-        {changes.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-6 text-sm text-slate-600">{labels.noChanges}</p>}
+        {changes.length === 0 && <p className="card border-dashed p-6 text-sm font-semibold text-slate-600">🎉 {labels.noChanges}</p>}
         <ul className="space-y-3">
           {changes.map((change) => {
             const title =
@@ -196,23 +209,23 @@ export function TailoredEditor({
             return (
               <li
                 key={change.id}
-                className={`space-y-2 rounded-lg border bg-white p-4 ${accepted[change.id] ? "border-emerald-300" : "border-slate-200"}`}
+                className={`space-y-3 rounded-3xl border-2 bg-white p-4 transition-colors ${accepted[change.id] ? "border-violet-300 shadow-[0_4px_0_var(--color-violet-200)]" : "border-slate-200 opacity-80"}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
-                  <label className="flex shrink-0 items-center gap-2 text-sm">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wide text-violet-600">{title}</h3>
+                  <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm font-bold text-slate-700">
                     <input
                       type="checkbox"
                       checked={accepted[change.id]}
                       onChange={(event) => setAccepted((current) => ({ ...current, [change.id]: event.target.checked }))}
-                      className="h-4 w-4 rounded border-slate-300"
+                      className="size-5 shrink-0 accent-violet-600"
                     />
                     {labels.accept}
                   </label>
                 </div>
                 <ChangeBody change={change} labels={labels} />
                 {showFlags && (
-                  <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">{fill(labels.flagged, { items: change.flags.join(", ") })}</p>
+                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">⚠️ {fill(labels.flagged, { items: change.flags.join(", ") })}</p>
                 )}
               </li>
             );
@@ -221,13 +234,13 @@ export function TailoredEditor({
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-medium text-slate-500">{labels.preview}</h2>
-        <div className="overflow-hidden rounded-lg bg-slate-200 p-4 lg:sticky lg:top-4">
-          <div className="mx-auto w-[595pt] shadow-md" style={{ zoom: 0.68 }}>
+        <h2 className="text-sm font-semibold text-slate-500">{labels.preview}</h2>
+        <div className="overflow-hidden rounded-3xl bg-slate-200 p-4 lg:sticky lg:top-4">
+          <FitWidth>
             <div className="bg-white">
               <ResumePreview data={data} template={template} labels={documentLabels} />
             </div>
-          </div>
+          </FitWidth>
         </div>
       </div>
     </div>

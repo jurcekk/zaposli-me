@@ -2,22 +2,21 @@ import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { CATEGORIES, CITIES, SENIORITIES, WORK_MODES, type JobFilters } from "@/lib/jobs";
 
-const selectClass =
-  "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none";
+const selectClass = "field py-2 text-sm font-semibold";
 
 /** Plain GET form: works without JavaScript and the URL can be shared. */
 export function JobFiltersForm({ filters, locale, dict }: { filters: JobFilters; locale: Locale; dict: Dictionary }) {
   return (
-    <form action={`/${locale}/jobs`} method="get" className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <form action={`/${locale}/jobs`} method="get" className="card space-y-3 p-4">
       <div className="flex gap-2">
         <input
           type="search"
           name="q"
           defaultValue={filters.q}
           placeholder={dict.jobs.searchPlaceholder}
-          className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"
+          className="field w-full text-sm"
         />
-        <button type="submit" className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-500">
+        <button type="submit" className="btn btn-primary btn-sm">
           {dict.jobs.search}
         </button>
       </div>

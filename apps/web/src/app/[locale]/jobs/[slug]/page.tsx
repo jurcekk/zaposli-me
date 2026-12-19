@@ -8,15 +8,16 @@ import { TailorButton } from "@/app/[locale]/cv/[id]/tailored/tailor-button";
 import { LetterForm } from "@/app/[locale]/letters/letter-form";
 import { CheckMatchButton } from "@/app/[locale]/matches/match-buttons";
 import { TrackButton } from "@/app/[locale]/tracker/track-button";
-import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
+import { AiOrb } from "@/components/ai-task";
+import { ScoreRing } from "@/components/fx";
+import { JobPosting } from "@/components/job-posting";
+import { MatchDetails, matchLevel } from "@/components/match-score";
+import { AiBadge, Notice, scoreTier, TIER_STYLES } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { getJob } from "@/lib/jobs";
+import { getJob, getJobPosting, type Job } from "@/lib/jobs";
 import { primaryResume, readMatch } from "@/lib/matching/service";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatSalary } from "@/lib/format";
-
-// Tailoring a CV (a Server Action on this page) uses the larger model
-export const maxDuration = 120;
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -32,29 +33,21 @@ export default async function JobPage({ params }: PageProps<"/[locale]/jobs/[slu
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link href={`/${locale}/jobs`} className="text-sm text-slate-500 hover:text-slate-900">
+    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
+      <Link href={`/${locale}/jobs`} className="link text-sm">
         ← {dict.job.back}
       </Link>
-      <Suspense fallback={<p className="mt-6 text-sm text-slate-500">{dict.jobs.loading}</p>}>
+      <Suspense fallback={<div className="skeleton mt-6 h-56" />}>
         <JobDetail params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
   );
 }
 
-function Section({ title, items }: { title: string; items: string[] }) {
-  if (items.length === 0) return null;
-  return (
-    <section className="space-y-2">
-      <h2 className="font-semibold text-slate-900">{title}</h2>
-      <ul className="list-disc space-y-1 pl-5 text-slate-700">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </section>
-  );
+const SOURCE_NAMES: Record<string, string> = { helloworld: "HelloWorld.rs", infostud: "Poslovi Infostud", joberty: "Joberty" };
+
+function sourceName(source: string, dict: Dictionary) {
+  return source === "careers" ? dict.job.careersSource : (SOURCE_NAMES[source] ?? source);
 }
 
 async function JobDetail({
@@ -77,63 +70,77 @@ async function JobDetail({
 
   return (
     <article className="mt-4 space-y-6">
-      <header className="space-y-2 rounded-lg border border-slate-200 bg-white p-6">
-        <h1 className="text-2xl font-bold text-slate-900">{job.title}</h1>
-        <p className="text-lg text-slate-700">{job.company_name}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-          {job.cities.length > 0 && <span>{job.cities.join(", ")}</span>}
-          {job.work_mode && <span>{dict.workMode[job.work_mode]}</span>}
-          {job.seniority !== "unknown" && <span>{dict.seniority[job.seniority]}</span>}
-          <span>{dict.category[job.category]}</span>
-          {salary && <span className="font-medium text-slate-700">{salary}</span>}
-          {posted && <span>{posted}</span>}
-          {deadline && <span>{deadline}</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 pt-3">
-        {primaryLink && (
-          <a
-            href={primaryLink.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="inline-block rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500"
-          >
-            {dict.job.apply} ↗
-          </a>
-        )}
-        <Suspense fallback={null}>
-          <JobTrack jobId={job.id} locale={locale} dict={dict} />
-        </Suspense>
+      <header className="card relative overflow-hidden p-6 sm:p-8">
+        <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-brand-100/70" />
+        <span aria-hidden className="pointer-events-none absolute -bottom-16 right-24 size-28 rounded-full bg-amber-100/70" />
+        <div className="relative space-y-4">
+          <div className="space-y-1">
+            <h1 className="page-title max-w-3xl">{job.title}</h1>
+            <p className="text-lg font-extrabold text-slate-500">{job.company_name}</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {job.seniority !== "unknown" && <span className="chip bg-violet-100 text-violet-800">{dict.seniority[job.seniority]}</span>}
+            <span className="chip bg-brand-100 text-brand-800">{dict.category[job.category]}</span>
+            {job.cities.length > 0 && <span className="chip bg-slate-100 text-slate-700">📍 {job.cities.join(", ")}</span>}
+            {job.work_mode && <span className="chip bg-sky-100 text-sky-800">{dict.workMode[job.work_mode]}</span>}
+            {job.remote_abroad && <span className="chip bg-emerald-100 text-emerald-800">🌍 {dict.jobs.remoteAbroad}</span>}
+            {salary && <span className="chip bg-amber-100 text-amber-900">💰 {salary}</span>}
+            {posted && <span className="chip bg-slate-100 text-slate-600">🗓️ {t(dict.job.posted, { date: posted })}</span>}
+            {deadline && <span className="chip bg-rose-100 text-rose-700">⏰ {t(dict.job.deadline, { date: deadline })}</span>}
+          </div>
+          {job.technologies.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label={dict.job.technologies}>
+              {job.technologies.map((tech) => (
+                <li key={tech} className="rounded-lg border-2 border-slate-100 bg-white px-2 py-0.5 text-xs font-bold text-slate-600">
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            {primaryLink && (
+              <a href={primaryLink.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-primary">
+                {dict.job.apply} ↗
+              </a>
+            )}
+            <Suspense fallback={null}>
+              <JobTrack jobId={job.id} locale={locale} dict={dict} />
+            </Suspense>
+            <a href="#ai" className="btn btn-ai btn-sm lg:hidden">
+              ✨ {dict.job.jumpToAi}
+            </a>
+          </div>
         </div>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_260px]">
-        <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6">
-          {job.summary && (
-            <section className="space-y-2">
-              <h2 className="font-semibold text-slate-900">{dict.job.summary}</h2>
-              <p className="text-slate-700">{job.summary}</p>
-            </section>
-          )}
-          <Section title={dict.job.responsibilities} items={job.responsibilities} />
-          <Section title={dict.job.requirements} items={job.requirements} />
-          <Section title={dict.job.niceToHave} items={job.nice_to_have} />
-          <Section title={dict.job.benefits} items={job.benefits} />
-          <p className="text-xs text-slate-400">{dict.job.aiNote}</p>
-        </div>
-        <aside className="space-y-4">
-          {job.technologies.length > 0 && (
-            <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <h2 className="mb-2 text-sm font-semibold">{dict.job.technologies}</h2>
-              <ul className="flex flex-wrap gap-1.5">
-                {job.technologies.map((tech) => (
-                  <li key={tech} className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-700">
-                    {tech}
-                  </li>
-                ))}
-              </ul>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <section className="card space-y-5 p-6 sm:p-8">
+          <h2 className="flex items-center gap-2 text-xl font-black text-slate-800">
+            <span aria-hidden>📋</span>
+            {dict.job.posting}
+          </h2>
+          <Suspense fallback={<PostingSkeleton />}>
+            <PostingBody job={job} locale={locale} dict={dict} />
+          </Suspense>
+          <div className="flex flex-wrap items-center gap-2 border-t-2 border-dashed border-slate-100 pt-4 text-sm">
+            <span className="font-extrabold text-slate-500">{dict.job.sources}:</span>
+            {job.job_links.map((link) => (
+              <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="chip bg-slate-100 text-slate-700 hover:bg-brand-100 hover:text-brand-800">
+                {sourceName(link.source, dict)} ↗
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <aside id="ai" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3 px-1">
+            <AiOrb size="sm" />
+            <div className="min-w-0">
+              <h2 className="ai-text text-xl font-black">{dict.job.aiTools}</h2>
+              <p className="text-xs font-semibold text-slate-500">{dict.job.aiToolsHint}</p>
             </div>
-          )}
-          <Suspense fallback={<div className="h-24 rounded-lg border border-indigo-200 bg-indigo-50" />}>
+          </div>
+          <Suspense fallback={<div className="ai-card h-40 p-5"><div className="skeleton h-full" /></div>}>
             <JobMatch jobId={job.id} locale={locale} dict={dict} />
           </Suspense>
           <Suspense fallback={null}>
@@ -142,42 +149,88 @@ async function JobDetail({
           <Suspense fallback={null}>
             <JobLetter jobId={job.id} jobLanguage={job.language} locale={locale} dict={dict} />
           </Suspense>
-          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-            <h2 className="mb-2 font-semibold">{dict.job.sources}</h2>
-            <ul className="space-y-1">
-              {job.job_links.map((link) => (
-                <li key={link.id}>
-                  <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-700 hover:underline">
-                    {link.source === "careers" ? dict.job.careersSource : link.source} ↗
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
         </aside>
       </div>
     </article>
   );
 }
 
+function PostingSkeleton() {
+  return (
+    <div className="space-y-3" aria-hidden>
+      {["w-11/12", "w-full", "w-4/5", "w-2/3", "w-full", "w-3/4"].map((width, i) => (
+        <div key={i} className={`skeleton h-4 ${width}`} />
+      ))}
+    </div>
+  );
+}
+
+/** The full posting as published; the AI-extracted sections only when the text was never saved. */
+async function PostingBody({ job, locale, dict }: { job: Job; locale: Locale; dict: Dictionary }) {
+  const posting = await getJobPosting(job.id);
+  if (posting) {
+    return (
+      <>
+        <JobPosting content={posting.content} isMarkdown={posting.is_markdown} />
+        <p className="flex items-start gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500">
+          <span aria-hidden>📎</span>
+          <span>
+            {t(dict.job.postingSource, { source: sourceName(posting.source, dict), date: formatDate(posting.fetched_at, locale) ?? "" })}{" "}
+            <a href={posting.url} target="_blank" rel="noopener noreferrer nofollow" className="link">
+              {dict.job.apply} ↗
+            </a>
+          </span>
+        </p>
+      </>
+    );
+  }
+  const sections = [
+    { title: dict.job.responsibilities, items: job.responsibilities },
+    { title: dict.job.requirements, items: job.requirements },
+    { title: dict.job.niceToHave, items: job.nice_to_have },
+    { title: dict.job.benefits, items: job.benefits },
+  ].filter((section) => section.items.length > 0);
+  return (
+    <>
+      <Notice tone="warning" icon="📄">
+        {dict.job.postingMissing}
+      </Notice>
+      {job.summary && <p className="leading-relaxed text-slate-700">{job.summary}</p>}
+      {sections.map((section) => (
+        <div key={section.title} className="space-y-2">
+          <h3 className="text-lg font-extrabold text-slate-800">{section.title}</h3>
+          <ul className="list-disc space-y-1.5 pl-6 text-slate-700 marker:text-brand-500">
+            {section.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}
+
 /** The user's match with this job: stored score, a button to score it, or a prompt to add a CV. */
 async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
   const user = await getCurrentUser();
-  const box = "rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm";
-  const prompt = (href: string, label: string, hint: string) => (
-    <div className={box}>
-      <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
-      <p className="mt-1 text-indigo-800">{hint}</p>
-      <Link href={href} className="mt-3 inline-block rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500">
-        {label}
-      </Link>
-    </div>
-  );
   if (!user) return null;
 
   const supabase = await createClient();
   const resume = await primaryResume(supabase, user.id);
-  if (!resume) return prompt(`/${locale}/cv`, dict.matches.addCv, dict.matches.addCvHint);
+  if (!resume) {
+    return (
+      <div className="ai-card space-y-3 p-5">
+        <p className="flex items-center gap-2 text-lg font-black text-slate-800">
+          <span aria-hidden>🎯</span>
+          {dict.job.matchCta}
+        </p>
+        <p className="text-sm font-semibold text-slate-500">{dict.matches.addCvHint}</p>
+        <Link href={`/${locale}/cv`} className="btn btn-ai btn-sm">
+          📄 {dict.matches.addCv}
+        </Link>
+      </div>
+    );
+  }
 
   const { data: row } = await supabase
     .from("matches")
@@ -187,31 +240,33 @@ async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale
     .maybeSingle();
   if (!row) {
     return (
-      <div className={box}>
-        <p className="font-semibold text-indigo-900">{dict.job.matchCta}</p>
-        <p className="mt-1 mb-3 text-indigo-800">{dict.matches.checkHint}</p>
-        <CheckMatchButton
-          jobId={jobId}
-          locale={locale}
-          labels={{ idle: dict.matches.check, pending: dict.matches.checking, errors: dict.matches.errors }}
-        />
-      </div>
+      <CheckMatchButton
+        jobId={jobId}
+        locale={locale}
+        labels={{ idle: dict.matches.check, errors: dict.matches.errors }}
+        title={dict.job.matchCta}
+        hint={dict.matches.checkHint}
+        ai={dict.ai}
+      />
     );
   }
   const match = readMatch(row);
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="ai-card space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{dict.matches.jobTitle}</h2>
-        <MatchBadge score={match.score} />
+        <h3 className="text-lg font-black text-slate-800">{dict.matches.jobTitle}</h3>
+        <AiBadge />
       </div>
-      <p className="text-xs font-medium text-slate-500">{dict.matches.levels[matchLevel(match.score)]}</p>
+      <div className="flex items-center gap-4">
+        <ScoreRing score={match.score} size={92} stroke={9} />
+        <span className={`chip ${TIER_STYLES[scoreTier(match.score)].chip}`}>{dict.matches.levels[matchLevel(match.score)]}</span>
+      </div>
       <MatchDetails explanation={match.explanation} dict={dict} />
     </div>
   );
 }
 
-/** Tailor the primary CV to this job, or open the version made earlier. Signed-in users with a CV only. */
+/** Tailor the primary CV to this job, or open the version made earlier. Users with a CV only. */
 async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -227,23 +282,24 @@ async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Local
     .limit(1)
     .maybeSingle();
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-      <p className="text-slate-600">{dict.tailor.hint}</p>
+    <div className="ai-card space-y-3 p-5">
+      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
+        <span aria-hidden>✂️</span>
+        {dict.job.tailorTitle}
+      </p>
+      <p className="text-sm font-semibold text-slate-500">{dict.tailor.hint}</p>
       {version ? (
-        <Link
-          href={`/${locale}/cv/${resume.id}/tailored/${version.id}`}
-          className="inline-block rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500"
-        >
-          {dict.tailor.open}
+        <Link href={`/${locale}/cv/${resume.id}/tailored/${version.id}`} className="btn btn-secondary btn-sm">
+          {dict.tailor.open} →
         </Link>
       ) : (
-        <TailorButton jobId={jobId} locale={locale} labels={{ button: dict.tailor.button, pending: dict.tailor.pending, errors: dict.tailor.errors }} />
+        <TailorButton jobId={jobId} locale={locale} labels={{ button: dict.tailor.button, errors: dict.tailor.errors }} ai={dict.ai} />
       )}
     </div>
   );
 }
 
-/** Write a cover letter for this job, or open the newest one. Signed-in users with a CV only. */
+/** Write a cover letter for this job, or open the newest one. Users with a CV only. */
 async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; jobLanguage: string | null; locale: Locale; dict: Dictionary }) {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -258,33 +314,34 @@ async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; 
     .maybeSingle();
   const text = dict.letters;
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm">
-      <p className="text-slate-600">{text.hint}</p>
+    <div className="ai-card space-y-3 p-5">
+      <p className="flex items-center gap-2 text-lg font-black text-slate-800">
+        <span aria-hidden>✉️</span>
+        {dict.job.letterTitle}
+      </p>
+      <p className="text-sm font-semibold text-slate-500">{text.hint}</p>
       {letter ? (
-        <Link
-          href={`/${locale}/letters/${letter.id}`}
-          className="inline-block rounded-md bg-white px-3 py-1.5 font-medium text-indigo-700 ring-1 ring-indigo-300 hover:bg-indigo-50"
-        >
-          {text.open}
+        <Link href={`/${locale}/letters/${letter.id}`} className="btn btn-secondary btn-sm">
+          {text.open} →
         </Link>
       ) : (
-        <LetterForm jobId={jobId} locale={locale} defaultLanguage={jobLanguage === "en" ? "en" : "sr"} labels={text} />
+        <LetterForm jobId={jobId} locale={locale} defaultLanguage={jobLanguage === "en" ? "en" : "sr"} labels={text} ai={dict.ai} />
       )}
     </div>
   );
 }
 
-/** Save the job to the application tracker, or show where it is there. Signed-in users only. */
+/** Save the job to the application tracker, or show where it is there. */
 async function JobTrack({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
   if (!(await getCurrentUser())) return null;
   const supabase = await createClient();
   const { data: application } = await supabase.from("applications").select("status").eq("job_id", jobId).maybeSingle();
   if (application) {
     return (
-      <Link href={`/${locale}/tracker`} className="text-sm text-indigo-700 hover:underline">
-        {t(dict.tracker.tracked, { status: dict.tracker.statuses[application.status] })}
+      <Link href={`/${locale}/tracker`} className="chip bg-emerald-100 text-emerald-800 hover:bg-emerald-200">
+        📋 {t(dict.tracker.tracked, { status: dict.tracker.statuses[application.status] })}
       </Link>
     );
   }
-  return <TrackButton jobId={jobId} label={dict.tracker.track} failed={dict.tracker.failed} />;
+  return <TrackButton jobId={jobId} label={`📌 ${dict.tracker.track}`} failed={dict.tracker.failed} />;
 }

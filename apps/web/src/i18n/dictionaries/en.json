@@ -4,6 +4,7 @@
     "description": "A local app: AI CV review and IT jobs in Serbia for the position you want."
   },
   "nav": {
+    "home": "Home",
     "jobs": "Jobs",
     "cv": "My CV",
     "tracker": "Applications",
@@ -13,7 +14,8 @@
     "crawler": "Fetch jobs",
     "language": "Srpski",
     "more": "More",
-    "menu": "Menu"
+    "menu": "Menu",
+    "close": "Close"
   },
   "home": {
     "title": "Your IT job search",
@@ -56,7 +58,15 @@
         "withoutCv": "Without a CV, jobs are ranked by the position you want; with a CV you also get match scores.",
         "open": "View"
       }
-    }
+    },
+    "progress": "{done} of {total} steps",
+    "cheer": {
+      "start": "Let's go! The first step is the easiest.",
+      "middle": "Great progress, keep going!",
+      "done": "All set. Good luck with your applications! 🍀"
+    },
+    "next": "Next step",
+    "allMatches": "All jobs for you →"
   },
   "jobs": {
     "title": "IT jobs in Serbia",
@@ -105,7 +115,17 @@
     "back": "Back to jobs",
     "matchCta": "Check how well this job fits you",
     "matchHint": "Add a CV to see the match score, a tailored CV and a cover letter.",
-    "careersSource": "Company website"
+    "careersSource": "Company website",
+    "posting": "The posting",
+    "postingSource": "From: {source}, {date}. Shown as the employer published it.",
+    "postingMissing": "The full text of this posting wasn't saved. Below are its details; read the whole posting on the original.",
+    "aiTools": "AI tools",
+    "aiToolsHint": "Compare the job with your CV, tailor your CV and write a cover letter.",
+    "jumpToAi": "AI tools for this job",
+    "tailorTitle": "CV for this job",
+    "letterTitle": "Cover letter",
+    "posted": "Posted {date}",
+    "deadline": "Deadline {date}"
   },
   "workMode": {
     "onsite": "On-site",
@@ -157,7 +177,8 @@
       "submit": "Review my CV",
       "uploading": "Uploading…",
       "processing": "Reading and reviewing your CV. This takes up to a minute…",
-      "privacy": "The CV's text is sent to OpenAI with your key to review it. The file stays in the database on your computer."
+      "privacy": "The CV's text is sent to OpenAI with your key to review it. The file stays in the database on your computer.",
+      "dropHint": "Drop the file here or click to choose it"
     },
     "errors": {
       "unsupported": "Only PDF and DOCX files are supported.",
@@ -172,7 +193,7 @@
     },
     "list": {
       "title": "My CVs",
-      "empty": "You haven't uploaded a CV yet.",
+      "empty": "No CVs yet. Upload your first one and get a score!",
       "primary": "Primary",
       "linkedin": "LinkedIn",
       "noReview": "Not reviewed",
@@ -215,7 +236,13 @@
       "deleteConfirm": "Delete this CV and all its reviews?",
       "missing": "The review wasn't created. Please try again.",
       "reviewedAt": "Reviewed {date}",
-      "aiNote": "This review was made by AI from your CV's text and current job postings. Treat it as advice, not a verdict."
+      "aiNote": "This review was made by AI from your CV's text and current job postings. Treat it as advice, not a verdict.",
+      "cheer": {
+        "low": "Every great CV started somewhere. Begin with the tips below!",
+        "fair": "A solid base! A few changes and it will shine.",
+        "good": "Nice work! Almost at the top.",
+        "great": "Amazing! This CV is ready to send."
+      }
     },
     "checks": {
       "length": {
@@ -403,7 +430,8 @@
     "setTarget": "Enter a position",
     "byTarget": "Jobs closest to “{target}”, without AI scores.",
     "addCvForScores": "Upload your CV to get match scores and tips →",
-    "noJobsYet": "No jobs yet. Fetch jobs first."
+    "noJobsYet": "No jobs yet. Fetch jobs first.",
+    "open": "Open"
   },
   "settings": {
     "title": "Settings",
@@ -704,6 +732,68 @@
       "source": "Source",
       "previous": "← Previous",
       "next": "Next →"
+    }
+  },
+  "ai": {
+    "badge": "AI",
+    "phases": {
+      "working": "Getting ready",
+      "thinking": "AI is thinking",
+      "writing": "AI is writing"
+    },
+    "steps": {
+      "cv-upload": {
+        "upload": "Uploading the file",
+        "read": "Reading the file",
+        "parse": "Getting to know your CV",
+        "review": "Reviewing your CV",
+        "save": "Saving"
+      },
+      "cv-review": {
+        "review": "Reviewing your CV",
+        "save": "Saving"
+      },
+      "find-matches": {
+        "search": "Finding jobs similar to your CV",
+        "score": "Comparing jobs with your CV"
+      },
+      "job-match": {
+        "prepare": "Preparing your CV",
+        "score": "Comparing your CV with the job"
+      },
+      "tailor": {
+        "tailor": "Tailoring your CV to the job",
+        "save": "Saving"
+      },
+      "cover-letter": {
+        "write": "Writing the letter",
+        "save": "Saving"
+      },
+      "letter-rewrite": {
+        "write": "Rewriting the paragraph"
+      },
+      "ats": {
+        "fetch": "Fetching the posting",
+        "analyze": "Checking keywords",
+        "save": "Saving"
+      }
+    },
+    "preview": {
+      "found": "Found in your CV",
+      "jobs": "Experience",
+      "skills": "Skills: {n}",
+      "schools": "Education: {n}",
+      "scores": "Scores by area",
+      "suggestions": "Tips: {n}",
+      "scored": "Scored {done} of {total}",
+      "requirements": "The job's requirements",
+      "changes": "Proposed changes: {n}",
+      "keywords": "Keywords: {n}",
+      "letter": "Your letter, as it's written"
+    },
+    "errors": {
+      "connection": "Lost the connection to the app. Check that it's running and try again.",
+      "failed": "Something went wrong. Try again."
     }
   }
 }

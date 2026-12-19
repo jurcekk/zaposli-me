@@ -1,53 +1,55 @@
+import { scoreTier, TIER_STYLES } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
-import { matchLevel, type MatchLevel } from "@/lib/matching/rules";
+import { matchLevel } from "@/lib/matching/rules";
 import type { MatchExplanation } from "@/lib/matching/service";
 
 export { matchLevel };
 
-const STYLES: Record<MatchLevel, string> = {
-  strong: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  good: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  partial: "bg-amber-50 text-amber-800 ring-amber-200",
-  weak: "bg-slate-100 text-slate-600 ring-slate-200",
-};
-
+/** Small "87%" pill in the score's color. */
 export function MatchBadge({ score, label }: { score: number; label?: string }) {
   return (
-    <span
-      title={label}
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ${STYLES[matchLevel(score)]}`}
-    >
-      {score}%
+    <span title={label} className={`chip shrink-0 font-black tabular-nums ${TIER_STYLES[scoreTier(score)].chip}`}>
+      🎯 {score}%
     </span>
   );
 }
 
+const LISTS = {
+  matched: { icon: "✅", box: "border-emerald-100 bg-emerald-50/60", title: "text-emerald-700" },
+  missing: { icon: "🧩", box: "border-amber-100 bg-amber-50/60", title: "text-amber-700" },
+  tips: { icon: "💡", box: "border-violet-100 bg-violet-50/60", title: "text-violet-700" },
+} as const;
+
+/** The AI's explanation of a match: verdict, what fits, what is missing, and (in full) how to close the gap. */
 export function MatchDetails({ explanation, dict, compact = false }: { explanation: MatchExplanation; dict: Dictionary; compact?: boolean }) {
   const text = dict.matches;
-  const lists = [
-    { title: text.matched, items: explanation.matched, icon: "✓", className: "text-emerald-600" },
-    { title: text.missing, items: explanation.missing, icon: "–", className: "text-amber-600" },
-    ...(compact ? [] : [{ title: text.tips, items: explanation.tips, icon: "→", className: "text-indigo-600" }]),
-  ].filter((list) => list.items.length > 0);
+  const lists: { key: keyof typeof LISTS; title: string; items: string[] }[] = [
+    { key: "matched", title: text.matched, items: explanation.matched },
+    { key: "missing", title: text.missing, items: explanation.missing },
+  ];
+  if (!compact) lists.push({ key: "tips", title: text.tips, items: explanation.tips });
   return (
-    <div className="space-y-3 text-sm">
-      <p className="text-slate-700">{explanation.verdict}</p>
-      <div className={`grid gap-3 ${compact ? "sm:grid-cols-2" : ""}`}>
-        {lists.map((list) => (
-          <div key={list.title}>
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">{list.title}</p>
-            <ul className="space-y-0.5">
-              {list.items.map((item) => (
-                <li key={item} className="flex gap-2">
-                  <span className={`shrink-0 font-bold ${list.className}`} aria-hidden>
-                    {list.icon}
-                  </span>
-                  <span className="text-slate-700">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+    <div className="@container space-y-3 text-sm">
+      <p className="font-semibold text-slate-700">{explanation.verdict}</p>
+      <div className="grid gap-3 @lg:grid-cols-2">
+        {lists.filter((list) => list.items.length > 0).map((list) => {
+          const style = LISTS[list.key];
+          return (
+            <div key={list.key} className={`rounded-2xl border-2 p-3 ${style.box} ${list.key === "tips" ? "@lg:col-span-2" : ""}`}>
+              <p className={`mb-1.5 text-xs font-extrabold uppercase tracking-wide ${style.title}`}>{list.title}</p>
+              <ul className="space-y-1">
+                {list.items.map((item) => (
+                  <li key={item} className="flex gap-2">
+                    <span className="shrink-0" aria-hidden>
+                      {style.icon}
+                    </span>
+                    <span className="text-slate-700">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

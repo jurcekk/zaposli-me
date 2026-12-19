@@ -211,14 +211,14 @@ isOneToOne: false
                   ]
                 },"raw_postings": {
                   Row: {
-                    "company_name": string | null,"content_hash": string | null,"content_text": string | null,"external_id": string | null,"fetched_at": string,"id": string,"job_id": string | null,"meta": NonNullable<Json>,"process_error": string | null,"processed_at": string | null,"source": string,"title": string | null,"url": string
+                    "company_name": string | null,"content_hash": string | null,"content_markdown": string | null,"content_text": string | null,"external_id": string | null,"fetched_at": string,"id": string,"job_id": string | null,"meta": NonNullable<Json>,"process_error": string | null,"processed_at": string | null,"source": string,"title": string | null,"url": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_name"?: string | null,"content_hash"?: string | null,"content_text"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"job_id"?: string | null,"meta"?: NonNullable<Json>,"process_error"?: string | null,"processed_at"?: string | null,"source": string,"title"?: string | null,"url": string
+                    "company_name"?: string | null,"content_hash"?: string | null,"content_markdown"?: string | null,"content_text"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"job_id"?: string | null,"meta"?: NonNullable<Json>,"process_error"?: string | null,"processed_at"?: string | null,"source": string,"title"?: string | null,"url": string
                   }
                   Update: {
-                    "company_name"?: string | null,"content_hash"?: string | null,"content_text"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"job_id"?: string | null,"meta"?: NonNullable<Json>,"process_error"?: string | null,"processed_at"?: string | null,"source"?: string,"title"?: string | null,"url"?: string
+                    "company_name"?: string | null,"content_hash"?: string | null,"content_markdown"?: string | null,"content_text"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"job_id"?: string | null,"meta"?: NonNullable<Json>,"process_error"?: string | null,"processed_at"?: string | null,"source"?: string,"title"?: string | null,"url"?: string
                   }
                   Relationships: [
                     {
@@ -311,6 +311,11 @@ isOneToOne: false
           Functions: {
             "immutable_unaccent_lower":
 { Args: { "value": string }; Returns: string
+                           },
+"job_posting":
+{ Args: { "p_job_id": string }; Returns: {
+              "content": string,"fetched_at": string,"is_markdown": boolean,"source": string,"url": string
+            }[]
                            },
 "job_search_text":
 { Args: { "company_name": string,"summary": string,"technologies": (string)[],"title": string }; Returns: string

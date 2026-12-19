@@ -1,8 +1,8 @@
 import "server-only";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai, SERBIAN_STYLE } from "@/lib/ai/client";
+import { MODELS, SERBIAN_STYLE } from "@/lib/ai/client";
+import { generate, type AiProgress } from "@/lib/ai/structured";
 
 const LANGUAGE_NAMES: Record<Locale, string> = { sr: "Serbian (Latin script)", en: "English" };
 
@@ -31,17 +31,20 @@ For each, say whether the CV names it, shows it in other words, or doesn't show 
 Tips: how to get the CV past the ATS for this posting, e.g. use the posting's exact term where the CV says
 the same thing in other words. Never suggest adding skills or experience the CV doesn't show.`;
 
-export async function analyzeAts(jobText: string, cvText: string, locale: Locale): Promise<AtsOutput> {
-  const response = await openai().responses.parse({
-    model: MODELS.fast,
-    instructions: `${ATS_PROMPT}\n${SERBIAN_STYLE}`,
-    input: [
-      `Write tips in ${LANGUAGE_NAMES[locale]}; keywords as in the posting.`,
-      `Job posting:\n"""\n${jobText.slice(0, 20_000)}\n"""`,
-      `CV:\n"""\n${cvText.slice(0, 12_000)}\n"""`,
-    ].join("\n\n"),
-    text: { format: zodTextFormat(AtsOutput, "ats_check") },
-  });
-  if (!response.output_parsed) throw new Error("The model returned no ATS check");
-  return response.output_parsed;
+export async function analyzeAts(jobText: string, cvText: string, locale: Locale, progress?: AiProgress): Promise<AtsOutput> {
+  return generate(
+    {
+      schema: AtsOutput,
+      name: "ats_check",
+      model: MODELS.fast,
+      instructions: `${ATS_PROMPT}\n${SERBIAN_STYLE}`,
+      input: [
+        `Write tips in ${LANGUAGE_NAMES[locale]}; keywords as in the posting.`,
+        `Job posting:\n"""\n${jobText.slice(0, 20_000)}\n"""`,
+        `CV:\n"""\n${cvText.slice(0, 12_000)}\n"""`,
+      ].join("\n\n"),
+      expectedChars: 2800,
+    },
+    progress,
+  );
 }

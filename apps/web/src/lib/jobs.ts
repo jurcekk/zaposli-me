@@ -1,6 +1,7 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 
 export type Job = Database["public"]["Tables"]["jobs"]["Row"];
@@ -145,4 +146,21 @@ export async function getJob(slug: string): Promise<(Job & { job_links: JobLink[
     .maybeSingle();
   if (error) throw new Error(`Failed to load job: ${error.message}`);
   return data as (Job & { job_links: JobLink[] }) | null;
+}
+
+export type JobPostingText = { source: string; url: string; content: string; is_markdown: boolean; fetched_at: string };
+
+/**
+ * The posting's full text as the crawler fetched it (the newest copy, Markdown preferred), or null.
+ * Read through the signed-in client: full copies are not public.
+ */
+export async function getJobPosting(jobId: string): Promise<JobPostingText | null> {
+  await io(); // the Supabase client reads the clock: keep it out of prerendering (see getCurrentUser)
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("job_posting", { p_job_id: jobId });
+  if (error) {
+    console.error("Failed to load the posting text", error.message);
+    return null;
+  }
+  return data?.[0] ?? null;
 }

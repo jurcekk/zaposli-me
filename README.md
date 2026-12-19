@@ -50,8 +50,8 @@ you don't, it takes the position and level from your CV.
 1. It reads the job sites and the companies' careers pages.
 2. Postings whose title doesn't fit your position are skipped before any AI call, so you only pay for
    postings that could interest you.
-3. Each remaining posting gets a short summary, technologies, level, city, work mode and salary (when
-   stated), with a link to the original.
+3. For each remaining posting, the AI reads its technologies, level, city, work mode and salary (when
+   stated). The posting's own text is kept as it was published, headings and lists included.
 
 You can follow its progress and log in the app, and stop it at any time.
 
@@ -59,7 +59,8 @@ You can follow its progress and log in the app, and stop it at any time.
 and how to close the gap. Without a CV, jobs are ranked by the position you entered.
 
 **All jobs.** Browse every fetched posting by search, city, work mode, level and field, including remote
-jobs at foreign companies open to people in Serbia.
+jobs at foreign companies open to people in Serbia. A job's page shows the whole posting as the employer
+published it, with a link to the original. The AI tools for that job sit apart from it, in purple.
 
 **For a single posting:**
 
@@ -75,6 +76,10 @@ downloads keep Serbian characters.
 
 **Application tracker.** A board from *saved* through *applied*, *interview* and *offer* to *rejected*.
 Each application keeps notes, the date you applied and a reminder date, plus its tailored CV and letter.
+
+**Live AI progress.** OpenAI's answers are streamed, so every AI action shows its current step, a progress
+bar based on the work actually done, and the results as they are written: scores, requirements, keywords,
+the letter's text. Good results come with a little celebration.
 
 ## Requirements
 
@@ -173,8 +178,8 @@ To keep costs under control:
   write in the letter editor. OpenAI doesn't train on API data by default; see
   [OpenAI's API data policy](https://openai.com/enterprise-privacy/).
 - The crawler respects each site's robots.txt and waits 2–5 seconds between requests to the same site.
-  Its User-Agent names it and links to this project. It stores a summary of each posting and a link to
-  the original, not a copy.
+  Its User-Agent names it and links to this project. It keeps each posting's text in your local database,
+  to show it in the app next to a link to the original.
 - The crawler's last log is in `crawler/logs/last-run.log`.
 
 ## Configuration
@@ -295,6 +300,13 @@ How the main parts work:
 - **Fetch jobs** (`src/lib/crawler.ts`): the app starts `uv run crawler run` as a background process. The
   crawler reports its step in `crawl_runs` (job sites → careers pages → AI processing → expired jobs)
   and writes its output to `crawler/logs/last-run.log`.
+- **AI progress** (`src/app/api/ai/[task]/route.ts`, `src/lib/ai/tasks.ts`, `reporter.ts`,
+  `structured.ts`): every AI action is a POST to `/api/ai/<task>`, which streams NDJSON events (step,
+  phase, progress, partial result, done or error). Progress comes from finished steps, items done and the
+  characters received against an expected size; partial JSON becomes the previews in `previews.ts`.
+- **Full postings** (`crawler/src/crawler/text.py`, `public.job_posting`): the crawler stores each
+  posting's text, plus a Markdown version with its headings, lists and bold text when the page has them.
+  The job page renders the Markdown, or finds the lists in plain text.
 - **AI calls** (`src/lib/ai/`, `crawler/src/crawler/pipeline/normalize.py`,
   `crawler/src/crawler/careers/ai.py`): the OpenAI Responses API with structured outputs (JSON schemas),
   on GPT-6 Luna by default.

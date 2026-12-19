@@ -168,6 +168,8 @@ def test_landing_page_is_followed_once_and_jobs_are_read(fake_db):
     java, qa, _ = fake_db["raw"]
     assert java.content_text == LONG_JOB_TEXT and not java.meta["inline"]
     assert qa.content_text == board.text and qa.meta["inline"] and qa.meta["location_text"] == "Novi Sad"
+    # Visible page text is shown as it is (no formatted version), so the posting isn't refetched for one
+    assert java.content_markdown == "" and qa.content_markdown == ""
     assert all(p.source == "careers" and p.meta["company_id"] == "c1" for p in fake_db["raw"])
     assert stats.listed == 3 and stats.fetched == 3 and stats.changed == 3
 

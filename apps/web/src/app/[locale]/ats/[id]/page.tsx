@@ -9,6 +9,8 @@ import type { AtsResult } from "@/lib/ats/service";
 import type { AtsKeyword } from "@/lib/ats/keywords";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { ScoreRing } from "@/components/fx";
+import { AiBadge } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -37,15 +39,15 @@ function KeywordList({ title, keywords, dict }: { title: string; keywords: AtsKe
   if (!keywords.length) return null;
   return (
     <div className="space-y-2">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
       <ul className="space-y-1.5 text-sm">
         {keywords.map((keyword) => (
           <li key={keyword.keyword} className="flex gap-2">
-            <span className={`w-4 shrink-0 text-center font-bold ${FOUND[keyword.found].className}`} aria-hidden>
+            <span className={`w-4 shrink-0 text-center font-extrabold ${FOUND[keyword.found].className}`} aria-hidden>
               {FOUND[keyword.found].icon}
             </span>
             <span>
-              <span className="font-medium">{keyword.keyword}</span>
+              <span className="font-semibold">{keyword.keyword}</span>
               <span className="text-slate-500"> · {dict.ats.found[keyword.found]}</span>
               {keyword.where && <span className="block text-xs text-slate-500">„{keyword.where}“</span>}
             </span>
@@ -69,21 +71,20 @@ async function Result({ params, locale, dict }: { params: Promise<{ id: string }
   const result = check.result as unknown as AtsResult;
   const text = dict.ats;
   const level = check.score >= 75 ? "high" : check.score >= 50 ? "medium" : "low";
-  const color = { high: "text-emerald-700", medium: "text-amber-700", low: "text-red-700" }[level];
 
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <Link href={`/${locale}/ats`} className="text-sm text-indigo-700 hover:underline">
+        <Link href={`/${locale}/ats`} className="link text-sm">
           ← {text.title}
         </Link>
-        <h1 className="text-2xl font-bold">{[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}</h1>
+        <h1 className="page-title">{[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}</h1>
         <p className="text-sm text-slate-600">
           {text.cv}: {check.resumes?.title || dict.cv.defaultTitle}
           {check.source_url && (
             <>
               {" · "}
-              <a href={check.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-indigo-700 hover:underline">
+              <a href={check.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link">
                 {text.source} ↗
               </a>
             </>
@@ -91,36 +92,49 @@ async function Result({ params, locale, dict }: { params: Promise<{ id: string }
         </p>
       </div>
 
-      <section className="flex items-center gap-5 rounded-lg border border-slate-200 bg-white p-6">
-        <p className={`text-5xl font-bold tabular-nums ${color}`}>{check.score}%</p>
-        <div className="space-y-1 text-sm">
-          <p className="font-semibold">{text.levels[level]}</p>
-          <p className="text-slate-600">{text.scoreHint}</p>
+      <section className="ai-card flex flex-wrap items-center gap-5 p-6">
+        <ScoreRing score={check.score} size={104} stroke={10} />
+        <div className="min-w-0 flex-1 space-y-1 text-sm">
+          <AiBadge />
+          <p className="text-lg font-black text-slate-800">{text.levels[level]}</p>
+          <p className="font-semibold text-slate-500">{text.scoreHint}</p>
         </div>
       </section>
 
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold">{text.keywords}</h2>
+      <section className="card space-y-4 p-6">
+        <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+          <span aria-hidden>🔑</span>
+          {text.keywords}
+        </h2>
         <div className="grid gap-6 sm:grid-cols-2">
           <KeywordList title={text.must} keywords={result.keywords.filter((k) => k.importance === "must")} dict={dict} />
           <KeywordList title={text.nice} keywords={result.keywords.filter((k) => k.importance === "nice")} dict={dict} />
         </div>
-        <p className="text-xs text-slate-500">{text.partlyHint}</p>
+        <p className="text-xs font-semibold text-slate-500">{text.partlyHint}</p>
       </section>
 
       {result.tips.length > 0 && (
-        <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-6">
-          <h2 className="font-semibold">{text.tips}</h2>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <section className="ai-card space-y-3 p-6">
+          <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+            <span aria-hidden>🚀</span>
+            {text.tips}
+          </h2>
+          <ul className="space-y-2 text-sm text-slate-700">
             {result.tips.map((tip) => (
-              <li key={tip}>{tip}</li>
+              <li key={tip} className="flex gap-2 rounded-2xl bg-violet-50/60 px-3 py-2 font-semibold">
+                <span aria-hidden>💡</span>
+                <span>{tip}</span>
+              </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className="space-y-2 rounded-lg border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold">{text.format}</h2>
+      <section className="card space-y-3 p-6">
+        <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+          <span aria-hidden>🧾</span>
+          {text.format}
+        </h2>
         <ul className="space-y-1.5 text-sm">
           {result.format.map((item) => (
             <CheckItem key={item.key} check={item} dict={dict} />
@@ -130,8 +144,8 @@ async function Result({ params, locale, dict }: { params: Promise<{ id: string }
 
       {check.resume_id && (
         <div className="flex flex-wrap gap-2 text-sm">
-          <Link href={`/${locale}/cv/${check.resume_id}/edit`} className="rounded-md bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500">
-            {dict.cv.editor.edit}
+          <Link href={`/${locale}/cv/${check.resume_id}/edit`} className="btn btn-primary btn-sm">
+            ✏️ {dict.cv.editor.edit}
           </Link>
         </div>
       )}

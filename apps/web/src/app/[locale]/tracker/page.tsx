@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { TrackerBoard, type BoardItem } from "./board";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -16,12 +17,9 @@ export default async function TrackerPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{dict.tracker.title}</h1>
-        <p className="text-slate-600">{dict.tracker.subtitle}</p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 lg:px-8">
+      <PageHeader icon="📋" color="amber" title={dict.tracker.title} subtitle={dict.tracker.subtitle} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <Board locale={locale} dict={dict} />
       </Suspense>
     </div>

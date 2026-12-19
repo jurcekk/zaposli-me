@@ -1,6 +1,8 @@
 import "server-only";
 import type { Locale } from "@/i18n/config";
 import { MODELS } from "@/lib/ai/client";
+import { previewParsed, previewReview } from "@/lib/ai/previews";
+import type { TaskReporter } from "@/lib/ai/reporter";
 import { clampScore, parseResume, reviewResume, type ReviewOutput } from "@/lib/ai/resume";
 import type { CurrentUser } from "@/lib/auth";
 import type { Database, Json } from "@/lib/database.types";
@@ -34,13 +36,15 @@ export type StoredSuggestion = ReviewOutput["suggestions"][number];
 export type StoredCategory = { key: ReviewCategory; score: number; summary: string };
 
 /** Reads an uploaded file, parses it with AI and saves it as a CV. Returns the new CV's id. */
-export async function createResumeFromUpload(user: CurrentUser, path: string): Promise<string> {
+export async function createResumeFromUpload(user: CurrentUser, path: string, reporter?: TaskReporter): Promise<string> {
+  reporter?.step("read");
   const supabase = await createClient();
   const { data: file, error: downloadError } = await supabase.storage.from(RESUME_BUCKET).download(path);
   if (downloadError) throw new Error(`Failed to read the uploaded CV: ${downloadError.message}`);
 
   const { text, facts } = await extractResumeFile(new Uint8Array(await file.arrayBuffer()));
-  const parsed = await parseResume(text);
+  reporter?.step("parse");
+  const parsed = await parseResume(text, reporter?.ai(previewParsed));
   const { count } = await supabase.from("resumes").select("id", { count: "exact", head: true }).eq("user_id", user.id);
 
   const { data: row, error } = await supabase
@@ -87,7 +91,8 @@ export async function marketTechnologies(category: JobCategory | null) {
 }
 
 /** Runs checks and the AI review for one of the user's CVs and stores the result. Returns the review id. */
-export async function createReview(user: CurrentUser, resumeId: string, locale: Locale): Promise<string> {
+export async function createReview(user: CurrentUser, resumeId: string, locale: Locale, reporter?: TaskReporter): Promise<string> {
+  reporter?.step("review");
   const supabase = await createClient();
   const { data: resume, error } = await supabase.from("resumes").select("*").eq("id", resumeId).single();
   if (error) throw new Error(`Failed to load the CV: ${error.message}`);
@@ -96,6 +101,7 @@ export async function createReview(user: CurrentUser, resumeId: string, locale: 
   const seniority = resume.seniority ?? "unknown";
   const checks = runChecks(resume.raw_text ?? "", resume.file_facts as unknown as FileFacts, data, seniority);
   const market = await marketTechnologies(resume.role_category);
+  const caps = scoreCaps(checks);
 
   const review = await reviewResume({
     text: resume.raw_text ?? "",
@@ -106,9 +112,9 @@ export async function createReview(user: CurrentUser, resumeId: string, locale: 
     market: market.technologies,
     marketJobs: market.jobs,
     locale,
-  });
+  }, reporter?.ai((partial) => previewReview(partial, caps)));
 
-  const caps = scoreCaps(checks);
+  reporter?.step("save");
   const scores = Object.fromEntries(
     REVIEW_CATEGORIES.map((key) => [key, clampScore(review.scores[key].score, caps[key])]),
   ) as Record<ReviewCategory, number>;

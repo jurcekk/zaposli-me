@@ -1,8 +1,8 @@
 import "server-only";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai } from "@/lib/ai/client";
+import { MODELS } from "@/lib/ai/client";
+import { generate, type AiProgress } from "@/lib/ai/structured";
 import type { MatchJob } from "@/lib/ai/match";
 import type { ResumeData } from "@/lib/resume/schema";
 
@@ -71,6 +71,7 @@ export async function proposeTailoring(
   job: MatchJob,
   cvLanguage: Locale,
   uiLocale: Locale,
+  progress?: AiProgress,
 ): Promise<TailorOutput> {
   const posting = [
     `${job.title} at ${job.company_name} (level: ${job.seniority})`,
@@ -83,16 +84,21 @@ export async function proposeTailoring(
     .filter(Boolean)
     .join("\n");
 
-  const response = await openai().responses.parse({
-    model: MODELS.smart,
-    instructions: TAILOR_PROMPT,
-    input: [
-      `Write headline, summary and bullets in ${LANGUAGE_NAMES[cvLanguage]} (the CV's language), and every reason in ${LANGUAGE_NAMES[uiLocale]}.`,
-      `Job posting:\n"""\n${posting}\n"""`,
-      `CV:\n"""\n${tailorInput(data)}\n"""`,
-    ].join("\n\n"),
-    text: { format: zodTextFormat(TailorOutput, "cv_tailoring") },
-  });
-  if (!response.output_parsed) throw new Error("The model returned no tailoring");
-  return response.output_parsed;
+  const cv = tailorInput(data);
+  return generate(
+    {
+      schema: TailorOutput,
+      name: "cv_tailoring",
+      model: MODELS.smart,
+      instructions: TAILOR_PROMPT,
+      input: [
+        `Write headline, summary and bullets in ${LANGUAGE_NAMES[cvLanguage]} (the CV's language), and every reason in ${LANGUAGE_NAMES[uiLocale]}.`,
+        `Job posting:\n"""\n${posting}\n"""`,
+        `CV:\n"""\n${cv}\n"""`,
+      ].join("\n\n"),
+      // Rewritten summary and bullets with a reason each: roughly the CV's own length
+      expectedChars: Math.round(cv.length * 0.9) + 800,
+    },
+    progress,
+  );
 }

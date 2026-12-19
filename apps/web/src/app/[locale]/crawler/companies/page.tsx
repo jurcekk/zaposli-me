@@ -14,18 +14,18 @@ import {
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { addCompany, setCompanyStatus, updateCompanyLinks } from "./actions";
+import { PageHeader } from "@/components/ui";
 
-const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none";
-const buttonClass = "rounded-md px-3 py-1.5 text-sm font-medium";
+const inputClass = "field py-1.5 text-sm";
+const buttonClass = "btn btn-sm";
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/[locale]/crawler/companies">) {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{dict.crawler.companies.title}</h1>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+      <PageHeader icon="🏢" color="orange" title={dict.crawler.companies.title} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <Companies searchParams={searchParams} locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -61,8 +61,8 @@ async function Companies({
           <Link
             key={status}
             href={href({ status, page: 1 })}
-            className={`rounded-full px-3 py-1 text-sm ${
-              status === filters.status ? "bg-indigo-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
+            className={`rounded-full border-2 px-3.5 py-1 text-sm font-bold ${
+              status === filters.status ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
             }`}
           >
             {text.status[status]} <span className="tabular-nums opacity-75">{counts[status]}</span>
@@ -71,7 +71,7 @@ async function Companies({
         <form action={`/${locale}/crawler/companies`} method="get" className="ml-auto flex gap-2">
           <input type="hidden" name="status" value={filters.status} />
           <input type="search" name="q" defaultValue={filters.q} placeholder={text.searchPlaceholder} className={inputClass} />
-          <button type="submit" className={`${buttonClass} bg-slate-800 text-white hover:bg-slate-700`}>
+          <button type="submit" className={`${buttonClass} btn-primary`}>
             {text.search}
           </button>
         </form>
@@ -80,7 +80,7 @@ async function Companies({
       <AddCompanyForm dict={dict} />
 
       {companies.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-slate-500">{text.empty}</p>
+        <p className="card border-dashed p-8 text-center text-slate-500">{text.empty}</p>
       ) : (
         <ul className="space-y-3">
           {companies.map((company) => (
@@ -92,7 +92,7 @@ async function Companies({
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm">
           {filters.page > 1 ? (
-            <Link href={href({ page: filters.page - 1 })} className="text-indigo-700 hover:underline">
+            <Link href={href({ page: filters.page - 1 })} className="link">
               {text.previous}
             </Link>
           ) : (
@@ -102,7 +102,7 @@ async function Companies({
             {filters.page} / {pages}
           </span>
           {filters.page < pages ? (
-            <Link href={href({ page: filters.page + 1 })} className="text-indigo-700 hover:underline">
+            <Link href={href({ page: filters.page + 1 })} className="link">
               {text.next}
             </Link>
           ) : (
@@ -122,10 +122,10 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
   const statusLabel: Record<CompanyStatus, string> = { approved: text.approve, excluded: text.exclude, suggested: text.suggest };
 
   return (
-    <li className="rounded-lg border border-slate-200 bg-white p-4">
+    <li className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="font-semibold">
+          <p className="font-bold">
             {company.source_url ? (
               <a href={company.source_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
                 {company.name}
@@ -166,11 +166,7 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
               <input type="hidden" name="status" value={status} />
               <button
                 type="submit"
-                className={`${buttonClass} ${
-                  status === "approved"
-                    ? "bg-emerald-600 text-white hover:bg-emerald-500"
-                    : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-                }`}
+                className={`${buttonClass} ${status === "approved" ? "btn-success" : "btn-secondary"}`}
               >
                 {statusLabel[status]}
               </button>
@@ -179,7 +175,7 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
         </div>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-indigo-700">{text.edit}</summary>
+        <summary className="cursor-pointer text-brand-700">{text.edit}</summary>
         <form action={updateCompanyLinks} className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <input type="hidden" name="id" value={company.id} />
           <input name="website" defaultValue={company.website ?? ""} placeholder={text.website} aria-label={text.website} className={inputClass} />
@@ -190,7 +186,7 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
             aria-label={text.careersUrl}
             className={inputClass}
           />
-          <button type="submit" className={`${buttonClass} bg-indigo-600 text-white hover:bg-indigo-500`}>
+          <button type="submit" className={`${buttonClass} btn-primary`}>
             {text.save}
           </button>
         </form>
@@ -202,14 +198,14 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
 function AddCompanyForm({ dict }: { dict: Dictionary }) {
   const text = dict.crawler.companies;
   return (
-    <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-medium text-indigo-700">{text.add}</summary>
+    <details className="card p-4 text-sm">
+      <summary className="cursor-pointer font-semibold text-brand-700">{text.add}</summary>
       <p className="mt-2 text-slate-500">{text.addHint}</p>
       <form action={addCompany} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <input name="name" required minLength={2} placeholder={text.name} aria-label={text.name} className={inputClass} />
         <input name="website" placeholder={text.website} aria-label={text.website} className={inputClass} />
         <input name="careers_url" placeholder={text.careersUrl} aria-label={text.careersUrl} className={inputClass} />
-        <button type="submit" className={`${buttonClass} bg-indigo-600 text-white hover:bg-indigo-500`}>
+        <button type="submit" className={`${buttonClass} btn-primary`}>
           {text.add}
         </button>
       </form>
@@ -219,7 +215,7 @@ function AddCompanyForm({ dict }: { dict: Dictionary }) {
 
 function ExternalLink({ href }: { href: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="text-indigo-700 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="link">
       {href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
     </a>
   );

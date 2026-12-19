@@ -32,7 +32,7 @@ from crawler.careers.links import clean_links, strip_tracking
 from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
 from crawler.target import Target
-from crawler.text import company_slug, parse_job_page, slugify
+from crawler.text import company_slug, html_to_markdown, parse_job_page, slugify
 
 log = logging.getLogger(__name__)
 
@@ -128,12 +128,17 @@ class CareersStats:
         return asdict(self)
 
 
-def fetch_job_page(browser: Browser, url: str) -> tuple[dict[str, Any], str]:
-    """A job's own page as a visitor sees it. ATS pages often carry hidden markup (other jobs, translations)
-    that HTML-to-text extraction picks up, so the rendered visible text is used; JSON-LD still gives the metadata."""
+def fetch_job_page(browser: Browser, url: str) -> tuple[dict[str, Any], str, str]:
+    """A job's own page as a visitor sees it: (metadata, text, Markdown or "").
+
+    ATS pages often carry hidden markup (other jobs, translations) that HTML extraction picks up, so the
+    rendered visible text is used and shown as it is; JSON-LD still gives the metadata. Only when the
+    visible text is too short does the extracted content (and its Markdown) take over."""
     page = browser.render(url)
     meta, extracted = parse_job_page(page.html, page.url)
-    return meta, page.text if len(page.text) >= MIN_DETAIL_CHARS else extracted
+    if len(page.text) >= MIN_DETAIL_CHARS:
+        return meta, page.text, ""
+    return meta, extracted, html_to_markdown(page.html, page.url)
 
 
 def crawl_company(
@@ -186,10 +191,10 @@ def crawl_company(
             continue
         if inline:
             meta: dict[str, Any] = {}
-            text = page.text
+            text, markdown = page.text, ""
         else:
             try:
-                meta, text = fetch_job_page(browser, job_url)
+                meta, text, markdown = fetch_job_page(browser, job_url)
             except FETCH_ERRORS as exc:
                 log.warning("%s job %s: %s", company["name"], job_url, exc)
                 stats.errors += 1
@@ -202,7 +207,13 @@ def crawl_company(
         })
         stats.fetched += 1
         posting = Posting(
-            source=SOURCE, url=job_url, title=job.title.strip(), company_name=company["name"], meta=meta, content_text=text
+            source=SOURCE,
+            url=job_url,
+            title=job.title.strip(),
+            company_name=company["name"],
+            meta=meta,
+            content_text=text,
+            content_markdown=markdown,
         )
         if db.upsert_raw(conn, posting):
             stats.changed += 1

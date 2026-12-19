@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from crawler.http import PoliteClient
 from crawler.models import Posting
 from crawler.sources.base import ShouldFetch
-from crawler.text import html_to_text, slugify
+from crawler.text import html_to_markdown, html_to_text, slugify
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +70,7 @@ def detail_to_posting(item: dict, detail: dict) -> Posting:
             "company_website": detail.get("website") or item.get("website"),
         },
         content_text=text,
+        content_markdown=html_to_markdown(detail.get("text") or ""),
     )
 
 

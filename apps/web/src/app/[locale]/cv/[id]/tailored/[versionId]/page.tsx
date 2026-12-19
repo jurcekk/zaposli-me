@@ -51,16 +51,21 @@ async function Tailored({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <Link href={`/${locale}/cv/${id}`} className="text-sm text-indigo-700 hover:underline">
+        <Link href={`/${locale}/cv/${id}`} className="link text-sm">
           {editor.back}
         </Link>
-        <h1 className="text-2xl font-bold">{dict.tailor.title}</h1>
-        <p className="text-sm text-slate-600">
+        <div className="flex items-center gap-3 pt-1">
+          <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl ring-2 ring-violet-200">
+            ✂️
+          </span>
+          <h1 className="page-title">{dict.tailor.title}</h1>
+        </div>
+        <p className="text-sm font-semibold text-slate-600">
           {t(dict.tailor.for, { job: job ? `${job.title} · ${job.company_name}` : (version.jobTitle ?? "") })}
           {job && (
             <>
               {" · "}
-              <Link href={`/${locale}/jobs/${job.slug}`} className="text-indigo-700 hover:underline">
+              <Link href={`/${locale}/jobs/${job.slug}`} className="link">
                 {dict.tailor.viewJob}
               </Link>
             </>

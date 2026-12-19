@@ -18,11 +18,11 @@ export function CheckItem({ check, dict }: { check: CheckResult; dict: Dictionar
   const icon = STATUS_ICON[check.status];
   return (
     <li className="flex gap-2">
-      <span className={`w-4 shrink-0 text-center font-bold ${icon.className}`} aria-hidden>
+      <span className={`w-4 shrink-0 text-center font-extrabold ${icon.className}`} aria-hidden>
         {icon.icon}
       </span>
       <span>
-        <span className="font-medium">{messages.label}:</span> {t(message, { value })}
+        <span className="font-semibold">{messages.label}:</span> {t(message, { value })}
       </span>
     </li>
   );

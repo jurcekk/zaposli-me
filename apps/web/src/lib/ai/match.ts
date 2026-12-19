@@ -1,8 +1,8 @@
 import "server-only";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import type { Locale } from "@/i18n/config";
-import { MODELS, openai, SERBIAN_STYLE } from "@/lib/ai/client";
+import { MODELS, SERBIAN_STYLE } from "@/lib/ai/client";
+import { generate, type AiProgress } from "@/lib/ai/structured";
 
 const LANGUAGE_NAMES: Record<Locale, string> = { sr: "Serbian (Latin script)", en: "English" };
 
@@ -47,7 +47,7 @@ export type MatchJob = {
   responsibilities: string[];
 };
 
-export async function scoreMatch(job: MatchJob, cvText: string, locale: Locale): Promise<MatchOutput> {
+export async function scoreMatch(job: MatchJob, cvText: string, locale: Locale, progress?: AiProgress): Promise<MatchOutput> {
   const posting = [
     `${job.title} at ${job.company_name} (level: ${job.seniority}, field: ${job.category})`,
     job.summary ?? "",
@@ -59,18 +59,21 @@ export async function scoreMatch(job: MatchJob, cvText: string, locale: Locale):
     .filter(Boolean)
     .join("\n");
 
-  const response = await openai().responses.parse({
-    model: MODELS.fast,
-    instructions: `${MATCH_PROMPT}\n${SERBIAN_STYLE}`,
-    input: [
-      `Write verdict, matched, missing and tips in ${LANGUAGE_NAMES[locale]}.`,
-      `Job posting:\n"""\n${posting}\n"""`,
-      `CV:\n"""\n${cvText.slice(0, 12_000)}\n"""`,
-    ].join("\n\n"),
-    text: { format: zodTextFormat(MatchOutput, "job_match") },
-  });
-  if (!response.output_parsed) throw new Error("The model returned no match");
-  const result = response.output_parsed;
+  const result = await generate(
+    {
+      schema: MatchOutput,
+      name: "job_match",
+      model: MODELS.fast,
+      instructions: `${MATCH_PROMPT}\n${SERBIAN_STYLE}`,
+      input: [
+        `Write verdict, matched, missing and tips in ${LANGUAGE_NAMES[locale]}.`,
+        `Job posting:\n"""\n${posting}\n"""`,
+        `CV:\n"""\n${cvText.slice(0, 12_000)}\n"""`,
+      ].join("\n\n"),
+      expectedChars: 1800, // measured: 1.5k-2.1k
+    },
+    progress,
+  );
   return {
     ...result,
     score: Math.min(100, Math.max(0, Math.round(result.score))),

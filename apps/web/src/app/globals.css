@@ -1,9 +1,240 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Design tokens. Playful and chunky: bright blue, thick borders, buttons with a solid "3D" edge.
+ * brand-600 is the darkest blue that still reads as bright; white text on it passes WCAG AA.
+ * AI features use violet/fuchsia, so everything the AI does is recognizable at a glance.
+ */
+@theme {
+  --color-brand-50: #eef8ff;
+  --color-brand-100: #d8eeff;
+  --color-brand-200: #b6e0ff;
+  --color-brand-300: #84cbff;
+  --color-brand-400: #46aefc;
+  --color-brand-500: #1a95ee;
+  --color-brand-600: #0a77cb;
+  --color-brand-700: #0a5fa6;
+  --color-brand-800: #0e5089;
+  --color-brand-900: #124371;
+  --color-brand-950: #0d2a49;
+
+  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  --animate-rise: rise 0.4s ease-out both;
+  --animate-wiggle: wiggle 0.6s ease-in-out;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-spin-slow: spin 3s linear infinite;
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+  --animate-glide: glide 1.5s ease-in-out infinite;
+
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.6); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes rise {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes glide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-brand-400) 60%, transparent); }
+    100% { box-shadow: 0 0 0 14px transparent; }
+  }
 }
 
 body {
   font-family: var(--font-sans);
+}
+
+/* Cards: thick border with a heavier bottom edge */
+@utility card {
+  border-radius: 1.5rem;
+  border: 2px solid var(--color-slate-200);
+  border-bottom-width: 4px;
+  background-color: white;
+}
+
+/* Cards for anything the AI produced or does: violet-to-blue gradient border */
+@utility ai-card {
+  border-radius: 1.5rem;
+  border: 2px solid transparent;
+  border-bottom-width: 4px;
+  background:
+    linear-gradient(white, white) padding-box,
+    linear-gradient(135deg, var(--color-violet-400), var(--color-fuchsia-400) 50%, var(--color-brand-400)) border-box;
+}
+
+/* Buttons: bold uppercase label on a solid color with a darker edge that presses down */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 1rem;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.25rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 150ms;
+  box-shadow: 0 4px 0 var(--btn-edge, var(--color-slate-300));
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--btn-edge, var(--color-slate-300));
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  &:focus-visible {
+    outline: 3px solid var(--color-brand-300);
+    outline-offset: 2px;
+  }
+}
+@utility btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.75rem;
+  border-radius: 0.85rem;
+}
+@utility btn-primary {
+  --btn-edge: var(--color-brand-700);
+  background-color: var(--color-brand-600);
+  color: white;
+}
+@utility btn-secondary {
+  --btn-edge: var(--color-slate-200);
+  border: 2px solid var(--color-slate-200);
+  background-color: white;
+  color: var(--color-slate-600);
+  &:hover:not(:disabled) {
+    background-color: var(--color-slate-50);
+  }
+}
+@utility btn-ai {
+  --btn-edge: var(--color-violet-800);
+  background-image: linear-gradient(120deg, var(--color-violet-600), var(--color-fuchsia-600));
+  color: white;
+}
+@utility btn-success {
+  --btn-edge: var(--color-emerald-700);
+  background-color: var(--color-emerald-600);
+  color: white;
+}
+@utility btn-danger {
+  --btn-edge: var(--color-rose-700);
+  background-color: var(--color-rose-600);
+  color: white;
+}
+@utility btn-ghost {
+  --btn-edge: transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--color-slate-500);
+  &:hover:not(:disabled) {
+    background-color: var(--color-slate-100);
+  }
+}
+
+/* Inputs, selects and text areas */
+@utility field {
+  display: block;
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 2px solid var(--color-slate-200);
+  background-color: var(--color-slate-50);
+  padding: 0.55rem 0.9rem;
+  color: var(--color-slate-800);
+  transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
+  &::placeholder {
+    color: var(--color-slate-400);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--color-brand-400);
+    background-color: white;
+    box-shadow: 0 0 0 4px var(--color-brand-100);
+  }
+}
+
+/* Small rounded labels (technologies, levels, cities…) */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1rem;
+}
+
+/* Text links */
+@utility link {
+  font-weight: 700;
+  color: var(--color-brand-700);
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Page titles */
+@utility page-title {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--color-slate-800);
+}
+
+/* Gradient text for "AI" marks */
+@utility ai-text {
+  background-image: linear-gradient(120deg, var(--color-violet-600), var(--color-fuchsia-600));
+  background-clip: text;
+  color: transparent;
+}
+
+/* Loading placeholder sheen */
+@utility skeleton {
+  background-image: linear-gradient(90deg, var(--color-slate-100) 25%, var(--color-slate-200) 50%, var(--color-slate-100) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }

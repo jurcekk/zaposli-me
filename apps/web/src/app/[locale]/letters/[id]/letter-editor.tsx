@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { rewriteLetterParagraph, saveLetter, type LetterError } from "../actions";
+import { aiError, type AiDict } from "@/components/ai-previews";
+import { AiOrb, useAiTask } from "@/components/ai-task";
+import { ProgressBar } from "@/components/ui";
+import type { AiPhase } from "@/lib/ai/events";
+import type { RewritePreview } from "@/lib/ai/previews";
+import { saveLetter, type LetterError } from "../actions";
 
 type Labels = {
   save: string;
@@ -10,7 +15,6 @@ type Labels = {
   unsaved: string;
   saveFirst: string;
   rewrite: string;
-  rewriting: string;
   hintPlaceholder: string;
   copy: string;
   copied: string;
@@ -19,27 +23,53 @@ type Labels = {
   errors: Record<LetterError, string>;
 };
 
+type Live = { phase: AiPhase; progress: number; text: string };
+
 function Paragraph({
   value,
   onChange,
   onRewrite,
-  rewriting,
+  live,
+  disabled,
+  fresh,
   labels,
+  ai,
 }: {
   value: string;
   onChange: (value: string) => void;
   onRewrite: (hint: string) => void;
-  rewriting: boolean;
+  /** Set while the AI rewrites this paragraph */
+  live: Live | null;
+  disabled: boolean;
+  /** Just rewritten: flash once */
+  fresh: boolean;
   labels: Labels;
+  ai: AiDict;
 }) {
   const [hint, setHint] = useState("");
+  if (live) {
+    return (
+      <div className="ai-card space-y-3 p-4" role="status" aria-live="polite">
+        <div className="flex items-center gap-3">
+          <AiOrb size="sm" />
+          <p className="ai-text flex-1 text-sm font-extrabold">{ai.phases[live.phase]}…</p>
+          <span className="ai-text text-sm font-black tabular-nums">{Math.round(live.progress * 100)}%</span>
+        </div>
+        <ProgressBar value={live.progress} color="ai" size="sm" />
+        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
+          {live.text || <span className="text-slate-400 line-through decoration-violet-300">{value}</span>}
+          {live.text && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-violet-400 align-middle" />}
+        </p>
+      </div>
+    );
+  }
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+    <div className={`card space-y-2 p-3 ${fresh ? "animate-pop border-violet-300" : ""}`}>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={Math.max(2, Math.ceil(value.length / 90) + value.split("\n").length - 1)}
-        className="w-full resize-y rounded-md border border-slate-200 px-3 py-2 text-sm leading-relaxed focus:border-indigo-400 focus:outline-none"
+        className="field w-full resize-y text-sm leading-relaxed"
       />
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -47,28 +77,38 @@ function Paragraph({
           onChange={(event) => setHint(event.target.value)}
           placeholder={labels.hintPlaceholder}
           maxLength={500}
-          className="min-w-0 flex-1 rounded-md border border-slate-200 px-2 py-1 text-xs"
+          className="field min-w-0 flex-1 rounded-xl px-2.5 py-1.5 text-xs"
         />
-        <button
-          type="button"
-          disabled={rewriting}
-          onClick={() => onRewrite(hint)}
-          className="rounded-md px-2 py-1 text-xs font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50 disabled:opacity-60"
-        >
-          {rewriting ? labels.rewriting : labels.rewrite}
+        <button type="button" disabled={disabled} onClick={() => onRewrite(hint)} className="btn btn-ai btn-sm">
+          <span aria-hidden>✨</span>
+          {labels.rewrite}
         </button>
       </div>
     </div>
   );
 }
 
-export function LetterEditor({ letterId, exportHref, initial, labels }: { letterId: string; exportHref: string; initial: string[]; labels: Labels }) {
+export function LetterEditor({
+  letterId,
+  exportHref,
+  initial,
+  labels,
+  ai,
+}: {
+  letterId: string;
+  exportHref: string;
+  initial: string[];
+  labels: Labels;
+  ai: AiDict;
+}) {
   const [paragraphs, setParagraphs] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [fresh, setFresh] = useState<number | null>(null);
+  const [saving, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
+  const rewriter = useAiTask<{ paragraph: string }, RewritePreview>("letter-rewrite");
 
   const dirty = JSON.stringify(paragraphs) !== JSON.stringify(saved);
   const text = paragraphs.map((paragraph) => paragraph.trim()).filter(Boolean).join("\n\n");
@@ -91,31 +131,33 @@ export function LetterEditor({ letterId, exportHref, initial, labels }: { letter
         setStatus(labels.saved);
       }
     });
-  const rewrite = (index: number, hint: string) => {
+  const rewrite = async (index: number, hint: string) => {
     setBusy(index);
-    startTransition(async () => {
-      const result = await rewriteLetterParagraph({ letterId, paragraphs, index, hint });
-      setBusy(null);
-      if ("error" in result) setStatus(labels.errors[result.error]);
-      else update(index, result.paragraph);
-    });
+    setStatus(null);
+    const result = await rewriter.run({ letterId, paragraphs, index, hint });
+    setBusy(null);
+    if (!result) return;
+    update(index, result.paragraph);
+    setFresh(index);
+    setTimeout(() => setFresh(null), 1200);
   };
+
+  const live: Live | null =
+    rewriter.state.status === "running"
+      ? { phase: rewriter.state.phase, progress: rewriter.state.progress, text: rewriter.state.partial?.paragraph ?? "" }
+      : null;
+  const rewriteError = rewriter.state.status === "error" ? aiError(ai, labels.errors, rewriter.state.error) : null;
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/95 p-3 backdrop-blur">
-        <button
-          type="button"
-          onClick={save}
-          disabled={pending || !dirty}
-          className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
-        >
-          {pending && busy === null ? labels.saving : labels.save}
+      <div className="card sticky top-16 z-10 flex flex-wrap items-center gap-3 bg-white/95 p-3 backdrop-blur lg:top-2">
+        <button type="button" onClick={save} disabled={saving || !dirty || busy !== null} className="btn btn-primary btn-sm">
+          💾 {saving ? labels.saving : labels.save}
         </button>
-        <span role="status" className={`text-sm ${dirty ? "text-amber-700" : "text-slate-500"}`}>
+        <span role="status" className={`text-sm font-bold ${dirty ? "text-amber-600" : "text-slate-500"}`}>
           {dirty ? labels.unsaved : status}
         </span>
-        <span className="ml-auto text-xs text-slate-500">{labels.words.replace("{count}", String(words))}</span>
+        <span className="ml-auto chip bg-slate-100 text-slate-600">{labels.words.replace("{count}", String(words))}</span>
         <button
           type="button"
           onClick={async () => {
@@ -123,20 +165,25 @@ export function LetterEditor({ letterId, exportHref, initial, labels }: { letter
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}
-          className="rounded-md bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
+          className="btn btn-secondary btn-sm"
         >
-          {copied ? labels.copied : labels.copy}
+          {copied ? `✅ ${labels.copied}` : `📋 ${labels.copy}`}
         </button>
         {dirty ? (
-          <span title={labels.saveFirst} aria-disabled className="cursor-not-allowed rounded-md px-3 py-1.5 text-sm text-slate-400 ring-1 ring-slate-200">
-            {labels.download}
+          <span title={labels.saveFirst} aria-disabled className="btn btn-secondary btn-sm cursor-not-allowed opacity-50">
+            ⬇️ {labels.download}
           </span>
         ) : (
-          <a href={exportHref} className="rounded-md bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
-            {labels.download}
+          <a href={exportHref} className="btn btn-secondary btn-sm">
+            ⬇️ {labels.download}
           </a>
         )}
       </div>
+      {rewriteError && (
+        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+          {rewriteError}
+        </p>
+      )}
       <div className="space-y-3">
         {paragraphs.map((paragraph, index) => (
           <Paragraph
@@ -144,8 +191,11 @@ export function LetterEditor({ letterId, exportHref, initial, labels }: { letter
             value={paragraph}
             onChange={(value) => update(index, value)}
             onRewrite={(hint) => rewrite(index, hint)}
-            rewriting={busy === index}
+            live={busy === index ? (live ?? { phase: "working", progress: 0, text: "" }) : null}
+            disabled={busy !== null}
+            fresh={fresh === index}
             labels={labels}
+            ai={ai}
           />
         ))}
       </div>

@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
 import { tailorInput } from "@/lib/ai/tailor";
 import { writeLetter } from "@/lib/ai/letter";
+import { previewLetter } from "@/lib/ai/previews";
+import type { TaskReporter } from "@/lib/ai/reporter";
 import type { MatchJob } from "@/lib/ai/match";
 import type { Database } from "@/lib/database.types";
 import { primaryResume } from "@/lib/matching/service";
@@ -45,6 +47,7 @@ export async function createLetter(
   userId: string,
   jobId: string,
   options: { language: Locale | null; tone: Tone; length: LetterLength },
+  reporter?: TaskReporter,
 ) {
   const resume = await primaryResume(db, userId);
   if (!resume) return { error: "no_cv" as const };
@@ -55,14 +58,12 @@ export async function createLetter(
 
   // The posting's language by default (the person can pick another)
   const language: Locale = options.language ?? (job.language === "en" ? "en" : "sr");
-  const paragraphs = await writeLetter({
-    job,
-    cvText: tailorInput(cv),
-    name: cv.basics.name,
-    language,
-    tone: options.tone,
-    length: options.length,
-  });
+  reporter?.step("write");
+  const paragraphs = await writeLetter(
+    { job, cvText: tailorInput(cv), name: cv.basics.name, language, tone: options.tone, length: options.length },
+    reporter?.ai(previewLetter),
+  );
+  reporter?.step("save");
   const { data: letter, error } = await db
     .from("cover_letters")
     .insert({

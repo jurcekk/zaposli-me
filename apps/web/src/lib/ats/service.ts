@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
 import { analyzeAts } from "@/lib/ai/ats";
+import { previewAts } from "@/lib/ai/previews";
+import type { TaskReporter } from "@/lib/ai/reporter";
 import type { Database } from "@/lib/database.types";
 import { runChecks, type CheckResult, type FileFacts } from "@/lib/resume/checks";
 import { json } from "@/lib/resume/service";
@@ -22,6 +24,7 @@ export async function runAtsCheck(
   userId: string,
   input: { resumeId: string; text: string | null; url: string | null },
   locale: Locale,
+  reporter?: TaskReporter,
 ) {
   const { data: resume } = await db
     .from("resumes")
@@ -34,15 +37,20 @@ export async function runAtsCheck(
   let jobText = input.text?.trim() ?? "";
   let sourceUrl: string | null = null;
   if (!jobText && input.url) {
+    reporter?.step("fetch");
     const page = await fetchJobText(input.url);
     jobText = [page.title, page.text].filter(Boolean).join("\n");
     sourceUrl = page.url;
+  } else {
+    reporter?.skip("fetch");
   }
   if (jobText.length < 200) return { error: "too_short" as const };
 
   const cvText = resume.raw_text || resumeText(parsed.data);
-  const analysis = await analyzeAts(jobText, cvText, locale);
+  reporter?.step("analyze");
+  const analysis = await analyzeAts(jobText, cvText, locale, reporter?.ai(previewAts));
   if (!analysis.is_job_posting) return { error: "not_job" as const };
+  reporter?.step("save");
 
   const keywords = resolveKeywords(analysis.keywords, cvText);
   const facts = (resume.file_facts ?? { kind: "builder", pages: null, words: 0, hasPhoto: false, links: [], isLinkedInExport: false }) as FileFacts;

@@ -1,47 +1,56 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { aiError, aiSteps, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
+import { AiOverlay, useAiTask } from "@/components/ai-task";
+import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
-import { deleteResume, reviewAgain, type ResumeActionError } from "../actions";
+import type { ReviewPreview } from "@/lib/ai/previews";
+import { deleteResume } from "../actions";
 
+/** Runs the AI review again (or for the first time) and shows the new score. */
 export function ReviewAgainButton({
   resumeId,
   locale,
   label,
-  pendingLabel,
   errors,
+  ai,
+  categories,
   primary = false,
 }: {
   resumeId: string;
   locale: Locale;
   label: string;
-  pendingLabel: string;
-  errors: Record<ResumeActionError, string>;
+  errors: Record<string, string>;
+  ai: AiDict;
+  categories: Record<string, string>;
   primary?: boolean;
 }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const { state, run, running } = useAiTask<unknown, ReviewPreview>("cv-review");
   return (
     <div className="space-y-1">
       <button
         type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            setError(null);
-            const result = await reviewAgain({ resumeId, locale });
-            if (result?.error) setError(errors[result.error]);
-          })
-        }
-        className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-60 ${
-          primary ? "bg-indigo-600 text-white hover:bg-indigo-500" : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-        }`}
+        disabled={running}
+        onClick={async () => {
+          if ((await run({ resumeId, locale })) === null) return;
+          celebrate();
+          router.refresh();
+        }}
+        className={`btn ${primary ? "btn-ai" : "btn-ai btn-sm"}`}
       >
-        {pending ? pendingLabel : label}
+        <span aria-hidden>✨</span>
+        {label}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
+      {state.status === "running" && (
+        <AiOverlay state={state} steps={aiSteps(ai, "cv-review")} phases={ai.phases}>
+          {state.partial && <ReviewPreviewView data={state.partial} ai={ai} categories={categories} />}
+        </AiOverlay>
+      )}
+      {state.status === "error" && (
+        <p role="alert" className="text-sm font-bold text-rose-600">
+          {aiError(ai, errors, state.error)}
         </p>
       )}
     </div>
@@ -63,8 +72,8 @@ export function DeleteResumeButton({
     <form action={deleteResume} onSubmit={(e) => !confirm(confirmText) && e.preventDefault()}>
       <input type="hidden" name="resumeId" value={resumeId} />
       <input type="hidden" name="locale" value={locale} />
-      <button type="submit" className="rounded-md px-3 py-1.5 text-sm text-red-700 hover:bg-red-50">
-        {label}
+      <button type="submit" className="btn btn-ghost btn-sm text-rose-600">
+        🗑️ {label}
       </button>
     </form>
   );

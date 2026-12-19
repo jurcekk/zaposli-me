@@ -117,3 +117,28 @@ def test_joberty_detail_to_posting():
     assert posting.meta["valid_through"].startswith("2027-")
     assert "Information Security Engineer" in posting.content_text
     assert "<p>" not in posting.content_text
+    # The published version keeps the description's headings and lists
+    assert "### Responsibilities" in posting.content_markdown
+    assert "\n- Deploying, configuring" in posting.content_markdown
+    assert "<li>" not in posting.content_markdown
+
+
+def test_job_page_markdown_keeps_the_postings_structure():
+    from crawler.text import html_to_markdown
+
+    html = (FIXTURES / "helloworld_job.html").read_text(encoding="utf-8")
+    markdown = html_to_markdown(html, "https://www.helloworld.rs/posao/x/y/770626")
+    assert "### About the Role" in markdown
+    assert "**Databricks Data Engineers.**" in markdown
+    assert "\n- Design and build batch and streaming pipelines" in markdown
+    assert "Pretraži kompanije" not in markdown  # no site menu
+    assert "\n\n\n" not in markdown
+
+
+def test_markdown_of_empty_or_fragment_html():
+    from crawler.text import html_to_markdown
+
+    assert html_to_markdown("   ") == ""
+    fragment = "<h3>Uslovi</h3><ul><li>Java 17 i Spring Boot</li><li>Najmanje 3 godine iskustva u razvoju</li></ul>" * 3
+    markdown = html_to_markdown(fragment)
+    assert "### Uslovi" in markdown and "- Java 17 i Spring Boot" in markdown

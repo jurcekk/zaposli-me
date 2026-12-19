@@ -4,6 +4,7 @@
     "description": "Lokalna aplikacija: AI ocena CV-a i IT oglasi iz Srbije za poziciju koju tražiš."
   },
   "nav": {
+    "home": "Početna",
     "jobs": "Oglasi",
     "cv": "Moj CV",
     "tracker": "Prijave",
@@ -13,7 +14,8 @@
     "crawler": "Preuzimanje oglasa",
     "language": "English",
     "more": "Još",
-    "menu": "Meni"
+    "menu": "Meni",
+    "close": "Zatvori"
   },
   "home": {
     "title": "Tvoja potraga za IT poslom",
@@ -56,7 +58,15 @@
         "withoutCv": "Bez CV-a oglasi se rangiraju prema traženoj poziciji; uz CV dobijaš i procenat poklapanja.",
         "open": "Pogledaj"
       }
-    }
+    },
+    "progress": "{done} od {total} koraka",
+    "cheer": {
+      "start": "Krenimo! Prvi korak je najlakši.",
+      "middle": "Odlično ide, samo nastavi!",
+      "done": "Sve je spremno. Srećno sa prijavama! 🍀"
+    },
+    "next": "Sledeći korak",
+    "allMatches": "Svi oglasi za tebe →"
   },
   "jobs": {
     "title": "IT poslovi u Srbiji",
@@ -105,7 +115,17 @@
     "back": "Nazad na oglase",
     "matchCta": "Proveri koliko ti oglas odgovara",
     "matchHint": "Dodaj CV da vidiš procenat poklapanja, prilagođen CV i propratno pismo.",
-    "careersSource": "Sajt firme"
+    "careersSource": "Sajt firme",
+    "posting": "Oglas",
+    "postingSource": "Preuzeto sa: {source}, {date}. Tekst je prikazan onako kako ga je poslodavac objavio.",
+    "postingMissing": "Ceo tekst ovog oglasa nije sačuvan. Ispod su podaci iz oglasa, a ceo oglas pročitaj na originalu.",
+    "aiTools": "AI alati",
+    "aiToolsHint": "Uporedi oglas sa svojim CV-om, prilagodi CV i napiši propratno pismo.",
+    "jumpToAi": "AI alati za ovaj oglas",
+    "tailorTitle": "CV za ovaj oglas",
+    "letterTitle": "Propratno pismo",
+    "posted": "Objavljen {date}",
+    "deadline": "Rok {date}"
   },
   "workMode": {
     "onsite": "U kancelariji",
@@ -157,7 +177,8 @@
       "submit": "Oceni CV",
       "uploading": "Otpremamo fajl…",
       "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…",
-      "privacy": "Tekst CV-a se šalje OpenAI-ju preko tvog ključa radi ocene. Fajl ostaje u bazi na tvom računaru."
+      "privacy": "Tekst CV-a se šalje OpenAI-ju preko tvog ključa radi ocene. Fajl ostaje u bazi na tvom računaru.",
+      "dropHint": "Prevuci fajl ovde ili klikni da ga izabereš"
     },
     "errors": {
       "unsupported": "Podržani su samo PDF i DOCX fajlovi.",
@@ -172,7 +193,7 @@
     },
     "list": {
       "title": "Moji CV-jevi",
-      "empty": "Još nisi otpremio/la nijedan CV.",
+      "empty": "Još nema nijednog CV-a. Učitaj prvi i dobij ocenu!",
       "primary": "Glavni",
       "linkedin": "LinkedIn",
       "noReview": "Bez ocene",
@@ -215,7 +236,13 @@
       "deleteConfirm": "Obrisati ovaj CV i sve njegove ocene?",
       "missing": "Ocena nije napravljena. Pokušaj ponovo.",
       "reviewedAt": "Ocenjeno {date}",
-      "aiNote": "Ocenu je napravio AI na osnovu teksta tvog CV-a i aktuelnih oglasa. Koristi je kao savet, ne kao presudu."
+      "aiNote": "Ocenu je napravio AI na osnovu teksta tvog CV-a i aktuelnih oglasa. Koristi je kao savet, ne kao presudu.",
+      "cheer": {
+        "low": "Svaki odličan CV je negde počeo. Kreni od saveta ispod!",
+        "fair": "Dobar temelj! Nekoliko izmena i CV će zablistati.",
+        "good": "Svaka čast! Još malo do vrha.",
+        "great": "Fenomenalno! Ovaj CV je spreman za prijave."
+      }
     },
     "checks": {
       "length": {
@@ -403,7 +430,8 @@
     "setTarget": "Upiši poziciju",
     "byTarget": "Oglasi najbliži poziciji „{target}“, bez AI ocene.",
     "addCvForScores": "Učitaj CV da dobiješ procenat poklapanja i savete →",
-    "noJobsYet": "Još nema oglasa. Pokreni preuzimanje oglasa."
+    "noJobsYet": "Još nema oglasa. Pokreni preuzimanje oglasa.",
+    "open": "Otvori"
   },
   "settings": {
     "title": "Podešavanja",
@@ -704,6 +732,68 @@
       "source": "Izvor",
       "previous": "← Prethodna",
       "next": "Sledeća →"
+    }
+  },
+  "ai": {
+    "badge": "AI",
+    "phases": {
+      "working": "Pripremam",
+      "thinking": "AI razmišlja",
+      "writing": "AI piše"
+    },
+    "steps": {
+      "cv-upload": {
+        "upload": "Šaljem fajl",
+        "read": "Čitam fajl",
+        "parse": "Upoznajem tvoj CV",
+        "review": "Ocenjujem CV",
+        "save": "Čuvam"
+      },
+      "cv-review": {
+        "review": "Ocenjujem CV",
+        "save": "Čuvam"
+      },
+      "find-matches": {
+        "search": "Tražim oglase slične tvom CV-u",
+        "score": "Upoređujem oglase sa CV-om"
+      },
+      "job-match": {
+        "prepare": "Pripremam tvoj CV",
+        "score": "Upoređujem CV i oglas"
+      },
+      "tailor": {
+        "tailor": "Prilagođavam CV oglasu",
+        "save": "Čuvam"
+      },
+      "cover-letter": {
+        "write": "Pišem pismo",
+        "save": "Čuvam"
+      },
+      "letter-rewrite": {
+        "write": "Prepravljam pasus"
+      },
+      "ats": {
+        "fetch": "Preuzimam oglas",
+        "analyze": "Proveravam ključne reči",
+        "save": "Čuvam"
+      }
+    },
+    "preview": {
+      "found": "Prepoznato iz CV-a",
+      "jobs": "Iskustvo",
+      "skills": "Veštine: {n}",
+      "schools": "Obrazovanje: {n}",
+      "scores": "Ocene po oblastima",
+      "suggestions": "Saveta: {n}",
+      "scored": "Ocenjeno {done} od {total}",
+      "requirements": "Zahtevi iz oglasa",
+      "changes": "Predloženih izmena: {n}",
+      "keywords": "Ključnih reči: {n}",
+      "letter": "Pismo nastaje"
+    },
+    "errors": {
+      "connection": "Veza sa aplikacijom je prekinuta. Proveri da li aplikacija radi i pokušaj ponovo.",
+      "failed": "Nešto nije uspelo. Pokušaj ponovo."
     }
   }
 }

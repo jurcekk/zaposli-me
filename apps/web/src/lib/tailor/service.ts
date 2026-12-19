@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
+import { previewTailor } from "@/lib/ai/previews";
+import type { TaskReporter } from "@/lib/ai/reporter";
 import { proposeTailoring } from "@/lib/ai/tailor";
 import type { Database } from "@/lib/database.types";
 import { primaryResume } from "@/lib/matching/service";
@@ -14,7 +16,7 @@ const JOB_COLUMNS =
   "id, title, company_name, category, seniority, technologies, summary, requirements, nice_to_have, responsibilities";
 
 /** Proposes a CV tailored to the job, from the user's primary CV. Returns the new version's id. */
-export async function createTailoredVersion(db: Db, userId: string, jobId: string, uiLocale: Locale) {
+export async function createTailoredVersion(db: Db, userId: string, jobId: string, uiLocale: Locale, reporter?: TaskReporter) {
   const resume = await primaryResume(db, userId);
   if (!resume) return { error: "no_cv" as const };
   const [{ data: job }, { data: meta }] = await Promise.all([
@@ -25,7 +27,9 @@ export async function createTailoredVersion(db: Db, userId: string, jobId: strin
 
   const data = ResumeData.parse(resume.data);
   const cvLanguage: Locale = meta?.language === "en" ? "en" : "sr";
-  const proposal = await proposeTailoring(data, job, cvLanguage, uiLocale);
+  reporter?.step("tailor");
+  const proposal = await proposeTailoring(data, job, cvLanguage, uiLocale, reporter?.ai(previewTailor));
+  reporter?.step("save");
   const changes = buildChanges(proposal, data, job.technologies);
   console.info(
     `Tailoring proposal: ${proposal.bullets.length} bullets, ${proposal.add_skills.length} skills; ` +

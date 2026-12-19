@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AiLoader, useAiTask } from "@/components/ai-task";
+import { aiError, aiSteps, ParsePreviewView, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
+import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
+import type { ParsePreview, ReviewPreview } from "@/lib/ai/previews";
 import { createClient } from "@/lib/supabase/browser";
-import { processUploadedResume, type ResumeActionError } from "./actions";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, "pdf" | "docx"> = {
@@ -13,27 +17,33 @@ const TYPES: Record<string, "pdf" | "docx"> = {
 
 export type UploadLabels = {
   choose: string;
+  hint: string;
   submit: string;
   privacy: string;
-  uploading: string;
-  processing: string;
-  errors: Record<ResumeActionError | "upload", string>;
+  errors: Record<string, string>;
 };
+
+type UploadResult = { href: string; reviewed: boolean };
 
 export function UploadForm({
   userId,
   locale,
   labels,
+  ai,
+  categories,
 }: {
   userId: string;
   locale: Locale;
   labels: UploadLabels;
+  ai: AiDict;
+  categories: Record<string, string>;
 }) {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
-  const [stage, setStage] = useState<"idle" | "uploading" | "processing">("idle");
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-  const busy = stage !== "idle";
+  const { state, run } = useAiTask<UploadResult, ParsePreview | ReviewPreview>("cv-upload");
+  const busy = uploading || state.status === "running" || state.status === "done";
 
   function choose(selected: File | null) {
     setError(null);
@@ -48,7 +58,7 @@ export function UploadForm({
     event.preventDefault();
     if (!file || busy) return;
     setError(null);
-    setStage("uploading");
+    setUploading(true);
 
     // The file goes straight to the user's private storage folder; the server only gets its path
     const kind = /\.docx$/i.test(file.name) || TYPES[file.type] === "docx" ? "docx" : "pdf";
@@ -56,26 +66,39 @@ export function UploadForm({
     const { error: uploadError } = await createClient()
       .storage.from("resumes")
       .upload(path, file, { contentType: kind === "pdf" ? "application/pdf" : Object.keys(TYPES)[1], upsert: false });
-    if (uploadError) {
-      setStage("idle");
-      return setError(labels.errors.upload);
-    }
+    setUploading(false);
+    if (uploadError) return setError(labels.errors.upload);
 
-    setStage("processing");
-    startTransition(async () => {
-      const result = await processUploadedResume({ path, locale });
-      // Success redirects to the review; only failures come back
-      if (result?.error) {
-        setStage("idle");
-        setError(labels.errors[result.error]);
-      }
-    });
+    const result = await run({ path, locale });
+    if (!result) return;
+    if (result.reviewed) celebrate();
+    router.push(result.href);
   }
 
+  const steps = aiSteps(ai, "cv-upload");
+  if (uploading || state.status === "running") {
+    const running = uploading
+      ? { status: "running" as const, step: "upload", phase: "working" as const, progress: 0, partial: null }
+      : state.status === "running"
+        ? state
+        : null;
+    return running ? (
+      <AiLoader state={running} steps={steps} phases={ai.phases}>
+        {running.partial && running.step === "parse" && <ParsePreviewView data={running.partial as ParsePreview} ai={ai} />}
+        {running.partial && running.step === "review" && (
+          <ReviewPreviewView data={running.partial as ReviewPreview} ai={ai} categories={categories} />
+        )}
+      </AiLoader>
+    ) : null;
+  }
+
+  const shownError = error ?? (state.status === "error" ? aiError(ai, labels.errors, state.error) : null);
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm hover:border-indigo-400">
-        <span className="font-medium text-indigo-700">{file ? file.name : labels.choose}</span>
+    <form onSubmit={submit} className="space-y-4">
+      <label className="group flex cursor-pointer flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-8 text-center transition-colors hover:border-brand-400 hover:bg-brand-50">
+        <span aria-hidden className={`text-5xl ${file ? "animate-pop" : "animate-float"}`}>{file ? "📄" : "📤"}</span>
+        <span className="text-lg font-extrabold text-brand-700">{file ? file.name : labels.choose}</span>
+        {!file && <span className="text-sm font-semibold text-slate-500">{labels.hint}</span>}
         <input
           type="file"
           accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -84,22 +107,14 @@ export function UploadForm({
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
         />
       </label>
-      <p className="text-xs text-slate-500">{labels.privacy}</p>
-      <button
-        type="submit"
-        disabled={!file || busy}
-        className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {stage === "uploading" ? labels.uploading : stage === "processing" ? labels.processing : labels.submit}
+      <button type="submit" disabled={!file || busy} className="btn btn-ai w-full py-3.5 text-base">
+        <span aria-hidden>✨</span>
+        {labels.submit}
       </button>
-      {busy && (
-        <div className="h-1 overflow-hidden rounded bg-indigo-100" aria-hidden>
-          <div className="h-full w-1/3 animate-pulse rounded bg-indigo-500" />
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
+      <p className="text-center text-xs font-semibold text-slate-400">🔒 {labels.privacy}</p>
+      {shownError && (
+        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+          {shownError}
         </p>
       )}
     </form>

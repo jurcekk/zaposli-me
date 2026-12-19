@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
 import { embed } from "@/lib/ai/client";
 import { scoreMatch, type MatchOutput } from "@/lib/ai/match";
+import { previewMatch, type BatchPreview } from "@/lib/ai/previews";
+import type { TaskReporter } from "@/lib/ai/reporter";
 import type { Database, Json } from "@/lib/database.types";
 import { ResumeData } from "@/lib/resume/schema";
 import { loadTarget, targetEmbeddingText, targetLine, type Target } from "@/lib/target";
@@ -135,8 +137,17 @@ async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promi
   return results;
 }
 
-/** Scores the jobs that have no stored match for this CV yet. Returns how many were scored. */
-export async function scoreCandidates(db: Db, resume: MatchResume, jobs: ScoredCandidate[], locale: Locale): Promise<number> {
+/**
+ * Scores the jobs that have no stored match for this CV yet. Returns how many were scored.
+ * With a reporter, progress follows the jobs scored (or, for a single job, its answer as it streams).
+ */
+export async function scoreCandidates(
+  db: Db,
+  resume: MatchResume,
+  jobs: ScoredCandidate[],
+  locale: Locale,
+  reporter?: TaskReporter,
+): Promise<number> {
   if (!jobs.length) return 0;
   const { data: existing } = await db
     .from("matches")
@@ -148,8 +159,15 @@ export async function scoreCandidates(db: Db, resume: MatchResume, jobs: ScoredC
   const cvText = resume.raw_text ?? "";
   if (!fresh.length || !cvText.trim()) return 0;
 
+  const preview: BatchPreview = { total: fresh.length, items: [] };
+  const single = fresh.length === 1;
   const scored = await mapLimit(fresh, 4, async (job) => {
-    const result = await scoreMatch(job, cvText, locale);
+    const result = await scoreMatch(job, cvText, locale, single ? reporter?.ai(previewMatch) : undefined);
+    if (reporter && !single) {
+      preview.items.push({ title: job.title, company: job.company_name, score: result.score });
+      reporter.fraction(preview.items.length / preview.total);
+      reporter.partial(preview);
+    }
     const { score, ...rest } = result;
     const explanation: MatchExplanation = { ...rest, locale };
     return {
@@ -167,20 +185,24 @@ export async function scoreCandidates(db: Db, resume: MatchResume, jobs: ScoredC
 }
 
 /** Finds and scores up to `maxNew` new matches for the user's primary CV. */
-export async function refreshMatches(db: Db, userId: string, locale: Locale, maxNew = 10) {
+export async function refreshMatches(db: Db, userId: string, locale: Locale, maxNew = 10, reporter?: TaskReporter) {
   const resume = await primaryResume(db, userId);
   if (!resume) return { resumeId: null, scored: 0 };
+  reporter?.step("search");
   const candidates = await candidateJobs(db, resume, { limit: 30 });
   const { data: existing } = await db.from("matches").select("job_id").eq("resume_id", resume.id);
   const known = new Set((existing ?? []).map((row) => row.job_id));
-  const scored = await scoreCandidates(db, resume, candidates.filter((job) => !known.has(job.id)).slice(0, maxNew), locale);
+  reporter?.step("score");
+  const fresh = candidates.filter((job) => !known.has(job.id)).slice(0, maxNew);
+  const scored = await scoreCandidates(db, resume, fresh, locale, reporter);
   return { resumeId: resume.id, scored };
 }
 
 /** Scores one job for the user's primary CV (job page). Returns how many were scored (0 or 1). */
-export async function matchOneJob(db: Db, userId: string, jobId: string, locale: Locale) {
+export async function matchOneJob(db: Db, userId: string, jobId: string, locale: Locale, reporter?: TaskReporter) {
   const resume = await primaryResume(db, userId);
   if (!resume) return 0;
+  reporter?.step("prepare");
   const vector = await ensureEmbedding(db, resume, await loadTarget(db, userId));
   const { data: job } = await db
     .from("jobs")
@@ -189,7 +211,8 @@ export async function matchOneJob(db: Db, userId: string, jobId: string, locale:
     .single()
     .overrideTypes<MatchJobRow, { merge: false }>();
   if (!job || !vector) return 0;
-  return scoreCandidates(db, { ...resume, embedding: vector }, [{ ...job, similarity: null }], locale);
+  reporter?.step("score");
+  return scoreCandidates(db, { ...resume, embedding: vector }, [{ ...job, similarity: null }], locale, reporter);
 }
 
 export type StoredMatch = {

@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { aiError, aiSteps, AtsPreviewView, type AiDict } from "@/components/ai-previews";
+import { AiLoader, useAiTask } from "@/components/ai-task";
 import type { Locale } from "@/i18n/config";
-import { checkAts, type AtsError } from "./actions";
+import type { AtsPreview } from "@/lib/ai/previews";
 
 type Labels = {
   cv: string;
@@ -14,37 +16,44 @@ type Labels = {
   urlPlaceholder: string;
   urlHint: string;
   submit: string;
-  pending: string;
-  errors: Record<AtsError, string>;
+  errors: Record<string, string>;
 };
 
-export function AtsForm({ locale, resumes, labels }: { locale: Locale; resumes: { id: string; title: string }[]; labels: Labels }) {
+/** A pasted posting (or its link) against one CV; the keywords appear as the AI finds them. */
+export function AtsForm({ locale, resumes, labels, ai }: { locale: Locale; resumes: { id: string; title: string }[]; labels: Labels; ai: AiDict }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const field = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
+  const { state, run } = useAiTask<{ href: string }, AtsPreview>("ats");
+  const [fetching, setFetching] = useState(false); // a link to fetch, not pasted text
+  const field = "field text-sm";
+
+  if (state.status === "running" || state.status === "done") {
+    const running = state.status === "running" ? state : { status: "running" as const, step: "save", phase: "working" as const, progress: 1, partial: null };
+    return (
+      <AiLoader state={running} steps={aiSteps(ai, "ats").filter((step) => fetching || step.key !== "fetch")} phases={ai.phases}>
+        {running.partial && (running.partial.keywords.length > 0 || running.partial.title) && <AtsPreviewView data={running.partial} ai={ai} />}
+      </AiLoader>
+    );
+  }
+
   return (
     <form
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-6"
-      onSubmit={(event) => {
+      className="ai-card space-y-4 p-6"
+      onSubmit={async (event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
-        startTransition(async () => {
-          setError(null);
-          const result = await checkAts({
-            resumeId: String(form.get("resumeId")),
-            text: String(form.get("text") ?? ""),
-            url: String(form.get("url") ?? ""),
-            locale,
-          });
-          if ("error" in result) setError(labels.errors[result.error]);
-          else router.push(`/${locale}/ats/${result.checkId}`);
+        setFetching(!String(form.get("text") ?? "").trim() && !!String(form.get("url") ?? "").trim());
+        const result = await run({
+          resumeId: String(form.get("resumeId")),
+          text: String(form.get("text") ?? ""),
+          url: String(form.get("url") ?? ""),
+          locale,
         });
+        if (result) router.push(result.href);
       }}
     >
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{labels.cv}</span>
-        <select name="resumeId" className={`${field} max-w-md`}>
+      <label className="block space-y-1.5 text-sm">
+        <span className="font-extrabold text-slate-700">📄 {labels.cv}</span>
+        <select name="resumeId" className={`${field} max-w-md font-semibold`}>
           {resumes.map((resume) => (
             <option key={resume.id} value={resume.id}>
               {resume.title}
@@ -52,26 +61,27 @@ export function AtsForm({ locale, resumes, labels }: { locale: Locale; resumes: 
           ))}
         </select>
       </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{labels.text}</span>
+      <label className="block space-y-1.5 text-sm">
+        <span className="font-extrabold text-slate-700">📋 {labels.text}</span>
         <textarea name="text" rows={10} maxLength={30_000} placeholder={labels.textPlaceholder} className={field} />
       </label>
-      <p className="text-center text-xs uppercase tracking-wide text-slate-400">{labels.or}</p>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{labels.url}</span>
+      <div className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-wide text-slate-400">
+        <span className="h-0.5 flex-1 rounded bg-slate-100" />
+        {labels.or}
+        <span className="h-0.5 flex-1 rounded bg-slate-100" />
+      </div>
+      <label className="block space-y-1.5 text-sm">
+        <span className="font-extrabold text-slate-700">🔗 {labels.url}</span>
         <input name="url" type="url" placeholder={labels.urlPlaceholder} className={field} />
-        <span className="block text-xs text-slate-500">{labels.urlHint}</span>
+        <span className="block text-xs font-semibold text-slate-500">{labels.urlHint}</span>
       </label>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
-      >
-        {pending ? labels.pending : labels.submit}
+      <button type="submit" className="btn btn-ai w-full py-3.5 text-base sm:w-auto">
+        <span aria-hidden>✨</span>
+        {labels.submit}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
+      {state.status === "error" && (
+        <p role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+          {aiError(ai, labels.errors, state.error)}
         </p>
       )}
     </form>

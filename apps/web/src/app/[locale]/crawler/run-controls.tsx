@@ -28,15 +28,18 @@ export function RunControls({ running, canStart, labels }: { running: boolean; c
     <div className="flex flex-wrap items-center gap-3">
       {running ? (
         <>
-          <span className="flex items-center gap-2 text-sm font-medium text-indigo-700">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-indigo-600" aria-hidden />
+          <span className="flex items-center gap-2 text-sm font-extrabold text-brand-700">
+            <span className="relative flex size-3" aria-hidden>
+              <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand-400" />
+              <span className="relative size-3 rounded-full bg-brand-600" />
+            </span>
             {labels.running}
           </span>
           <button
             type="button"
             disabled={pending}
             onClick={() => startTransition(() => stopCrawl())}
-            className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-60"
+            className="btn btn-danger btn-sm"
           >
             {labels.stop}
           </button>
@@ -52,9 +55,9 @@ export function RunControls({ running, canStart, labels }: { running: boolean; c
               if (result?.error) setError(labels.errors[result.error]);
             })
           }
-          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn btn-primary"
         >
-          {pending ? labels.starting : labels.start}
+          🚀 {pending ? labels.starting : labels.start}
         </button>
       )}
       {error && (

@@ -6,6 +6,7 @@ import type { Locale } from "@/i18n/config";
 import { TEMPLATES, type DocumentLabels, type TemplateId } from "@/lib/resume/document";
 import type { ResumeData } from "@/lib/resume/schema";
 import { saveResume } from "../../actions";
+import { FitWidth } from "@/components/fit-width";
 
 type CvLanguage = "sr" | "en";
 type Fields = Record<
@@ -39,8 +40,8 @@ export type EditorLabels = {
   fields: Fields;
 };
 
-const input = "w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-indigo-500 focus:outline-none";
-const card = "space-y-3 rounded-lg border border-slate-200 bg-white p-4";
+const input = "field py-2 text-sm";
+const card = "card space-y-3 p-4";
 
 export function ResumeEditor({
   resumeId,
@@ -119,7 +120,7 @@ export function ResumeEditor({
             type="button"
             onClick={save}
             disabled={saving || !dirty}
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            className="btn btn-primary btn-sm"
           >
             {saving ? labels.saving : labels.save}
           </button>
@@ -129,11 +130,11 @@ export function ResumeEditor({
           <div className="ml-auto flex gap-2 text-sm">
             {(["pdf", "docx"] as const).map((format) =>
               dirty ? (
-                <span key={format} title={labels.saveFirst} className="cursor-not-allowed rounded-md px-3 py-1.5 text-slate-400 ring-1 ring-slate-200">
+                <span key={format} title={labels.saveFirst} className="cursor-not-allowed rounded-xl px-3 py-1.5 text-slate-400 ring-1 ring-slate-200">
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </span>
               ) : (
-                <a key={format} href={exportHref(format)} className="rounded-md bg-white px-3 py-1.5 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">
+                <a key={format} href={exportHref(format)} className="btn btn-secondary btn-sm">
                   {format === "pdf" ? labels.downloadPdf : labels.downloadDocx}
                 </a>
               ),
@@ -142,7 +143,7 @@ export function ResumeEditor({
         </div>
 
         <section className={card}>
-          <h2 className="font-semibold">{labels.settings}</h2>
+          <h2 className="font-bold">{labels.settings}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <Labeled label={labels.cvTitle}>
               <input className={input} value={title} onChange={(e) => touch(setTitle)(e.target.value)} />
@@ -307,14 +308,14 @@ export function ResumeEditor({
 
       <aside className="hidden lg:block">
         <div className="sticky top-4 space-y-2">
-          <p className="text-sm font-medium text-slate-600">{labels.preview}</p>
-          <div className="max-h-[calc(100vh-6rem)] overflow-auto rounded-lg bg-slate-200 p-4">
+          <p className="text-sm font-semibold text-slate-600">{labels.preview}</p>
+          <div className="max-h-[calc(100vh-6rem)] overflow-auto rounded-2xl bg-slate-200 p-4">
             {/* An A4 page at about two thirds of its size */}
-            <div className="mx-auto w-[595pt] shadow-md" style={{ zoom: 0.68 }}>
+            <FitWidth>
               <div className="min-h-[842pt] bg-white">
                 <ResumePreview data={data} template={template} labels={documentLabels[language]} />
               </div>
-            </div>
+            </FitWidth>
           </div>
         </div>
       </aside>
@@ -334,7 +335,7 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={card}>
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -443,7 +444,7 @@ function ListEditor<T>({
     <div className="space-y-2">
       {title && <p className="text-xs text-slate-500">{title}</p>}
       {items.map((item, index) => (
-        <div key={index} className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+        <div key={index} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
           {render(item, (recipe) => onChange((list) => recipe(list[index])))}
           <div className="flex justify-end gap-1 text-xs">
             <IconButton label={labels.moveUp} disabled={index === 0} onClick={() => move(index, index - 1)}>
@@ -452,7 +453,7 @@ function ListEditor<T>({
             <IconButton label={labels.moveDown} disabled={index === items.length - 1} onClick={() => move(index, index + 1)}>
               ↓
             </IconButton>
-            <button type="button" onClick={() => onChange((list) => void list.splice(index, 1))} className="rounded px-2 py-1 text-red-700 hover:bg-red-50">
+            <button type="button" onClick={() => onChange((list) => void list.splice(index, 1))} className="rounded-lg px-2 py-1 text-red-700 hover:bg-red-50">
               {labels.remove}
             </button>
           </div>
@@ -461,7 +462,7 @@ function ListEditor<T>({
       <button
         type="button"
         onClick={() => onChange((list) => void list.push(create()))}
-        className="rounded-md px-2 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-50"
+        className="rounded-xl px-2 py-1 text-sm font-semibold text-brand-700 hover:bg-brand-50"
       >
         + {labels.add}
       </button>
@@ -477,7 +478,7 @@ function IconButton({ label, disabled, onClick, children }: { label: string; dis
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded px-2 py-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30"
+      className="rounded-lg px-2 py-1 text-slate-600 hover:bg-slate-200 disabled:opacity-30"
     >
       {children}
     </button>

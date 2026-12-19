@@ -9,9 +9,6 @@ import { splitParagraphs } from "@/lib/letters/text";
 import { createClient } from "@/lib/supabase/server";
 import { LetterEditor } from "./letter-editor";
 
-// Rewriting a paragraph is a Server Action on this page
-export const maxDuration = 60;
-
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
   return { title: dict.letters.title, robots: { index: false } };
@@ -21,8 +18,8 @@ export default async function LetterPage({ params }: PageProps<"/[locale]/letter
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <Suspense fallback={<div className="skeleton h-72" />}>
         <Letter params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -49,29 +46,35 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
     <div className="space-y-4">
       <div className="space-y-1">
         {letter.resume_id && (
-          <Link href={`/${locale}/cv/${letter.resume_id}`} className="text-sm text-indigo-700 hover:underline">
+          <Link href={`/${locale}/cv/${letter.resume_id}`} className="link text-sm">
             ← {dict.nav.cv}
           </Link>
         )}
-        <h1 className="text-2xl font-bold">{text.title}</h1>
-        <p className="text-sm text-slate-600">
+        <div className="flex items-center gap-3 pt-1">
+          <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl ring-2 ring-violet-200">
+            ✉️
+          </span>
+          <h1 className="page-title">{text.title}</h1>
+        </div>
+        <p className="text-sm font-semibold text-slate-600">
           {t(text.for, { job: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") })}
           {letter.jobs?.slug && (
             <>
               {" · "}
-              <Link href={`/${locale}/jobs/${letter.jobs.slug}`} className="text-indigo-700 hover:underline">
+              <Link href={`/${locale}/jobs/${letter.jobs.slug}`} className="link">
                 {dict.tailor.viewJob}
               </Link>
             </>
           )}
         </p>
-        <p className="text-xs text-slate-500">{details}</p>
+        <p className="chip mt-1 bg-violet-50 text-violet-700">{details}</p>
       </div>
       <LetterEditor
         letterId={letter.id}
         exportHref={`/${locale}/letters/${letter.id}/export`}
         initial={splitParagraphs(letter.content)}
         labels={{ ...text, save: editor.save, saving: editor.saving, saved: editor.saved, unsaved: editor.unsaved, saveFirst: editor.saveFirst }}
+        ai={dict.ai}
       />
     </div>
   );

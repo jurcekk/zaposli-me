@@ -12,7 +12,7 @@ export default async function CrawlerLayout({ children }: LayoutProps<"/[locale]
   const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <nav className="mb-6 flex gap-4 border-b border-slate-200 pb-3 text-sm font-medium text-slate-600">
+      <nav className="mb-6 flex gap-4 border-b border-slate-200 pb-3 text-sm font-semibold text-slate-600">
         <Link href={`/${locale}/crawler`} className="hover:text-slate-900">
           {dict.crawler.title}
         </Link>

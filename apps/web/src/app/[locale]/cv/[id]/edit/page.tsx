@@ -40,10 +40,10 @@ async function Editor({ params, locale, dict }: { params: Promise<{ id: string }
 
   return (
     <div className="space-y-2">
-      <Link href={`/${locale}/cv/${resume.id}`} className="text-sm text-indigo-700 hover:underline">
+      <Link href={`/${locale}/cv/${resume.id}`} className="link text-sm">
         {text.back}
       </Link>
-      <h1 className="text-2xl font-bold">{text.title}</h1>
+      <h1 className="page-title">{text.title}</h1>
       <ResumeEditor
         resumeId={resume.id}
         locale={locale}

@@ -17,7 +17,7 @@ from selectolax.lexbor import LexborNode as Node
 from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
 from crawler.sources.base import ListedJob, ShouldFetch
-from crawler.text import parse_job_page
+from crawler.text import html_to_markdown, parse_job_page
 
 log = logging.getLogger(__name__)
 
@@ -133,5 +133,6 @@ class HelloWorldSource:
                     company_name=job.company_name or meta.get("company_ld"),
                     meta={**job.meta, **meta},
                     content_text=text,
+                    content_markdown=html_to_markdown(detail.text, job.url),
                 )
             page += 1

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadTarget } from "@/lib/target";
 import { monthlyUsage, type UsageKind } from "@/lib/usage";
 import { SettingsForm } from "./settings-form";
+import { PageHeader } from "@/components/ui";
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -19,8 +20,8 @@ export default async function SettingsPage() {
   const dict = await getDictionary(locale);
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">{dict.settings.title}</h1>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+      <PageHeader icon="⚙️" color="slate" title={dict.settings.title} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <Settings dict={dict} />
         <AiUsage dict={dict} />
       </Suspense>
@@ -77,14 +78,17 @@ async function AiUsage({ dict }: { dict: Dictionary }) {
   const text = dict.settings.usage;
   const rows = USAGE_ORDER.filter((kind) => usage[kind]);
   return (
-    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-6">
-      <h2 className="text-lg font-semibold">{text.title}</h2>
+    <section className="ai-card space-y-3 p-6">
+      <h2 className="flex items-center gap-2 text-lg font-black text-slate-800">
+        <span aria-hidden>✨</span>
+        {text.title}
+      </h2>
       {rows.length ? (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
           {rows.map((kind) => (
             <div key={kind} className="flex justify-between gap-2 border-b border-slate-100 py-1">
               <dt className="text-slate-600">{text.kinds[kind]}</dt>
-              <dd className="tabular-nums">{usage[kind]}</dd>
+              <dd className="font-black tabular-nums text-violet-700">{usage[kind]}</dd>
             </div>
           ))}
         </dl>

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ScoreRing } from "@/components/fx";
 import { JobCard } from "@/components/job-card";
-import { MatchBadge, MatchDetails, matchLevel } from "@/components/match-score";
+import { MatchDetails, matchLevel } from "@/components/match-score";
+import { AiBadge, EmptyState, Notice, PageHeader, scoreTier, TIER_STYLES } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getCurrentUser } from "@/lib/auth";
@@ -12,9 +14,6 @@ import { primaryResume, readMatch, targetJobs, userPreferences } from "@/lib/mat
 import { createClient } from "@/lib/supabase/server";
 import { loadTarget, type Target } from "@/lib/target";
 import { FindMatchesButton } from "./match-buttons";
-
-// Scoring ten jobs runs several AI calls
-export const maxDuration = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -25,12 +24,9 @@ export default async function MatchesPage() {
   const locale = await getLocale();
   const dict = await getDictionary(locale);
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{dict.matches.title}</h1>
-        <p className="text-slate-600">{dict.matches.subtitle}</p>
-      </header>
-      <Suspense fallback={<p className="text-sm text-slate-500">{dict.common.loading}</p>}>
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 lg:px-8">
+      <PageHeader icon="🎯" color="emerald" title={dict.matches.title} subtitle={dict.matches.subtitle} />
+      <Suspense fallback={<div className="skeleton h-64" />}>
         <Matches locale={locale} dict={dict} />
       </Suspense>
     </div>
@@ -48,17 +44,16 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
     const target = await loadTarget(supabase, user.id);
     if (target) return <TargetOnly target={target} userId={user.id} locale={locale} dict={dict} />;
     return (
-      <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-600">
-        <p>{text.noCv}</p>
+      <EmptyState icon="🧭" title={text.noCv}>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href={`/${locale}/cv`} className="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-500">
-            {text.uploadCv}
+          <Link href={`/${locale}/cv`} className="btn btn-primary">
+            📄 {text.uploadCv}
           </Link>
-          <Link href={`/${locale}/settings#target`} className="rounded-md bg-white px-4 py-2 font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-50">
-            {text.setTarget}
+          <Link href={`/${locale}/settings#target`} className="btn btn-secondary">
+            ✏️ {text.setTarget}
           </Link>
         </div>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -78,17 +73,18 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="space-y-1 text-sm text-slate-600">
-          <p>
+      <div className="ai-card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="min-w-0 space-y-1 text-sm text-slate-600">
+          <AiBadge />
+          <p className="font-bold">
             {t(text.basedOn, { title: meta?.title || dict.cv.defaultTitle })} ·{" "}
-            <Link href={`/${locale}/cv/${resume.id}`} className="text-indigo-700 hover:underline">
+            <Link href={`/${locale}/cv/${resume.id}`} className="link">
               {dict.nav.cv}
             </Link>
           </p>
           <p className="text-xs text-slate-500">
             {text.preferencesHint}{" "}
-            <Link href={`/${locale}/settings`} className="text-indigo-700 hover:underline">
+            <Link href={`/${locale}/settings`} className="link">
               {text.preferencesLink}
             </Link>
             .
@@ -96,38 +92,40 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         </div>
         <FindMatchesButton
           locale={locale}
-          labels={{ idle: text.find, pending: text.finding, errors: text.errors }}
+          labels={{ idle: text.find, errors: text.errors }}
           found={text.found}
           noneNew={text.noneNew}
+          ai={dict.ai}
         />
       </div>
 
       {!rows.length ? (
-        <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{text.empty}</p>
+        <EmptyState icon="🔭" title={text.empty} />
       ) : (
-        <ul className="space-y-3">
-          {rows.map((row) => {
+        <ul className="space-y-4">
+          {rows.map((row, i) => {
             const match = readMatch(row);
             const job = row.jobs;
             const place = [job.cities.join(", "), job.work_mode ? dict.workMode[job.work_mode] : null].filter(Boolean).join(" · ");
             return (
-              <li key={row.job_id} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="font-semibold">
-                      <Link href={`/${locale}/jobs/${job.slug}`} className="hover:text-indigo-700">
+              <li key={row.job_id} className="card animate-rise space-y-4 p-5" style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}>
+                <div className="flex items-center gap-4">
+                  <ScoreRing score={match.score} size={68} stroke={7} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-lg font-black leading-tight text-slate-800">
+                      <Link href={`/${locale}/jobs/${job.slug}`} className="hover:text-brand-700">
                         {job.title}
                       </Link>
                     </h2>
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm font-bold text-slate-500">
                       {job.company_name}
-                      {place && <span className="text-slate-400"> · {place}</span>}
+                      {place && <span className="font-semibold text-slate-400"> · {place}</span>}
                     </p>
+                    <span className={`chip mt-1.5 ${TIER_STYLES[scoreTier(match.score)].chip}`}>{text.levels[matchLevel(match.score)]}</span>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <MatchBadge score={match.score} />
-                    <span className="text-xs text-slate-500">{text.levels[matchLevel(match.score)]}</span>
-                  </div>
+                  <Link href={`/${locale}/jobs/${job.slug}`} className="btn btn-secondary btn-sm hidden sm:inline-flex">
+                    {text.open} →
+                  </Link>
                 </div>
                 <MatchDetails explanation={match.explanation} dict={dict} compact />
               </li>
@@ -152,16 +150,16 @@ async function TargetOnly({ target, userId, locale, dict }: { target: Target; us
   }
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+      <Notice tone="info" icon="🧭">
         <p>{t(text.byTarget, { target: target.role ?? target.categories.map((c) => dict.category[c]).join(", ") })}</p>
-        <Link href={`/${locale}/cv`} className="mt-2 inline-block font-medium underline">
+        <Link href={`/${locale}/cv`} className="link mt-1 inline-block">
           {text.addCvForScores}
         </Link>
-      </div>
+      </Notice>
       {failed ? (
-        <p className="text-sm text-red-700">{text.errors.no_key}</p>
+        <Notice tone="error">{text.errors.no_key}</Notice>
       ) : !jobs.length ? (
-        <p className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{text.noJobsYet}</p>
+        <EmptyState icon="🔭" title={text.noJobsYet} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {jobs.map((job) => (

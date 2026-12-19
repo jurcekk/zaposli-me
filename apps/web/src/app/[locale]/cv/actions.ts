@@ -1,71 +1,20 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { refresh } from "next/cache";
 import { z } from "zod";
 import { isLocale, type Locale } from "@/i18n/config";
-import { aiErrorCode } from "@/lib/ai/client";
 import { getDictionary } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import type { FileFacts } from "@/lib/resume/checks";
 import { emptyResume, resumeToText, TEMPLATES } from "@/lib/resume/document";
-import { ResumeFileError, type ResumeFileErrorCode } from "@/lib/resume/extract";
+import type { ResumeFileErrorCode } from "@/lib/resume/extract";
 import { ResumeData } from "@/lib/resume/schema";
-import { createResumeFromUpload, createReview, json, RESUME_BUCKET, UPLOAD_PATH } from "@/lib/resume/service";
+import { json, RESUME_BUCKET } from "@/lib/resume/service";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResumeActionError = ResumeFileErrorCode | "auth" | "no_key" | "service" | "failed";
-export type ResumeActionResult = { error: ResumeActionError } | undefined;
 
 const locale = z.string().refine(isLocale).transform((value) => value as Locale);
-
-function failure(error: unknown): { error: ResumeActionError } {
-  if (error instanceof ResumeFileError) return { error: error.code };
-  console.error("CV processing failed", error);
-  return { error: aiErrorCode(error) };
-}
-
-const uploadSchema = z.object({ path: z.string().regex(UPLOAD_PATH), locale });
-
-/** Called after the browser uploaded the file to the user's storage folder: parse, save and review it. */
-export async function processUploadedResume(input: z.input<typeof uploadSchema>): Promise<ResumeActionResult> {
-  const user = await getCurrentUser();
-  if (!user) return { error: "auth" };
-  const { path, locale } = uploadSchema.parse(input);
-  if (!path.startsWith(`${user.id}/`)) return { error: "auth" };
-
-  const supabase = await createClient();
-  const removeUpload = () => supabase.storage.from(RESUME_BUCKET).remove([path]);
-
-  let resumeId: string;
-  try {
-    resumeId = await createResumeFromUpload(user, path);
-  } catch (error) {
-    await removeUpload();
-    return failure(error);
-  }
-  try {
-    await createReview(user, resumeId, locale);
-  } catch (error) {
-    // The CV is saved; the review can be retried from its page
-    console.error("CV review failed", error);
-  }
-  redirect(`/${locale}/cv/${resumeId}`);
-}
-
-const reviewSchema = z.object({ resumeId: z.uuid(), locale });
-
-export async function reviewAgain(input: z.input<typeof reviewSchema>): Promise<ResumeActionResult> {
-  const user = await getCurrentUser();
-  if (!user) return { error: "auth" };
-  const { resumeId, locale } = reviewSchema.parse(input);
-  try {
-    await createReview(user, resumeId, locale); // RLS: only the user's own CV loads
-  } catch (error) {
-    return failure(error);
-  }
-  refresh();
-}
 
 const deleteSchema = z.object({ resumeId: z.uuid(), locale });
 
@@ -124,7 +73,10 @@ export async function saveResume(input: z.input<typeof saveSchema>): Promise<{ e
       embedding: null, // recomputed for the edited CV at the next matching
     })
     .eq("id", resumeId); // RLS: only the owner's row updates
-  if (error) return failure(error);
+  if (error) {
+    console.error("Saving the CV failed", error);
+    return { error: "failed" };
+  }
   // Scores were for the old content
   await supabase.from("matches").delete().eq("resume_id", resumeId);
   return { savedAt: new Date().toISOString() };
