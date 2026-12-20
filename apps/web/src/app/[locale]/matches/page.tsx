@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, Compass, FileText, Pencil, Target as TargetIcon, Telescope } from "lucide-react";
 import { ScoreRing } from "@/components/fx";
@@ -9,10 +8,10 @@ import { MatchDetails, matchLevel } from "@/components/match-score";
 import { AiBadge, EmptyState, Notice, PageHeader, scoreTier, TIER_STYLES } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { Json, JobRow } from "@/lib/db/types";
 import { fitsPreferences } from "@/lib/matching/rules";
 import { primaryResume, readMatch, targetJobs, userPreferences } from "@/lib/matching/service";
-import { createClient } from "@/lib/supabase/server";
 import { loadTarget, type Target } from "@/lib/target";
 import { FindMatchesButton } from "./match-buttons";
 
@@ -35,15 +34,12 @@ export default async function MatchesPage() {
 }
 
 async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) notFound();
-  const supabase = await createClient();
-  const resume = await primaryResume(supabase, user.id);
+  const resume = await primaryResume();
   const text = dict.matches;
 
   if (!resume) {
-    const target = await loadTarget(supabase, user.id);
-    if (target) return <TargetOnly target={target} userId={user.id} locale={locale} dict={dict} />;
+    const target = await loadTarget();
+    if (target) return <TargetOnly target={target} locale={locale} dict={dict} />;
     return (
       <EmptyState icon={Compass} title={text.noCv}>
         <div className="flex flex-wrap justify-center gap-3">
@@ -60,19 +56,26 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
     );
   }
 
-  const [{ data: found }, { data: meta }, prefs] = await Promise.all([
-    supabase
-      .from("matches")
-      .select("job_id, score, explanation, created_at, jobs!inner(slug, title, company_name, cities, work_mode, remote_abroad, seniority, is_active)")
-      .eq("resume_id", resume.id)
-      .eq("jobs.is_active", true)
-      .order("score", { ascending: false })
-      .limit(50),
-    supabase.from("resumes").select("title").eq("id", resume.id).single(),
-    userPreferences(supabase, user.id),
-  ]);
+  const db = await getDb();
+  const found = db
+    .all<
+      { job_id: string; score: number; explanation: Json; created_at: string } & Pick<
+        JobRow,
+        "slug" | "title" | "company_name" | "cities" | "work_mode" | "remote_abroad" | "seniority"
+      >
+    >(
+      `select m.job_id, m.score, m.explanation, m.created_at,
+              j.slug, j.title, j.company_name, j.cities, j.work_mode, j.remote_abroad, j.seniority
+       from matches m join jobs j on j.id = m.job_id
+       where m.resume_id = ? and j.is_active = 1 and j.is_hidden = 0
+       order by m.score desc limit 50`,
+      resume.id,
+    )
+    .map(({ job_id, score, explanation, created_at, ...job }) => ({ job_id, score, explanation, created_at, jobs: job }));
+  const meta = db.get<{ title: string | null }>("select title from resumes where id = ?", resume.id);
+  const prefs = await userPreferences();
   // Settings may have changed since these jobs were scored
-  const rows = (found ?? []).filter((row) => fitsPreferences(row.jobs, prefs));
+  const rows = found.filter((row) => fitsPreferences(row.jobs, prefs));
 
   return (
     <div className="space-y-4">
@@ -142,12 +145,12 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
 }
 
 /** No CV yet: jobs closest to the desired position, without AI scores. */
-async function TargetOnly({ target, userId, locale, dict }: { target: Target; userId: string; locale: Locale; dict: Dictionary }) {
+async function TargetOnly({ target, locale, dict }: { target: Target; locale: Locale; dict: Dictionary }) {
   const text = dict.matches;
   let jobs: Awaited<ReturnType<typeof targetJobs>> = [];
   let failed = false;
   try {
-    jobs = await targetJobs(await createClient(), userId, target, 30);
+    jobs = await targetJobs(target, 30);
   } catch (error) {
     console.error("Matching by position failed", error);
     failed = true;

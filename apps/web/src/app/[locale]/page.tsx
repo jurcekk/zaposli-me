@@ -2,15 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRight, Check, Compass, FileText, KeyRound, Radar, Sparkles, Target, Trophy, type LucideIcon } from "lucide-react";
 import { ScoreRing } from "@/components/fx";
-import { Notice, ProgressBar } from "@/components/ui";
+import { ProgressBar } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { hasOpenAIKey } from "@/lib/ai/client";
-import { getCurrentUser } from "@/lib/auth";
 import { crawlerState, jobCounts } from "@/lib/crawler";
+import { getDb } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { primaryResume } from "@/lib/matching/service";
-import { createClient } from "@/lib/supabase/server";
 import { loadTarget } from "@/lib/target";
 
 /** The start page: the few steps from a CV to jobs that fit it, as a path, with where each one stands. */
@@ -27,43 +26,22 @@ export default async function HomePage() {
 }
 
 async function Dashboard({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
   const text = dict.home;
-  if (!user) {
-    return (
-      <>
-        <Hero dict={dict} />
-        <Notice tone="warning">{text.noDatabase}</Notice>
-      </>
-    );
-  }
-  const supabase = await createClient();
-  const [resume, target, crawler, jobs] = await Promise.all([
-    primaryResume(supabase, user.id),
-    loadTarget(supabase, user.id),
-    crawlerState(),
-    jobCounts(),
-  ]);
-  const [{ data: review }, { data: topMatches }] = await Promise.all([
-    resume
-      ? supabase
-          .from("resume_reviews")
-          .select("overall")
-          .eq("resume_id", resume.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    resume
-      ? supabase
-          .from("matches")
-          .select("score, jobs!inner(slug, title, company_name, is_active)")
-          .eq("resume_id", resume.id)
-          .eq("jobs.is_active", true)
-          .order("score", { ascending: false })
-          .limit(6)
-      : Promise.resolve({ data: null }),
-  ]);
+  const [resume, target, crawler, jobs] = await Promise.all([primaryResume(), loadTarget(), crawlerState(), jobCounts()]);
+  const db = await getDb();
+  const review = resume
+    ? db.get<{ overall: number }>("select overall from resume_reviews where resume_id = ? order by created_at desc limit 1", resume.id)
+    : undefined;
+  const topMatches = resume
+    ? db
+        .all<{ score: number; slug: string; title: string; company_name: string }>(
+          `select m.score, j.slug, j.title, j.company_name from matches m join jobs j on j.id = m.job_id
+           where m.resume_id = ? and j.is_active = 1 and j.is_hidden = 0
+           order by m.score desc limit 6`,
+          resume.id,
+        )
+        .map(({ score, ...job }) => ({ score, jobs: job }))
+    : [];
   const keyOk = hasOpenAIKey();
   const lastRun = crawler.run;
   const targetText = target

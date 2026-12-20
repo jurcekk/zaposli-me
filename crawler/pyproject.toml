@@ -13,7 +13,6 @@ dependencies = [
     "openai>=3.73.0",
     "playwright>=1.66.1",
     "protego>=0.7.0",
-    "psycopg[binary]>=3.3.10",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
     "selectolax>=1.0.2",

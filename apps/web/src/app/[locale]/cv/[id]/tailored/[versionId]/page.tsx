@@ -6,9 +6,9 @@ import { ArrowLeft, Scissors } from "lucide-react";
 import { IconTile } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { VISIBLE_JOB } from "@/lib/jobs";
 import { isTemplate } from "@/lib/resume/document";
-import { createClient } from "@/lib/supabase/server";
 import { readVersion } from "@/lib/tailor/service";
 import { TailoredEditor } from "./tailored-editor";
 
@@ -39,14 +39,15 @@ async function Tailored({
   dict: Dictionary;
 }) {
   const { id, versionId } = await params;
-  if (!(await getCurrentUser())) notFound();
-  const supabase = await createClient();
-  const version = await readVersion(supabase, versionId);
-  if (!version || version.resumeId !== id) notFound(); // RLS: only the owner's version loads
+  const version = await readVersion(versionId);
+  if (!version || version.resumeId !== id) notFound();
 
   const job = version.jobId
-    ? (await supabase.from("jobs").select("slug, title, company_name").eq("id", version.jobId).maybeSingle()).data
-    : null;
+    ? (await getDb()).get<{ slug: string; title: string; company_name: string }>(
+        `select slug, title, company_name from jobs where id = ? and ${VISIBLE_JOB}`,
+        version.jobId,
+      )
+    : undefined;
   const cvDocument = (await getDictionary(version.language)).cvDocument;
   const editor = dict.cv.editor;
 

@@ -1,6 +1,6 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/database.types";
+import { getDb } from "@/lib/db";
+import type { ProfileRow, ResumeRow } from "@/lib/db/types";
 import { CATEGORIES, SENIORITIES, type JobCategory, type Seniority } from "@/lib/jobs";
 import { ResumeData } from "@/lib/resume/schema";
 
@@ -16,25 +16,19 @@ export type Target = {
   source: "settings" | "cv";
 };
 
-type Db = SupabaseClient<Database>;
-
 const isCategory = (value: string | null | undefined): value is JobCategory =>
   !!value && value !== "other_tech" && (CATEGORIES as readonly string[]).includes(value);
 const isSeniority = (value: string | null | undefined): value is Seniority =>
   !!value && (SENIORITIES as readonly string[]).includes(value);
 
-export async function loadTarget(db: Db, userId: string): Promise<Target | null> {
-  const [{ data: profile }, { data: resume }] = await Promise.all([
-    db.from("profiles").select("target_role, target_categories, target_seniority").eq("id", userId).maybeSingle(),
-    db
-      .from("resumes")
-      .select("data, role_category, seniority")
-      .eq("user_id", userId)
-      .order("is_primary", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
+export async function loadTarget(): Promise<Target | null> {
+  const db = await getDb();
+  const profile = db.get<Pick<ProfileRow, "target_role" | "target_categories" | "target_seniority">>(
+    "select target_role, target_categories, target_seniority from profile where id = 1",
+  );
+  const resume = db.get<Pick<ResumeRow, "data" | "role_category" | "seniority">>(
+    "select data, role_category, seniority from resumes order by is_primary desc, created_at desc limit 1",
+  );
   const cvSeniority = isSeniority(resume?.seniority) ? resume.seniority : null;
   const seniority = isSeniority(profile?.target_seniority) ? profile.target_seniority : cvSeniority;
 

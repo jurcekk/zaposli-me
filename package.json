@@ -8,13 +8,11 @@
     "dev": "npm --prefix apps/web run dev --",
     "build": "npm --prefix apps/web run build",
     "start": "npm --prefix apps/web run start --",
-    "db:start": "supabase start -x postgres-meta,imgproxy,supavisor,vector,logflare,studio,mailpit,realtime,edge-runtime",
-    "db:stop": "supabase stop",
-    "db:migrate": "supabase migration up",
     "crawl": "cd crawler && uv run crawler run",
+    "migrate:supabase": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/migrate-from-supabase.ts",
     "test": "npm --prefix apps/web test && cd crawler && uv run pytest -q"
   },
-  "devDependencies": {
-    "supabase": "^3.7.0"
+  "engines": {
+    "node": ">=22.13"
   }
 }

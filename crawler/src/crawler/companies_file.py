@@ -11,8 +11,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-import psycopg
-
+from crawler.db import Connection
 from crawler.text import company_slug
 
 DEFAULT_FILE = Path(__file__).resolve().parents[2] / "data" / "companies.csv"
@@ -28,7 +27,7 @@ def clean_url(value: str | None) -> str | None:
     return None
 
 
-def export_companies(conn: psycopg.Connection, path: Path = DEFAULT_FILE) -> int:
+def export_companies(conn: Connection, path: Path = DEFAULT_FILE) -> int:
     """Writes every company that isn't excluded. Ones with a careers page are listed as approved."""
     rows = conn.execute(
         """select name, slug, website, careers_url, source, source_url from companies
@@ -73,13 +72,13 @@ def read_companies(path: Path = DEFAULT_FILE) -> list[dict[str, Any]]:
         return rows
 
 
-def import_companies(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> dict[str, int]:
+def import_companies(conn: Connection, rows: list[dict[str, Any]]) -> dict[str, int]:
     """Adds companies that aren't in the database yet; existing ones (and their review status) stay."""
     added = 0
     for row in rows:
         result = conn.execute(
             """insert into companies (name, slug, website, careers_url, status, source, source_url)
-               values (%(name)s, %(slug)s, %(website)s, %(careers_url)s, %(status)s, %(source)s, %(source_url)s)
+               values (:name, :slug, :website, :careers_url, :status, :source, :source_url)
                on conflict (slug) do nothing""",
             row,
         )

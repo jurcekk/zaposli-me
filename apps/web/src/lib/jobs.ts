@@ -1,14 +1,14 @@
 import "server-only";
-import { cacheLife, cacheTag, io } from "next/cache";
-import { createPublicClient } from "@/lib/supabase/public";
-import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/lib/database.types";
+import { cacheLife, cacheTag } from "next/cache";
+import { getDb } from "@/lib/db";
+import type { JobCategory, JobLinkRow, JobRow, Seniority, WorkMode } from "@/lib/db/types";
 
-export type Job = Database["public"]["Tables"]["jobs"]["Row"];
-export type JobLink = Database["public"]["Tables"]["job_links"]["Row"];
-export type JobCategory = Database["public"]["Enums"]["job_category"];
-export type Seniority = Database["public"]["Enums"]["seniority"];
-export type WorkMode = Database["public"]["Enums"]["work_mode"];
+export type { JobCategory, Seniority, WorkMode } from "@/lib/db/types";
+export type Job = Omit<JobRow, "embedding" | "search_text">;
+export type JobLink = JobLinkRow;
+
+/** Jobs the app shows: still open and not hidden. */
+export const VISIBLE_JOB = "is_active = 1 and is_hidden = 0";
 
 export const CATEGORIES = [
   "frontend", "backend", "fullstack", "mobile", "devops_cloud", "data", "ml_ai",
@@ -104,33 +104,55 @@ export function searchPattern(term: string): string {
   return `(^|[^a-z0-9])${escaped}${whole ? "([^a-z0-9]|$)" : ""}`;
 }
 
+// Every column but the vector and the search text
+const JOB_COLUMNS =
+  "id, slug, title, company_id, company_name, category, seniority, technologies, cities, work_mode, remote_abroad, " +
+  "salary_min, salary_max, salary_currency, salary_period, salary_type, language, summary, requirements, nice_to_have, " +
+  "responsibilities, benefits, posted_at, valid_through, first_seen_at, last_seen_at, is_active, is_hidden, missed_runs, " +
+  "fingerprint, created_at, updated_at";
+
 export async function listJobs(filters: JobFilters): Promise<{ jobs: JobListItem[]; total: number }> {
   "use cache";
   cacheLife("minutes");
   cacheTag("jobs");
 
-  const supabase = createPublicClient();
-  let query = supabase
-    .from("jobs")
-    .select(LIST_COLUMNS, { count: "exact" })
-    .order("posted_at", { ascending: false, nullsFirst: false })
-    .order("first_seen_at", { ascending: false });
-
+  const where = [VISIBLE_JOB];
+  const params: unknown[] = [];
   // Every word must appear in the title, company, technologies or summary
-  // (like narrows with the trigram index; the regex checks word boundaries)
+  // (like narrows cheaply; the regex checks word boundaries)
   for (const term of searchTerms(filters.q ?? "")) {
-    query = query.like("search_text", `%${term}%`).filter("search_text", "match", searchPattern(term));
+    where.push("search_text like ? and search_text regexp ?");
+    params.push(`%${term}%`, searchPattern(term));
   }
-  if (filters.city) query = query.contains("cities", [filters.city]);
-  if (filters.mode) query = query.eq("work_mode", filters.mode);
-  if (filters.seniority) query = query.eq("seniority", filters.seniority);
-  if (filters.category) query = query.eq("category", filters.category);
-  if (filters.abroad) query = query.eq("remote_abroad", true);
+  if (filters.city) {
+    where.push("exists (select 1 from json_each(jobs.cities) where value = ?)");
+    params.push(filters.city);
+  }
+  if (filters.mode) {
+    where.push("work_mode = ?");
+    params.push(filters.mode);
+  }
+  if (filters.seniority) {
+    where.push("seniority = ?");
+    params.push(filters.seniority);
+  }
+  if (filters.category) {
+    where.push("category = ?");
+    params.push(filters.category);
+  }
+  if (filters.abroad) where.push("remote_abroad = 1");
 
-  const from = (filters.page - 1) * PAGE_SIZE;
-  const { data, count, error } = await query.range(from, from + PAGE_SIZE - 1);
-  if (error) throw new Error(`Failed to load jobs: ${error.message}`);
-  return { jobs: (data ?? []) as unknown as JobListItem[], total: count ?? 0 };
+  const db = await getDb();
+  const clause = where.join(" and ");
+  const { total } = db.get<{ total: number }>(`select count(*) as total from jobs where ${clause}`, ...params)!;
+  const jobs = db.all<JobListItem>(
+    `select ${LIST_COLUMNS} from jobs where ${clause}
+     order by posted_at desc nulls last, first_seen_at desc limit ? offset ?`,
+    ...params,
+    PAGE_SIZE,
+    (filters.page - 1) * PAGE_SIZE,
+  );
+  return { jobs, total };
 }
 
 export async function getJob(slug: string): Promise<(Job & { job_links: JobLink[] }) | null> {
@@ -138,29 +160,26 @@ export async function getJob(slug: string): Promise<(Job & { job_links: JobLink[
   cacheLife("minutes");
   cacheTag("jobs", `job:${slug}`);
 
-  const supabase = createPublicClient();
-  const { data, error } = await supabase
-    .from("jobs")
-    .select("*, job_links(*)")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error) throw new Error(`Failed to load job: ${error.message}`);
-  return data as (Job & { job_links: JobLink[] }) | null;
+  const db = await getDb();
+  const job = db.get<Job>(`select ${JOB_COLUMNS} from jobs where slug = ? and ${VISIBLE_JOB}`, slug);
+  if (!job) return null;
+  const links = db.all<JobLink>("select * from job_links where job_id = ? order by first_seen_at", job.id);
+  return { ...job, job_links: links };
 }
 
 export type JobPostingText = { source: string; url: string; content: string; is_markdown: boolean; fetched_at: string };
 
-/**
- * The posting's full text as the crawler fetched it (the newest copy, Markdown preferred), or null.
- * Read through the signed-in client: full copies are not public.
- */
+/** The posting's full text as the crawler fetched it (the newest copy, Markdown preferred), or null. */
 export async function getJobPosting(jobId: string): Promise<JobPostingText | null> {
-  await io(); // the Supabase client reads the clock: keep it out of prerendering (see getCurrentUser)
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("job_posting", { p_job_id: jobId });
-  if (error) {
-    console.error("Failed to load the posting text", error.message);
-    return null;
-  }
-  return data?.[0] ?? null;
+  const db = await getDb();
+  const row = db.get<Omit<JobPostingText, "is_markdown"> & { is_markdown: number }>(
+    `select r.source, r.url, coalesce(nullif(r.content_markdown, ''), r.content_text) as content,
+            coalesce(r.content_markdown, '') <> '' as is_markdown, r.fetched_at
+     from raw_postings r join jobs j on j.id = r.job_id
+     where r.job_id = ? and j.is_hidden = 0 and coalesce(nullif(r.content_markdown, ''), r.content_text) is not null
+     order by is_markdown desc, r.fetched_at desc
+     limit 1`,
+    jobId,
+  );
+  return row ? { ...row, is_markdown: row.is_markdown === 1 } : null;
 }

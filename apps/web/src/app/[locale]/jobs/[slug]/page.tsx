@@ -31,10 +31,10 @@ import { JobPosting } from "@/components/job-posting";
 import { CATEGORY_ICONS, WORK_MODE_ICONS } from "@/components/job-card";
 import { MatchDetails, matchLevel } from "@/components/match-score";
 import { AiBadge, Notice, scoreTier, TIER_STYLES } from "@/components/ui";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { ApplicationStatus, Json } from "@/lib/db/types";
 import { getJob, getJobPosting, type Job } from "@/lib/jobs";
 import { primaryResume, readMatch } from "@/lib/matching/service";
-import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatSalary } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/jobs/[slug]">): Promise<Metadata> {
@@ -280,11 +280,7 @@ async function PostingBody({ job, locale, dict }: { job: Job; locale: Locale; di
 
 /** The user's match with this job: stored score, a button to score it, or a prompt to add a CV. */
 async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-
-  const supabase = await createClient();
-  const resume = await primaryResume(supabase, user.id);
+  const resume = await primaryResume();
   if (!resume) {
     return (
       <div className="ai-card space-y-3 p-5">
@@ -301,12 +297,11 @@ async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale
     );
   }
 
-  const { data: row } = await supabase
-    .from("matches")
-    .select("job_id, score, explanation, created_at")
-    .eq("resume_id", resume.id)
-    .eq("job_id", jobId)
-    .maybeSingle();
+  const row = (await getDb()).get<{ job_id: string; score: number; explanation: Json; created_at: string }>(
+    "select job_id, score, explanation, created_at from matches where resume_id = ? and job_id = ?",
+    resume.id,
+    jobId,
+  );
   if (!row) {
     return (
       <CheckMatchButton
@@ -337,19 +332,13 @@ async function JobMatch({ jobId, locale, dict }: { jobId: string; locale: Locale
 
 /** Tailor the primary CV to this job, or open the version made earlier. Users with a CV only. */
 async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  const resume = await primaryResume(supabase, user.id);
+  const resume = await primaryResume();
   if (!resume) return null;
-  const { data: version } = await supabase
-    .from("resume_versions")
-    .select("id")
-    .eq("resume_id", resume.id)
-    .eq("job_id", jobId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const version = (await getDb()).get<{ id: string }>(
+    "select id from resume_versions where resume_id = ? and job_id = ? order by created_at desc limit 1",
+    resume.id,
+    jobId,
+  );
   return (
     <div className="ai-card space-y-3 p-5">
       <p className="section-title flex items-center gap-2">
@@ -371,17 +360,8 @@ async function JobTailor({ jobId, locale, dict }: { jobId: string; locale: Local
 
 /** Write a cover letter for this job, or open the newest one. Users with a CV only. */
 async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; jobLanguage: string | null; locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const supabase = await createClient();
-  if (!(await primaryResume(supabase, user.id))) return null;
-  const { data: letter } = await supabase
-    .from("cover_letters")
-    .select("id")
-    .eq("job_id", jobId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  if (!(await primaryResume())) return null;
+  const letter = (await getDb()).get<{ id: string }>("select id from cover_letters where job_id = ? order by created_at desc limit 1", jobId);
   const text = dict.letters;
   return (
     <div className="ai-card space-y-3 p-5">
@@ -404,9 +384,7 @@ async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; 
 
 /** Save the job to the application tracker, or show where it is there. */
 async function JobTrack({ jobId, locale, dict }: { jobId: string; locale: Locale; dict: Dictionary }) {
-  if (!(await getCurrentUser())) return null;
-  const supabase = await createClient();
-  const { data: application } = await supabase.from("applications").select("status").eq("job_id", jobId).maybeSingle();
+  const application = (await getDb()).get<{ status: ApplicationStatus }>("select status from applications where job_id = ?", jobId);
   if (application) {
     return (
       <Link href={`/${locale}/tracker`} className="btn btn-success">

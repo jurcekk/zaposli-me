@@ -1,17 +1,18 @@
 import { AlignmentType, Document, Packer, Paragraph, TextRun } from "docx";
+import { getDb } from "@/lib/db";
+import type { Json } from "@/lib/db/types";
 import { letterFileName, splitParagraphs } from "@/lib/letters/text";
-import { createClient } from "@/lib/supabase/server";
 
-/** GET /<locale>/letters/<id>/export: the signed-in user's cover letter as DOCX. */
+/** GET /<locale>/letters/<id>/export: a cover letter as DOCX. */
 export async function GET(_request: Request, { params }: RouteContext<"/[locale]/letters/[id]/export">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
-  const supabase = await createClient();
-  const { data: letter } = await supabase
-    .from("cover_letters")
-    .select("content, company_name, resumes(data)")
-    .eq("id", id)
-    .maybeSingle(); // RLS: only the owner's letter
+  const letter = (await getDb()).get<{ content: string; company_name: string | null; data: Json }>(
+    `select l.content, l.company_name, r.data
+     from cover_letters l left join resumes r on r.id = l.resume_id
+     where l.id = ?`,
+    id,
+  );
   if (!letter) return new Response("Not found", { status: 404 });
 
   const doc = new Document({
@@ -31,7 +32,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/[locale]
       },
     ],
   });
-  const name = (letter.resumes?.data as { basics?: { name?: string | null } } | null)?.basics?.name ?? null;
+  const name = (letter.data as { basics?: { name?: string | null } } | null)?.basics?.name ?? null;
   return new Response(new Uint8Array(await Packer.toBuffer(doc)), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

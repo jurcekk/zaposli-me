@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, Settings as SettingsIcon, Sparkles } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { ProfileRow } from "@/lib/db/types";
 import { CATEGORIES, CITIES, SENIORITIES, WORK_MODES } from "@/lib/jobs";
-import { createClient } from "@/lib/supabase/server";
 import { loadTarget } from "@/lib/target";
 import { monthlyUsage, type UsageKind } from "@/lib/usage";
 import { SettingsForm } from "./settings-form";
@@ -31,17 +30,13 @@ export default async function SettingsPage() {
 }
 
 async function Settings({ dict }: { dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) notFound();
-  const supabase = await createClient();
-  const [{ data: profile }, target] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("target_role, target_categories, target_seniority, preferred_cities, preferred_work_modes, open_to_remote_abroad")
-      .eq("id", user.id)
-      .single(),
-    loadTarget(supabase, user.id),
-  ]);
+  const profile = (await getDb()).get<
+    Pick<ProfileRow, "target_role" | "target_categories" | "target_seniority" | "preferred_cities" | "preferred_work_modes" | "open_to_remote_abroad">
+  >(
+    `select target_role, target_categories, target_seniority, preferred_cities, preferred_work_modes, open_to_remote_abroad
+     from profile where id = 1`,
+  );
+  const target = await loadTarget();
   // What the CV suggests, shown while the person hasn't set a position of their own
   const fromCv =
     target?.source === "cv"
@@ -73,9 +68,7 @@ const USAGE_ORDER: UsageKind[] = ["review", "match", "tailor", "cover_letter", "
 
 /** How much the person used their own OpenAI key this month (cost is on their OpenAI dashboard). */
 async function AiUsage({ dict }: { dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  const usage = await monthlyUsage(user.id);
+  const usage = await monthlyUsage();
   const text = dict.settings.usage;
   const rows = USAGE_ORDER.filter((kind) => usage[kind]);
   return (

@@ -22,7 +22,6 @@
     "eyebrow": "AI asistent za IT posao",
     "title": "Tvoja potraga za IT poslom",
     "subtitle": "Učitaj CV i dobij ocenu od 1 do 5, preuzmi IT oglase iz Srbije za poziciju koju tražiš i vidi koji ti najviše odgovaraju. Sve radi na tvom računaru, sa tvojim OpenAI ključem.",
-    "noDatabase": "Baza nije dostupna. Pokreni je komandom npm run db:start (Docker mora da radi) i osveži stranicu.",
     "bestMatches": "Najbolja poklapanja",
     "steps": {
       "key": {
@@ -179,7 +178,7 @@
       "submit": "Oceni CV",
       "uploading": "Otpremamo fajl…",
       "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…",
-      "privacy": "Tekst CV-a se šalje OpenAI-ju preko tvog ključa radi ocene. Fajl ostaje u bazi na tvom računaru.",
+      "privacy": "Tekst CV-a se šalje OpenAI-ju preko tvog ključa radi ocene. Fajl ostaje na tvom računaru.",
       "dropHint": "Prevuci fajl ovde ili klikni da ga izabereš"
     },
     "errors": {
@@ -187,7 +186,6 @@
       "unreadable": "Fajl ne može da se pročita. Proveri da li je oštećen ili zaštićen lozinkom.",
       "no_text": "U fajlu nema teksta (verovatno je skeniran). Otpremi PDF izvezen iz Worda, Google Docs-a ili LinkedIn-a.",
       "too_large": "Fajl je veći od 10 MB.",
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
       "upload": "Otpremanje nije uspelo. Pokušaj ponovo.",
@@ -425,7 +423,6 @@
     "preferencesLink": "podešavanjima",
     "jobTitle": "Koliko ti odgovara ovaj oglas",
     "errors": {
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
       "failed": "Nešto nije u redu. Pokušaj ponovo.",
       "no_key": "OpenAI ključ nije podešen ili nije ispravan, nalog nema kredita, ili je ključ dostigao limit potrošnje. Proveri OPENAI_API_KEY u apps/web/.env.local (posle izmene restartuj aplikaciju), a kredit i limite na platform.openai.com."
@@ -502,7 +499,6 @@
     "list": "CV-jevi za oglase",
     "listEmpty": "Još nemaš CV prilagođen nekom oglasu. Otvori oglas i klikni „Prilagodi CV za ovaj oglas“.",
     "errors": {
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "no_cv": "Prvo dodaj CV.",
       "no_job": "Oglas više nije dostupan.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
@@ -543,7 +539,6 @@
     "list": "Propratna pisma",
     "listEmpty": "Još nemaš propratno pismo. Otvori oglas i klikni „Napiši propratno pismo“.",
     "errors": {
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "no_cv": "Prvo dodaj CV.",
       "no_job": "Oglas više nije dostupan.",
       "service": "AI servis trenutno nije dostupan. Pokušaj ponovo za nekoliko minuta.",
@@ -584,7 +579,6 @@
     "tips": "Saveti",
     "format": "Format CV-a",
     "errors": {
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start i osveži stranicu.",
       "no_cv": "Prvo dodaj CV.",
       "too_short": "Nalepi ceo tekst oglasa (najmanje nekoliko rečenica) ili unesi link.",
       "not_job": "Ovo ne liči na oglas za posao.",
@@ -660,8 +654,7 @@
       "running": "Preuzimanje je već u toku.",
       "no_uv": "Nije pronađen uv (Python alat koji pokreće crawler). Instaliraj ga (vidi README) i restartuj aplikaciju.",
       "failed": "Crawler nije pokrenut. Pogledaj log ispod.",
-      "no_target": "Prvo upiši poziciju koju tražiš ili učitaj CV.",
-      "auth": "Baza nije dostupna. Pokreni je komandom npm run db:start."
+      "no_target": "Prvo upiši poziciju koju tražiš ili učitaj CV."
     },
     "currentRun": "Preuzimanje u toku",
     "lastRun": "Poslednje preuzimanje",

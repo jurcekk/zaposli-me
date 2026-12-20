@@ -12,7 +12,6 @@ import {
   type CompanyRow,
   type CompanyStatus,
 } from "@/lib/crawler";
-import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { addCompany, setCompanyStatus, updateCompanyLinks } from "./actions";
 import { EmptyState, PageHeader } from "@/components/ui";
@@ -42,7 +41,6 @@ async function Companies({
   locale: Locale;
   dict: Dictionary;
 }) {
-  await requireUser();
   const filters = parseCompanyFilters(await searchParams);
   const { companies, total, counts } = await listCompanies(filters);
   const text = dict.crawler.companies;
@@ -131,7 +129,7 @@ async function Companies({
 
 function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: Locale; dict: Dictionary }) {
   const text = dict.crawler.companies;
-  const jobs = company.jobs[0]?.count ?? 0;
+  const jobs = company.job_count;
   const careersSource = company.careers_url_source as keyof typeof text.careersSource | null;
   const otherStatuses = COMPANY_STATUSES.filter((s) => s !== company.status);
   const statusLabel: Record<CompanyStatus, string> = { approved: text.approve, excluded: text.exclude, suggested: text.suggest };

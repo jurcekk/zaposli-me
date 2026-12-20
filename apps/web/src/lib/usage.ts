@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getDb } from "@/lib/db";
 
 /**
  * Log of AI actions (usage_events.kind), so people can see how much they use their own OpenAI key.
@@ -9,23 +9,22 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // letter_rewrite: one rewritten cover letter paragraph
 export type UsageKind = "review" | "match" | "tailor" | "cover_letter" | "letter_rewrite" | "ats_check";
 
-export async function recordUsage(userId: string, kind: UsageKind, count = 1): Promise<void> {
+export async function recordUsage(kind: UsageKind, count = 1): Promise<void> {
   if (count < 1) return;
-  const rows = Array.from({ length: count }, () => ({ user_id: userId, kind }));
-  const { error } = await createAdminClient().from("usage_events").insert(rows);
-  if (error) console.error("Failed to record usage", error);
+  const db = await getDb();
+  db.transaction(() => {
+    for (let i = 0; i < count; i++) db.run("insert into usage_events (kind) values (?)", kind);
+  });
 }
 
 /** AI actions this calendar month, by kind. */
-export async function monthlyUsage(userId: string): Promise<Partial<Record<UsageKind, number>>> {
+export async function monthlyUsage(): Promise<Partial<Record<UsageKind, number>>> {
+  const db = await getDb(); // first: it marks the read as request-time, so the date below is today's
   const now = new Date();
-  const { data } = await createAdminClient()
-    .from("usage_events")
-    .select("kind")
-    .eq("user_id", userId)
-    .gte("created_at", new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString())
-    .limit(100_000);
-  const counts: Partial<Record<UsageKind, number>> = {};
-  for (const row of data ?? []) counts[row.kind as UsageKind] = (counts[row.kind as UsageKind] ?? 0) + 1;
-  return counts;
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const rows = db.all<{ kind: UsageKind; count: number }>(
+    "select kind, count(*) as count from usage_events where created_at >= ? group by kind",
+    monthStart,
+  );
+  return Object.fromEntries(rows.map((row) => [row.kind, row.count]));
 }

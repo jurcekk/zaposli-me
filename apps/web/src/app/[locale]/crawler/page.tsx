@@ -1,13 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, Briefcase, Building2, Check, Circle, CircleCheck, LoaderCircle, Radar, Terminal, X, type LucideIcon } from "lucide-react";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
 import { companyCounts, crawlerState, jobCounts, RUN_STEPS, runStats, type CrawlRun, type RunStep } from "@/lib/crawler";
 import { formatDateTime } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { loadTarget, type Target } from "@/lib/target";
 import { RunControls } from "./run-controls";
 import { CountUp } from "@/components/fx";
@@ -33,14 +30,7 @@ function targetSummary(target: Target, dict: Dictionary): string {
 }
 
 async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) notFound();
-  const [target, state, jobs, companies] = await Promise.all([
-    loadTarget(await createClient(), user.id),
-    crawlerState(),
-    jobCounts(),
-    companyCounts(),
-  ]);
+  const [target, state, jobs, companies] = await Promise.all([loadTarget(), crawlerState(), jobCounts(), companyCounts()]);
   const text = dict.crawler;
   const run = state.run;
   const stats = run ? runStats(run) : null;

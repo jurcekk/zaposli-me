@@ -8,8 +8,8 @@ import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import type { AtsResult } from "@/lib/ats/service";
 import type { AtsKeyword } from "@/lib/ats/keywords";
-import { getCurrentUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { getDb } from "@/lib/db";
+import type { AtsCheckRow } from "@/lib/db/types";
 import { ScoreRing } from "@/components/fx";
 import { AiBadge } from "@/components/ui";
 
@@ -65,13 +65,15 @@ function KeywordList({ title, keywords, dict }: { title: string; keywords: AtsKe
 
 async function Result({ params, locale, dict }: { params: Promise<{ id: string }>; locale: Locale; dict: Dictionary }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id) || !(await getCurrentUser())) notFound();
-  const supabase = await createClient();
-  const { data: check } = await supabase
-    .from("ats_checks")
-    .select("id, resume_id, source_url, job_title, company_name, score, result, resumes(title)")
-    .eq("id", id)
-    .maybeSingle(); // RLS: only the owner's check
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const check = (await getDb()).get<
+    Pick<AtsCheckRow, "id" | "resume_id" | "source_url" | "job_title" | "company_name" | "score" | "result"> & { resume_title: string | null }
+  >(
+    `select c.id, c.resume_id, c.source_url, c.job_title, c.company_name, c.score, c.result, r.title as resume_title
+     from ats_checks c left join resumes r on r.id = c.resume_id
+     where c.id = ?`,
+    id,
+  );
   if (!check) notFound();
   const result = check.result as unknown as AtsResult;
   const text = dict.ats;
@@ -86,7 +88,7 @@ async function Result({ params, locale, dict }: { params: Promise<{ id: string }
         </Link>
         <h1 className="page-title">{[check.job_title, check.company_name].filter(Boolean).join(" · ") || text.untitled}</h1>
         <p className="text-sm text-fg-muted">
-          {text.cv}: {check.resumes?.title || dict.cv.defaultTitle}
+          {text.cv}: {check.resume_title || dict.cv.defaultTitle}
           {check.source_url && (
             <>
               {" · "}

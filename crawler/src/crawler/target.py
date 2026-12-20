@@ -11,11 +11,13 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
-
-import psycopg
+from typing import TYPE_CHECKING
 
 from crawler.pipeline.heuristic import CATEGORY_RULES, SENIORITY_RULES
 from crawler.text import strip_accents
+
+if TYPE_CHECKING:
+    from crawler.db import Connection
 
 LEVELS = ("intern", "junior", "mid", "senior", "lead")
 CATEGORIES = frozenset(
@@ -118,18 +120,15 @@ def make_target(role: str | None, categories: list[str] | None, seniority: str |
     return Target(role, cats, level)
 
 
-def load_target(conn: psycopg.Connection) -> Target | None:
-    """The local user's desired position: from Settings, else from their primary CV."""
+def load_target(conn: Connection) -> Target | None:
+    """The person's desired position: from Settings, else from their primary CV."""
     row = conn.execute(
-        """select p.target_role, p.target_categories::text[] as target_categories, p.target_seniority::text as target_seniority,
-                  r.role_category::text as cv_category, r.seniority::text as cv_seniority,
-                  coalesce(nullif(trim(r.data -> 'basics' ->> 'headline'), ''), r.data -> 'experience' -> 0 ->> 'title') as cv_role
-           from profiles p
-           left join lateral (
-             select role_category, seniority, data from resumes where user_id = p.id
-             order by is_primary desc, created_at desc limit 1
-           ) r on true
-           order by p.created_at limit 1"""
+        """select p.target_role, p.target_categories, p.target_seniority,
+                  r.role_category as cv_category, r.seniority as cv_seniority,
+                  coalesce(nullif(trim(r.data ->> '$.basics.headline'), ''), r.data ->> '$.experience[0].title') as cv_role
+           from profile p
+           left join (select * from resumes order by is_primary desc, created_at desc limit 1) r on true
+           where p.id = 1"""
     ).fetchone()
     if row is None:
         return None

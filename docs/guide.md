@@ -78,9 +78,8 @@ the letter's text. A top CV score or a job offer gets a small celebration.
 ## Requirements
 
 - macOS or Linux. On Windows, use [WSL2](https://learn.microsoft.com/windows/wsl/install).
-- [Node.js](https://nodejs.org) 20 or newer.
-- [Docker Desktop](https://www.docker.com/products/docker-desktop) (or OrbStack / Colima), running. The
-  database (Supabase) runs in Docker; the first start downloads about 5 GB.
+- [Node.js](https://nodejs.org) 22.13 or newer (24 recommended). The database is a SQLite file that
+  Node opens itself, so nothing else needs to run.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager the crawler
   runs with. It installs Python 3.12 by itself.
 - An [OpenAI API key](https://platform.openai.com/api-keys) with some credit. API credit is separate from
@@ -97,15 +96,13 @@ npm run dev
 
 Then open http://localhost:3000.
 
-`npm run setup` does six things:
+`npm run setup` does four things:
 
-1. Installs the Supabase CLI.
-2. Starts the database in Docker and creates its tables.
-3. Asks for your OpenAI key (the input is hidden). It writes the key and the database settings to
-   `apps/web/.env.local`, which only your user can read.
-4. Installs the web app.
-5. Installs the crawler and the headless browser it reads careers pages with.
-6. Loads the bundled list of IT companies.
+1. Asks for your OpenAI key (the input is hidden) and writes it to `apps/web/.env.local`, which only
+   your user can read.
+2. Installs the web app.
+3. Installs the crawler and the headless browser it reads careers pages with.
+4. Creates the database, `data/rezime.db`, and loads the bundled list of IT companies into it.
 
 You can run it again at any time; it keeps your key and your data.
 
@@ -133,7 +130,6 @@ The start page walks you through five steps:
 | `npm run build`, then `npm start` | The same, faster: an optimized build (rebuild after updating) |
 | `npm run crawl` | Fetches jobs from the terminal, like the button in the app |
 | `npm run crawl -- --all` | Processes every IT posting, not only the ones that fit your position (costs more) |
-| `npm run db:stop` / `npm run db:start` | Stops or starts the database; your data is kept |
 | `npm test` | Runs the web app and crawler tests |
 
 There is no schedule: fetch jobs whenever you want fresh postings, e.g. once a day. Postings that are no
@@ -166,8 +162,10 @@ To keep costs under control:
 
 ## Your data
 
-- Everything is stored in the local Supabase database and file storage, in Docker on your computer: your
-  CV files, their text, reviews, tailored versions, letters, applications and settings.
+- Everything is stored in the `data/` folder on your computer: the database `data/rezime.db` (your CVs'
+  text, reviews, tailored versions, letters, applications, settings and the fetched jobs) and your
+  uploaded CV files in `data/uploads/`. To back everything up, copy that folder while the app and the
+  crawler aren't running.
 - Sent to OpenAI through your key: the text of your CV, the postings it's compared with, and what you
   write in the letter editor. OpenAI doesn't train on API data by default; see
   [OpenAI's API data policy](https://openai.com/enterprise-privacy/).
@@ -186,7 +184,7 @@ one place for your key.
 | `OPENAI_API_KEY` | Your OpenAI key, needed for every AI feature |
 | `OPENAI_MODEL_SMART`, `OPENAI_MODEL_FAST` | Text models, `gpt-6-luna` by default; see [What it costs](#what-it-costs) |
 | `OPENAI_EMBEDDING_MODEL` | Search vectors, `text-embedding-3-small`; the app and the crawler must use the same one |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | The local database, from `npx supabase status -o env` |
+| `REZIME_DATA_DIR` | Where the database and CV files are kept, `data/` by default; the app and the crawler both read it from here |
 
 Restart the app after changing this file.
 
@@ -227,9 +225,19 @@ roles, or can't be done from Serbia, are dropped by the AI.
 
 ## Troubleshooting
 
-- **The start page says the database isn't running.** Start Docker Desktop, then run `npm run db:start`.
-- **Ports are in use.** The database uses ports 54321–54322 and the app uses 3000. Stop whatever uses
-  them, or start the app on another port: `npm run dev -- --port 3001`.
+- **Port 3000 is in use.** Stop whatever uses it, or start the app on another port:
+  `npm run dev -- --port 3001`.
+- **"rezime only answers on localhost."** Open the app at http://localhost:3000 or http://127.0.0.1:3000.
+  It refuses other host names, so a website can't reach it through a domain pointed at your computer.
+- **"database is locked".** The app and the crawler share the database and wait up to 10 seconds for
+  each other; this only appears if something else holds it longer, e.g. a database tool with an open
+  transaction. Close that tool.
+- **You used rezime before it switched from Supabase to SQLite.** `npm run setup` moves the old data
+  over by itself when it finds the old database container. If it didn't (e.g. Docker wasn't running),
+  stop the app, start Docker and run `npm run migrate:supabase -- --force`; the database made meanwhile
+  is kept as a `.bak` copy. Then the old containers can go:
+  `docker rm -f $(docker ps -aq --filter name=_rezime)` and
+  `docker volume rm supabase_db_rezime supabase_storage_rezime`.
 - **"No OpenAI key is set", or an AI action says the key is missing, invalid, out of credit or over its
   spend limit.**
   - Check `OPENAI_API_KEY` in `apps/web/.env.local`, and restart the app after changing it.
@@ -255,38 +263,41 @@ git pull
 npm run setup
 ```
 
-The second command applies new database changes and keeps your data.
+The second command installs what changed; the app brings the database up to date when it starts, and
+keeps your data.
 
-**Stop:** press Ctrl+C in the terminal running the app, then run `npm run db:stop`. Your data stays in
-Docker for next time.
+**Stop:** press Ctrl+C in the terminal running the app. Your data stays in `data/` for next time.
 
-**Remove everything:**
-
-1. Run `npx supabase stop --no-backup` in the project folder. This deletes the database and your stored
-   CV files.
-2. Delete the folder.
+**Remove everything:** delete the project folder. That deletes the database and your stored CV files too
+(unless you moved them elsewhere with `REZIME_DATA_DIR`).
 
 ## Development
 
 ```
 apps/web/     Next.js 16 (App Router, Cache Components, TypeScript, Tailwind)
 crawler/      Python 3.12 (uv): job sources, careers pages, AI normalization, database writes
-supabase/     config.jsonc and SQL migrations (Postgres, pgvector, row-level security, storage)
-scripts/      setup.sh
+db/           SQL migrations for the SQLite database, shared by the app and the crawler
+data/         the database and uploaded CV files (created on first run, git-ignored)
+scripts/      setup.sh, migrate-from-supabase.ts
 ```
 
 - Code, comments and docs are in English. The app's text lives in `apps/web/src/i18n/dictionaries`
   (`sr.json`, `en.json`).
 - Tests: `npm test` (web: Vitest; crawler: pytest against saved HTML and JSON fixtures).
-- New migration: add a file to `supabase/migrations`, then run `npm run db:migrate`. Regenerate the
-  database types with `npx supabase gen types typescript --local > apps/web/src/lib/database.types.ts`.
+- Database changes: add the next numbered file to `db/migrations` (never edit one that was applied).
+  The app and the crawler apply new files when they open the database, tracked by `PRAGMA user_version`.
+  Update the row types in `apps/web/src/lib/db/types.ts` to match.
 - Crawler commands: `cd crawler && uv run crawler --help`.
 
 How the main parts work:
 
-- **One local user** (`src/lib/local-user.ts`): the proxy signs the browser in as `me@rezime.local`,
-  created on first use, so Supabase row-level security and storage policies work without a sign-in page.
-  It only does this against a Supabase running on the same machine.
+- **Database** (`src/lib/db/`, `crawler/src/crawler/db.py`): one SQLite file, opened with Node's built-in
+  `node:sqlite` and Python's `sqlite3`, in WAL mode so the app reads while the crawler writes. Lists and
+  objects are JSON text, vectors float32 BLOBs; each side converts them by column name. Queries are
+  synchronous, so `getDb()` awaits `io()` first to keep them out of prerendering.
+- **No sign-in** (`src/proxy.ts`): the app listens on 127.0.0.1 only. The proxy answers only requests for
+  `localhost`/`127.0.0.1` (against DNS rebinding) and refuses POSTs from other origins, so other websites
+  open in the same browser can't read your data or spend your OpenAI credit.
 - **Desired position** (`src/lib/target.ts`, `crawler/src/crawler/target.py`): taken from Settings,
   otherwise from the primary CV. Before fetching a posting's details or calling the AI, the crawler
   checks its title against the position's words, its field and nearby fields, and a level within one
@@ -298,7 +309,7 @@ How the main parts work:
   `structured.ts`): every AI action is a POST to `/api/ai/<task>`, which streams NDJSON events (step,
   phase, progress, partial result, done or error). Progress comes from finished steps, items done and the
   characters received against an expected size; partial JSON becomes the previews in `previews.ts`.
-- **Full postings** (`crawler/src/crawler/text.py`, `public.job_posting`): the crawler stores each
+- **Full postings** (`crawler/src/crawler/text.py`, `getJobPosting` in `src/lib/jobs.ts`): the crawler stores each
   posting's text, plus a Markdown version with its headings, lists and bold text when the page has them.
   The job page renders the Markdown, or finds the lists in plain text.
 - **AI calls** (`src/lib/ai/`, `crawler/src/crawler/pipeline/normalize.py`,
@@ -311,7 +322,8 @@ How the main parts work:
     JMBG (validated by its control digit), the photo, and more.
 - **Matching** (`src/lib/matching/`):
   1. The CV, together with the desired position, is turned into a vector.
-  2. `match_jobs` (pgvector) picks similar active postings in your cities.
+  2. The most similar active postings in your cities are picked by cosine similarity, computed in the
+     app (`vectors.ts`): a few thousand vectors take milliseconds.
   3. Rules drop postings more than one level away or outside your settings.
   4. The model scores the rest.
 - **Tailoring** (`src/lib/tailor/changes.ts`): every proposed change is checked in code. A rewrite that

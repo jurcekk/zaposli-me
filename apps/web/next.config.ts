@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   },
   partialPrefetching: true,
   turbopack: {
-    // The repo root has its own package-lock.json (Supabase CLI); the app and its node_modules live here
+    // The app and its node_modules live here, not at the repository root
     root: path.join(__dirname),
     rules: {
       "*.css": {

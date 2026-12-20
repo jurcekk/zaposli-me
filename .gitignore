@@ -10,9 +10,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 
-# Local Supabase state
-supabase/.temp/
-supabase/.branches/
+# The app's data: the SQLite database and uploaded CV files
+/data/
 
 # Logs (e.g. scheduled crawls)
 *.log

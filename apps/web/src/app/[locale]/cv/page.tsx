@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Briefcase, FilePlus2, FileText, Inbox, Star } from "lucide-react";
 import { AiBadge, EmptyState, IconTile, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { ScoreBadge } from "./score";
 import { createBlankResume } from "./actions";
 import { SetPrimaryButton } from "./set-primary-button";
@@ -33,16 +31,21 @@ export default async function CvPage() {
 }
 
 async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) notFound(); // only when Supabase isn't reachable: the proxy signs every browser in
-  const supabase = await createClient();
-  const { data: resumes } = await supabase
-    .from("resumes")
-    .select("id, title, source, file_type, language, is_primary, created_at, resume_reviews(overall, created_at)")
-    .order("is_primary", { ascending: false })
-    .order("created_at", { ascending: false })
-    .order("created_at", { referencedTable: "resume_reviews", ascending: false })
-    .limit(1, { referencedTable: "resume_reviews" });
+  const db = await getDb();
+  const resumes = db.all<{
+    id: string;
+    title: string | null;
+    source: string;
+    file_type: string | null;
+    language: string | null;
+    is_primary: boolean;
+    created_at: string;
+    overall: number | null; // of the newest review
+  }>(
+    `select r.id, r.title, r.source, r.file_type, r.language, r.is_primary, r.created_at,
+            (select overall from resume_reviews where resume_id = r.id order by created_at desc limit 1) as overall
+     from resumes r order by r.is_primary desc, r.created_at desc`,
+  );
   const text = dict.cv;
 
   return (
@@ -54,7 +57,6 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
         </div>
         <p className="text-sm text-fg-muted">{text.upload.hint}</p>
         <UploadForm
-          userId={user.id}
           locale={locale}
           labels={{
             choose: text.upload.choose,
@@ -86,7 +88,6 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
         ) : (
           <ul className="space-y-2">
             {resumes.map((resume, i) => {
-              const review = resume.resume_reviews[0];
               return (
                 <li key={resume.id} className="animate-rise" style={{ animationDelay: `${i * 40}ms` }}>
                   {/* The title link covers the whole card; the primary button sits above it */}
@@ -117,8 +118,8 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
                         </span>
                       </div>
                     </div>
-                    {review ? (
-                      <ScoreBadge score={Number(review.overall)} />
+                    {resume.overall != null ? (
+                      <ScoreBadge score={resume.overall} />
                     ) : (
                       <span className="chip">{text.list.noReview}</span>
                     )}

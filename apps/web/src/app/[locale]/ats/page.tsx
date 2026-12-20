@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FileText, History, ScanSearch } from "lucide-react";
 import { ScoreRing } from "@/components/fx";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
 import { AtsForm } from "./ats-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,13 +29,11 @@ export default async function AtsPage() {
 }
 
 async function Ats({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const user = await getCurrentUser();
-  if (!user) notFound();
-  const supabase = await createClient();
-  const [{ data: resumes }, { data: checks }] = await Promise.all([
-    supabase.from("resumes").select("id, title").order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("ats_checks").select("id, job_title, company_name, score, created_at").order("created_at", { ascending: false }).limit(20),
-  ]);
+  const db = await getDb();
+  const resumes = db.all<{ id: string; title: string | null }>("select id, title from resumes order by is_primary desc, created_at desc");
+  const checks = db.all<{ id: string; job_title: string | null; company_name: string | null; score: number; created_at: string }>(
+    "select id, job_title, company_name, score, created_at from ats_checks order by created_at desc limit 20",
+  );
   const text = dict.ats;
   if (!resumes?.length) {
     return (

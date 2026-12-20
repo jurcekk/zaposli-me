@@ -16,9 +16,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
-import psycopg
 
 from crawler import db
+from crawler.db import Connection
 from crawler.careers.ai import CareersAI
 from crawler.careers.browser import Browser, PageLoadError
 from crawler.careers.directory import (
@@ -52,7 +52,7 @@ def page_hash(text: str, target: Target | None = None) -> str:
 
 
 # -- discovery -------------------------------------------------------------------
-def discover_directory(conn: psycopg.Connection, client: PoliteClient, pages: int) -> dict[str, int]:
+def discover_directory(conn: Connection, client: PoliteClient, pages: int) -> dict[str, int]:
     before = db.count_companies(conn)
     listed = 0
     for page in range(1, pages + 1):
@@ -70,7 +70,7 @@ def discover_directory(conn: psycopg.Connection, client: PoliteClient, pages: in
 
 
 def enrich_companies(
-    conn: psycopg.Connection,
+    conn: Connection,
     client: PoliteClient,
     browser: Browser,
     ai: CareersAI | None,
@@ -142,7 +142,7 @@ def fetch_job_page(browser: Browser, url: str) -> tuple[dict[str, Any], str, str
 
 
 def crawl_company(
-    conn: psycopg.Connection,
+    conn: Connection,
     client: PoliteClient,
     browser: Browser,
     ai: CareersAI,
@@ -224,7 +224,7 @@ def crawl_company(
 
 
 def crawl_careers(
-    conn: psycopg.Connection,
+    conn: Connection,
     client: PoliteClient,
     browser: Browser,
     ai: CareersAI,

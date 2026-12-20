@@ -8,7 +8,6 @@ import { celebrate } from "@/components/fx";
 import { aiError, aiSteps, ParsePreviewView, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import type { Locale } from "@/i18n/config";
 import type { ParsePreview, ReviewPreview } from "@/lib/ai/previews";
-import { createClient } from "@/lib/supabase/browser";
 import { isTopScore } from "./score";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -28,13 +27,11 @@ export type UploadLabels = {
 type UploadResult = { href: string; reviewed: boolean; overall?: number };
 
 export function UploadForm({
-  userId,
   locale,
   labels,
   ai,
   categories,
 }: {
-  userId: string;
   locale: Locale;
   labels: UploadLabels;
   ai: AiDict;
@@ -62,16 +59,19 @@ export function UploadForm({
     setError(null);
     setUploading(true);
 
-    // The file goes straight to the user's private storage folder; the server only gets its path
+    // The server stores the file in data/uploads and returns its name; the AI task reads it from there
     const kind = /\.docx$/i.test(file.name) || TYPES[file.type] === "docx" ? "docx" : "pdf";
-    const path = `${userId}/${crypto.randomUUID()}.${kind}`;
-    const { error: uploadError } = await createClient()
-      .storage.from("resumes")
-      .upload(path, file, { contentType: kind === "pdf" ? "application/pdf" : Object.keys(TYPES)[1], upsert: false });
+    const uploaded = await fetch("/api/uploads", {
+      method: "POST",
+      headers: { "Content-Type": kind === "pdf" ? "application/pdf" : Object.keys(TYPES)[1] },
+      body: file,
+    })
+      .then((response) => response.json() as Promise<{ name?: string; error?: string }>)
+      .catch(() => ({ name: undefined, error: "upload" }));
     setUploading(false);
-    if (uploadError) return setError(labels.errors.upload);
+    if (!uploaded.name) return setError(labels.errors[uploaded.error ?? "upload"] ?? labels.errors.upload);
 
-    const result = await run({ path, locale });
+    const result = await run({ upload: uploaded.name, locale });
     if (!result) return;
     if (isTopScore(result.overall)) celebrate();
     router.push(result.href);

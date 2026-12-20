@@ -27,11 +27,11 @@ import { CountUp } from "@/components/fx";
 import { AiBadge, IconTile, Stars } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { ResumeRow, ResumeReviewRow as ReviewRow } from "@/lib/db/types";
 import { formatDate } from "@/lib/format";
 import { mentionsTechnology, resumeSkills, ResumeData } from "@/lib/resume/schema";
 import { marketTechnologies, readReview, type Review } from "@/lib/resume/service";
-import { createClient } from "@/lib/supabase/server";
 import { levelStyles, ScoreBar, scoreLevel } from "../score";
 import { SetPrimaryButton } from "../set-primary-button";
 import { DeleteResumeButton, ReviewAgainButton } from "./review-actions";
@@ -68,33 +68,21 @@ async function ReviewContent({
 }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  if (!(await getCurrentUser())) notFound();
-  const supabase = await createClient();
-  const { data: resume } = await supabase
-    .from("resumes")
-    .select("*, resume_reviews(*)")
-    .eq("id", id)
-    .order("created_at", { referencedTable: "resume_reviews", ascending: false })
-    .limit(1, { referencedTable: "resume_reviews" })
-    .maybeSingle(); // RLS: other users' CVs are not found
+  const db = await getDb();
+  const resume = db.get<ResumeRow>("select * from resumes where id = ?", id);
   if (!resume) notFound();
 
   const text = dict.cv;
-  const review = resume.resume_reviews[0] ? readReview(resume.resume_reviews[0]) : null;
-  const [{ data: versions }, { data: letters }] = await Promise.all([
-    supabase
-      .from("resume_versions")
-      .select("id, job_title, created_at")
-      .eq("resume_id", resume.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
-    supabase
-      .from("cover_letters")
-      .select("id, job_title, company_name, created_at")
-      .eq("resume_id", resume.id)
-      .order("created_at", { ascending: false })
-      .limit(20),
-  ]);
+  const latestReview = db.get<ReviewRow>("select * from resume_reviews where resume_id = ? order by created_at desc limit 1", resume.id);
+  const review = latestReview ? readReview(latestReview) : null;
+  const versions = db.all<{ id: string; job_title: string | null; created_at: string }>(
+    "select id, job_title, created_at from resume_versions where resume_id = ? order by created_at desc limit 20",
+    resume.id,
+  );
+  const letters = db.all<{ id: string; job_title: string | null; company_name: string | null; created_at: string }>(
+    "select id, job_title, company_name, created_at from cover_letters where resume_id = ? order by created_at desc limit 20",
+    resume.id,
+  );
   const errors: Record<string, string> = { ...text.errors };
 
   return (

@@ -134,6 +134,17 @@ def strip_accents(value: str) -> str:
     )
 
 
+def fold(value: str) -> str:
+    """Lowercase without diacritics, as the app's job search compares text (lib/jobs.ts, searchTerms)."""
+    value = unicodedata.normalize("NFD", value.lower().replace("đ", "d"))
+    return "".join(c for c in value if not 0x300 <= ord(c) <= 0x36F)
+
+
+def search_text(title: str | None, company_name: str | None, technologies: list[str] | None, summary: str | None) -> str:
+    """The text job search looks in (jobs.search_text): title, company, technologies and summary, folded."""
+    return fold(" ".join([title or "", company_name or "", " ".join(technologies or []), summary or ""]))
+
+
 def normalize_company(name: str) -> str:
     name = strip_accents(name.lower())
     name = _LEGAL_SUFFIXES.sub(" ", name)

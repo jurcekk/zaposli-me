@@ -59,8 +59,8 @@ export function aiErrorCode(error: unknown): "no_key" | "service" | "failed" {
   return "failed";
 }
 
-/** Embedding as pgvector's text form ("[0.1,0.2,...]"), ready to store or pass to match_jobs. */
-export async function embed(text: string): Promise<string> {
+/** The text's embedding vector, as stored in the database (lib/matching/vectors.ts compares them). */
+export async function embed(text: string): Promise<Float32Array> {
   const response = await openai().embeddings.create({ model: MODELS.embedding, input: text.slice(0, 8000) });
-  return JSON.stringify(response.data[0].embedding);
+  return Float32Array.from(response.data[0].embedding);
 }

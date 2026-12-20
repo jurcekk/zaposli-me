@@ -2,12 +2,9 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth";
 import { COMPANY_STATUSES } from "@/lib/crawler";
+import { getDb } from "@/lib/db";
 import { companySlug } from "@/lib/slug";
-import { createAdminClient } from "@/lib/supabase/admin";
-
-// Every action checks for the local user: Server Actions are endpoints of their own.
 
 const optionalUrl = z
   .string()
@@ -19,30 +16,23 @@ const optionalUrl = z
 const statusSchema = z.object({ id: z.uuid(), status: z.enum(COMPANY_STATUSES) });
 
 export async function setCompanyStatus(formData: FormData) {
-  await requireUser();
   const { id, status } = statusSchema.parse(Object.fromEntries(formData));
-  const { error } = await createAdminClient().from("companies").update({ status }).eq("id", id);
-  if (error) throw new Error(`Failed to update company status: ${error.message}`);
+  (await getDb()).update("companies", { status }, "id = ?", id);
   refresh();
 }
 
 const linksSchema = z.object({ id: z.uuid(), website: optionalUrl, careers_url: optionalUrl });
 
 export async function updateCompanyLinks(formData: FormData) {
-  await requireUser();
   const { id, website, careers_url } = linksSchema.parse(Object.fromEntries(formData));
-  const supabase = createAdminClient();
-  const { data: current, error: readError } = await supabase
-    .from("companies")
-    .select("careers_url")
-    .eq("id", id)
-    .single();
-  if (readError) throw new Error(`Failed to load company: ${readError.message}`);
+  const db = await getDb();
+  const current = db.get<{ careers_url: string | null }>("select careers_url from companies where id = ?", id);
+  if (!current) throw new Error(`No company with id ${id}`);
 
   const careersChanged = careers_url !== current.careers_url;
-  const { error } = await supabase
-    .from("companies")
-    .update({
+  db.update(
+    "companies",
+    {
       website,
       careers_url,
       // A hand-set careers page is never replaced by the crawler; a cleared one is searched for again
@@ -53,9 +43,10 @@ export async function updateCompanyLinks(formData: FormData) {
         careers_error: null,
         careers_searched_at: null,
       }),
-    })
-    .eq("id", id);
-  if (error) throw new Error(`Failed to update company links: ${error.message}`);
+    },
+    "id = ?",
+    id,
+  );
   refresh();
 }
 
@@ -66,11 +57,10 @@ const newCompanySchema = z.object({
 });
 
 export async function addCompany(formData: FormData) {
-  await requireUser();
   const { name, website, careers_url } = newCompanySchema.parse(Object.fromEntries(formData));
-  const supabase = createAdminClient();
+  const db = await getDb();
   const slug = companySlug(name);
-  const { data: existing } = await supabase.from("companies").select("id").eq("slug", slug).maybeSingle();
+  const existing = db.get<{ id: string }>("select id from companies where slug = ?", slug);
 
   const fields = {
     status: "approved" as const,
@@ -84,9 +74,7 @@ export async function addCompany(formData: FormData) {
     }),
   };
   // The crawler may already know the company (same slug): approve and update that row instead
-  const { error } = existing
-    ? await supabase.from("companies").update(fields).eq("id", existing.id)
-    : await supabase.from("companies").insert({ name, slug, source: "manual", ...fields });
-  if (error) throw new Error(`Failed to save company: ${error.message}`);
+  if (existing) db.update("companies", fields, "id = ?", existing.id);
+  else db.insert("companies", { name, slug, source: "manual", ...fields });
   refresh();
 }

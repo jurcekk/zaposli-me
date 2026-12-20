@@ -2,8 +2,9 @@ import "server-only";
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { Database, Json } from "@/lib/database.types";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { fold, getDb, type Database } from "@/lib/db";
+import type { CompanyRow as Company, CompanyStatus, CrawlRunRow, Json } from "@/lib/db/types";
+import { CRAWLER_DIR } from "@/lib/paths";
 
 /**
  * The crawler is a Python program (crawler/) that the app starts on this computer: `uv run crawler run`.
@@ -11,9 +12,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * a row per job site and for careers pages. Its output goes to crawler/logs/last-run.log.
  */
 
-export type Company = Database["public"]["Tables"]["companies"]["Row"];
-export type CompanyStatus = Database["public"]["Enums"]["company_status"];
-export type CrawlRun = Database["public"]["Tables"]["crawl_runs"]["Row"];
+export type { Company, CompanyStatus };
+export type CrawlRun = CrawlRunRow;
 
 export const COMPANY_STATUSES = ["suggested", "approved", "excluded"] as const satisfies readonly CompanyStatus[];
 export const JOB_SOURCES = ["helloworld", "infostud", "joberty", "jooble", "careers"] as const;
@@ -22,7 +22,6 @@ export const COMPANIES_PAGE_SIZE = 50;
 export const RUN_STEPS = ["start", "helloworld", "infostud", "joberty", "jooble", "careers", "process", "expire", "done"] as const;
 export type RunStep = (typeof RUN_STEPS)[number];
 
-const CRAWLER_DIR = path.resolve(process.env.CRAWLER_DIR ?? path.join(process.cwd(), "..", "..", "crawler"));
 const LOG_FILE = path.join(CRAWLER_DIR, "logs", "last-run.log");
 const RUN_SOURCE = "run";
 
@@ -53,25 +52,17 @@ export type CrawlerState = {
 };
 
 export async function crawlerState(): Promise<CrawlerState> {
-  const db = createAdminClient();
-  const { data: run, error } = await db
-    .from("crawl_runs")
-    .select("*")
-    .eq("source", RUN_SOURCE)
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`Failed to load crawler runs: ${error.message}`);
+  const db = await getDb();
+  const run = db.get<CrawlRun>("select * from crawl_runs where source = ? order by started_at desc limit 1", RUN_SOURCE);
   if (!run) return { run: null, running: false, steps: [], log: [] };
 
-  const { data: steps } = await db
-    .from("crawl_runs")
-    .select("*")
-    .neq("source", RUN_SOURCE)
-    .gte("started_at", run.started_at)
-    .order("started_at");
+  const steps = db.all<CrawlRun>(
+    "select * from crawl_runs where source <> ? and started_at >= ? order by started_at",
+    RUN_SOURCE,
+    run.started_at,
+  );
   const running = run.status === "running" && isAlive(runStats(run).pid);
-  return { run, running, steps: steps ?? [], log: readLogTail(40) };
+  return { run, running, steps, log: readLogTail(40) };
 }
 
 function readLogTail(lines: number): string[] {
@@ -83,28 +74,23 @@ function readLogTail(lines: number): string[] {
 }
 
 /** Closes runs whose process is gone (terminal closed, computer restarted). Only one run is ever active. */
-async function closeAbandonedRuns(db: ReturnType<typeof createAdminClient>) {
-  await db
-    .from("crawl_runs")
-    .update({ status: "error", error: "interrupted", finished_at: new Date().toISOString() })
-    .eq("status", "running");
+function closeRunning(db: Database, error: string) {
+  db.run(
+    "update crawl_runs set status = 'error', error = ?, finished_at = ? where status = 'running'",
+    error,
+    new Date().toISOString(),
+  );
 }
 
 export type StartError = "running" | "no_uv" | "failed";
 
 /** Starts `uv run crawler run` in the background. The crawler reads the desired position itself. */
 export async function startCrawler(): Promise<{ error?: StartError }> {
-  const db = createAdminClient();
   const state = await crawlerState();
   if (state.running) return { error: "running" };
-  await closeAbandonedRuns(db);
-
-  const { data: run, error } = await db
-    .from("crawl_runs")
-    .insert({ source: RUN_SOURCE, stats: { step: "start" } })
-    .select("id")
-    .single();
-  if (error) throw new Error(`Failed to create a crawler run: ${error.message}`);
+  const db = await getDb();
+  closeRunning(db, "interrupted");
+  const run = db.insert("crawl_runs", { source: RUN_SOURCE, stats: { step: "start" } });
 
   mkdirSync(path.dirname(LOG_FILE), { recursive: true });
   const out = openSync(LOG_FILE, "w");
@@ -114,7 +100,7 @@ export async function startCrawler(): Promise<{ error?: StartError }> {
       // Its own process group, so it keeps running on its own and Stop can end uv and Python together
       detached: true,
       stdio: ["ignore", out, out],
-      // The app's OpenAI key and models win over crawler/.env, so there is one place to change them
+      // The app's OpenAI key, models and data folder win over crawler/.env, so there is one place to change them
       env: { ...process.env, PYTHONUNBUFFERED: "1" },
     });
     await new Promise<void>((resolve, reject) => {
@@ -122,14 +108,16 @@ export async function startCrawler(): Promise<{ error?: StartError }> {
       child.once("error", reject);
     });
     child.unref();
-    await db.from("crawl_runs").update({ stats: { step: "start", pid: child.pid ?? null } }).eq("id", run.id);
+    db.run("update crawl_runs set stats = json_patch(stats, ?) where id = ?", { pid: child.pid ?? null }, run.id);
     return {};
   } catch (spawnError) {
     const missing = (spawnError as NodeJS.ErrnoException).code === "ENOENT";
-    await db
-      .from("crawl_runs")
-      .update({ status: "error", error: missing ? "uv not found" : String(spawnError), finished_at: new Date().toISOString() })
-      .eq("id", run.id);
+    db.update(
+      "crawl_runs",
+      { status: "error", error: missing ? "uv not found" : String(spawnError), finished_at: new Date().toISOString() },
+      "id = ?",
+      run.id,
+    );
     return { error: missing ? "no_uv" : "failed" };
   } finally {
     closeSync(out);
@@ -146,11 +134,7 @@ export async function stopCrawler(): Promise<void> {
       // already gone
     }
   }
-  const db = createAdminClient();
-  await db
-    .from("crawl_runs")
-    .update({ status: "error", error: "stopped", finished_at: new Date().toISOString() })
-    .eq("status", "running");
+  closeRunning(await getDb(), "stopped");
 }
 
 export type CompanyFilters = { status: CompanyStatus; q?: string; page: number };
@@ -165,48 +149,45 @@ export function parseCompanyFilters(params: Record<string, string | string[] | u
   return { status, q: get("q")?.slice(0, 80), page };
 }
 
-export type CompanyRow = Company & { jobs: { count: number }[] };
+export type CompanyRow = Company & { job_count: number };
 
-/** Companies are read with the service client (users can only read approved ones). */
 export async function listCompanies(filters: CompanyFilters) {
-  const supabase = createAdminClient();
-  let query = supabase
-    .from("companies")
-    .select("*, jobs(count)", { count: "exact" })
-    .eq("status", filters.status)
-    .eq("jobs.is_active", true)
-    .order("name");
-  if (filters.q) query = query.ilike("name", `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`);
-  const from = (filters.page - 1) * COMPANIES_PAGE_SIZE;
-  const { data, count, error } = await query.range(from, from + COMPANIES_PAGE_SIZE - 1);
-  if (error) throw new Error(`Failed to load companies: ${error.message}`);
-  return { companies: (data ?? []) as CompanyRow[], total: count ?? 0, counts: await companyCounts() };
+  const db = await getDb();
+  const where = ["c.status = ?"];
+  const params: unknown[] = [filters.status];
+  if (filters.q) {
+    // Case and diacritics don't matter ("cacak" finds "Čačak")
+    where.push("instr(fold(c.name), ?) > 0");
+    params.push(fold(filters.q));
+  }
+  const clause = where.join(" and ");
+  const { total } = db.get<{ total: number }>(`select count(*) as total from companies c where ${clause}`, ...params)!;
+  const companies = db.all<CompanyRow>(
+    `select c.*, (select count(*) from jobs j where j.company_id = c.id and j.is_active = 1) as job_count
+     from companies c where ${clause}
+     order by fold(c.name), c.name limit ? offset ?`,
+    ...params,
+    COMPANIES_PAGE_SIZE,
+    (filters.page - 1) * COMPANIES_PAGE_SIZE,
+  );
+  return { companies, total, counts: await companyCounts() };
 }
 
 export async function companyCounts(): Promise<Record<CompanyStatus, number>> {
-  const supabase = createAdminClient();
-  return Object.fromEntries(
-    await Promise.all(
-      COMPANY_STATUSES.map(async (status) => {
-        const res = await supabase.from("companies").select("id", { count: "exact", head: true }).eq("status", status);
-        return [status, res.count ?? 0] as const;
-      }),
-    ),
-  ) as Record<CompanyStatus, number>;
+  const db = await getDb();
+  const rows = db.all<{ status: CompanyStatus; count: number }>("select status, count(*) as count from companies group by status");
+  const counts = Object.fromEntries(COMPANY_STATUSES.map((status) => [status, 0])) as Record<CompanyStatus, number>;
+  for (const row of rows) counts[row.status] = row.count;
+  return counts;
 }
 
 export async function jobCounts() {
-  const supabase = createAdminClient();
-  const bySource = await Promise.all(
-    JOB_SOURCES.map(async (source) => {
-      const res = await supabase
-        .from("job_links")
-        .select("id, jobs!inner(is_active)", { count: "exact", head: true })
-        .eq("source", source)
-        .eq("jobs.is_active", true);
-      return { source, count: res.count ?? 0 };
-    }),
+  const db = await getDb();
+  const rows = db.all<{ source: string; count: number }>(
+    `select l.source, count(*) as count from job_links l join jobs j on j.id = l.job_id
+     where j.is_active = 1 group by l.source`,
   );
-  const active = await supabase.from("jobs").select("id", { count: "exact", head: true }).eq("is_active", true);
-  return { active: active.count ?? 0, bySource };
+  const bySource = JOB_SOURCES.map((source) => ({ source, count: rows.find((row) => row.source === source)?.count ?? 0 }));
+  const { active } = db.get<{ active: number }>("select count(*) as active from jobs where is_active = 1")!;
+  return { active, bySource };
 }

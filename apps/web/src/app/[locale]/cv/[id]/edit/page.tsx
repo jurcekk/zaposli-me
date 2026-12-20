@@ -5,10 +5,10 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { ResumeRow } from "@/lib/db/types";
 import { emptyResume, isTemplate } from "@/lib/resume/document";
 import { ResumeData } from "@/lib/resume/schema";
-import { createClient } from "@/lib/supabase/server";
 import { ResumeEditor } from "./editor";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,10 +30,13 @@ export default async function EditCvPage({ params }: PageProps<"/[locale]/cv/[id
 
 async function Editor({ params, locale, dict }: { params: Promise<{ id: string }>; locale: Locale; dict: Dictionary }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id) || !(await getCurrentUser())) notFound();
-  const supabase = await createClient();
-  const { data: resume } = await supabase.from("resumes").select("id, title, template, language, data").eq("id", id).maybeSingle();
-  if (!resume) notFound(); // RLS: only the owner's CV loads
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const db = await getDb();
+  const resume = db.get<Pick<ResumeRow, "id" | "title" | "template" | "language" | "data">>(
+    "select id, title, template, language, data from resumes where id = ?",
+    id,
+  );
+  if (!resume) notFound();
 
   const parsed = ResumeData.safeParse(resume.data);
   const [sr, en] = await Promise.all([getDictionary("sr"), getDictionary("en")]);

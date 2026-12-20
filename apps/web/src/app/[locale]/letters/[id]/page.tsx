@@ -6,9 +6,10 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { IconTile } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { getCurrentUser } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import type { CoverLetterRow } from "@/lib/db/types";
+import { VISIBLE_JOB } from "@/lib/jobs";
 import { splitParagraphs } from "@/lib/letters/text";
-import { createClient } from "@/lib/supabase/server";
 import { LetterEditor } from "./letter-editor";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,13 +31,17 @@ export default async function LetterPage({ params }: PageProps<"/[locale]/letter
 
 async function Letter({ params, locale, dict }: { params: Promise<{ id: string }>; locale: Locale; dict: Dictionary }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/.test(id) || !(await getCurrentUser())) notFound();
-  const supabase = await createClient();
-  const { data: letter } = await supabase
-    .from("cover_letters")
-    .select("id, resume_id, job_id, job_title, company_name, language, tone, length, content, jobs(slug)")
-    .eq("id", id)
-    .maybeSingle(); // RLS: only the owner's letter
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const letter = (await getDb()).get<
+    Pick<CoverLetterRow, "id" | "resume_id" | "job_id" | "job_title" | "company_name" | "language" | "tone" | "length" | "content"> & {
+      job_slug: string | null;
+    }
+  >(
+    `select l.id, l.resume_id, l.job_id, l.job_title, l.company_name, l.language, l.tone, l.length, l.content,
+            (select slug from jobs where id = l.job_id and ${VISIBLE_JOB}) as job_slug
+     from cover_letters l where l.id = ?`,
+    id,
+  );
   if (!letter) notFound();
   const text = dict.letters;
   const editor = dict.cv.editor;
@@ -59,10 +64,10 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
         </div>
         <p className="text-sm text-fg-muted">
           {t(text.for, { job: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") })}
-          {letter.jobs?.slug && (
+          {letter.job_slug && (
             <>
               {" · "}
-              <Link href={`/${locale}/jobs/${letter.jobs.slug}`} className="link">
+              <Link href={`/${locale}/jobs/${letter.job_slug}`} className="link">
                 {dict.tailor.viewJob}
               </Link>
             </>

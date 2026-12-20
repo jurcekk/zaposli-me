@@ -1,8 +1,33 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
-import type { Database } from "@/lib/database.types";
-import { signInLocalUser } from "@/lib/local-user";
+
+/**
+ * rezime has no sign-in: it listens on 127.0.0.1 only (package.json scripts), so whoever reaches it is
+ * on this computer. Two checks keep other web pages open in the same browser out:
+ * - the Host must be this computer's name, so a site whose domain is pointed at 127.0.0.1 (DNS
+ *   rebinding) can't read the app's pages;
+ * - changes (POST and the like) must come from the app's own pages, which browsers tell with
+ *   Sec-Fetch-Site and Origin. Server Actions check this themselves; it matters for the /api routes,
+ *   which spend the person's OpenAI credit.
+ */
+
+function isLoopbackHost(host: string | null): boolean {
+  if (!host) return false;
+  const name = host.replace(/:\d+$/, "").toLowerCase();
+  return name === "localhost" || name === "127.0.0.1" || name === "[::1]" || name.endsWith(".localhost");
+}
+
+function isCrossOrigin(request: NextRequest): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return true;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== request.headers.get("host");
+  } catch {
+    return true;
+  }
+}
 
 function preferredLocale(request: NextRequest) {
   const cookie = request.cookies.get("locale")?.value;
@@ -14,52 +39,26 @@ function preferredLocale(request: NextRequest) {
   return "en";
 }
 
-export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+export function proxy(request: NextRequest) {
+  if (!isLoopbackHost(request.headers.get("host"))) {
+    return new NextResponse("rezime only answers on localhost.", { status: 403 });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD" && isCrossOrigin(request)) {
+    return new NextResponse("Cross-origin requests are not allowed.", { status: 403 });
+  }
 
-  // 1) Locale in the path: /jobs -> /sr/jobs (API routes have none)
+  // Locale in the path: /jobs -> /sr/jobs (API routes have none)
+  const { pathname } = request.nextUrl;
   const firstSegment = pathname.split("/")[1];
-  const isApi = firstSegment === "api";
-  if (!isApi && !isLocale(firstSegment)) {
+  if (firstSegment === "api") return NextResponse.next();
+  if (!isLocale(firstSegment)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${preferredLocale(request)}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(url);
   }
 
-  // 2) Refresh the Supabase session (cookies)
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
-        },
-      },
-    },
-  );
-  // Don't put code between createServerClient and getClaims (Supabase recommendation)
-  const { data } = await supabase.auth.getClaims();
-
-  // 3) No session yet: sign in as the local user (see lib/local-user.ts). The new session cookies go on
-  // both the request (for this render) and the response, through setAll above.
-  if (!data?.claims) {
-    try {
-      await signInLocalUser(supabase);
-    } catch (error) {
-      console.error("Local sign-in failed (is Supabase running? npm run db:start)", error);
-    }
-  }
-
-  if (!isApi) response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  const response = NextResponse.next();
+  response.cookies.set("locale", firstSegment, { path: "/", maxAge: 60 * 60 * 24 * 365 });
   return response;
 }
 

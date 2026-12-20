@@ -1,28 +1,30 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n/config";
 import { previewTailor } from "@/lib/ai/previews";
 import type { TaskReporter } from "@/lib/ai/reporter";
 import { proposeTailoring } from "@/lib/ai/tailor";
-import type { Database } from "@/lib/database.types";
+import { getDb } from "@/lib/db";
+import type { JobRow, ResumeRow, ResumeVersionRow } from "@/lib/db/types";
+import { VISIBLE_JOB } from "@/lib/jobs";
 import { primaryResume } from "@/lib/matching/service";
-import { json } from "@/lib/resume/service";
 import { ResumeData } from "@/lib/resume/schema";
 import { applyChanges, buildChanges, TailorChanges, type TailorChange } from "./changes";
-
-type Db = SupabaseClient<Database>;
 
 const JOB_COLUMNS =
   "id, title, company_name, category, seniority, technologies, summary, requirements, nice_to_have, responsibilities";
 
-/** Proposes a CV tailored to the job, from the user's primary CV. Returns the new version's id. */
-export async function createTailoredVersion(db: Db, userId: string, jobId: string, uiLocale: Locale, reporter?: TaskReporter) {
-  const resume = await primaryResume(db, userId);
+type TailorJob = Pick<
+  JobRow,
+  "id" | "title" | "company_name" | "category" | "seniority" | "technologies" | "summary" | "requirements" | "nice_to_have" | "responsibilities"
+>;
+
+/** Proposes a CV tailored to the job, from the primary CV. Returns the new version's id. */
+export async function createTailoredVersion(jobId: string, uiLocale: Locale, reporter?: TaskReporter) {
+  const resume = await primaryResume();
   if (!resume) return { error: "no_cv" as const };
-  const [{ data: job }, { data: meta }] = await Promise.all([
-    db.from("jobs").select(JOB_COLUMNS).eq("id", jobId).maybeSingle(),
-    db.from("resumes").select("language, template").eq("id", resume.id).single(),
-  ]);
+  const db = await getDb();
+  const job = db.get<TailorJob>(`select ${JOB_COLUMNS} from jobs where id = ? and ${VISIBLE_JOB}`, jobId);
+  const meta = db.get<Pick<ResumeRow, "language" | "template">>("select language, template from resumes where id = ?", resume.id);
   if (!job) return { error: "no_job" as const };
 
   const data = ResumeData.parse(resume.data);
@@ -36,21 +38,19 @@ export async function createTailoredVersion(db: Db, userId: string, jobId: strin
       `${changes.length} changes kept, ${changes.filter((change) => change.flags.length).length} flagged`,
   );
 
-  const { data: version, error } = await db
-    .from("resume_versions")
-    .insert({
-      user_id: userId,
+  const version = db.insert<{ id: string; resume_id: string }>(
+    "resume_versions",
+    {
       resume_id: resume.id,
       job_id: job.id,
       job_title: `${job.title} · ${job.company_name}`,
-      data: json(data), // the original CV; the tailored one is data + accepted changes
-      changes: json(changes),
+      data, // the original CV; the tailored one is data + accepted changes
+      changes,
       language: cvLanguage,
       template: meta?.template ?? "classic",
-    })
-    .select("id, resume_id")
-    .single();
-  if (error) throw new Error(`Failed to save the tailored CV: ${error.message}`);
+    },
+    "id, resume_id",
+  );
   return { version };
 }
 
@@ -66,14 +66,13 @@ export type TailoredVersion = {
   createdAt: string;
 };
 
-/** A tailored version the client can read (RLS: the owner's). */
-export async function readVersion(db: Db, versionId: string): Promise<TailoredVersion | null> {
+export async function readVersion(versionId: string): Promise<TailoredVersion | null> {
   if (!/^[0-9a-f-]{36}$/.test(versionId)) return null;
-  const { data: row } = await db
-    .from("resume_versions")
-    .select("id, resume_id, job_id, job_title, language, template, data, changes, created_at")
-    .eq("id", versionId)
-    .maybeSingle();
+  const db = await getDb();
+  const row = db.get<ResumeVersionRow>(
+    "select id, resume_id, job_id, job_title, language, template, data, changes, created_at from resume_versions where id = ?",
+    versionId,
+  );
   if (!row) return null;
   return {
     id: row.id,

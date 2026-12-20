@@ -4,10 +4,9 @@ import { MODELS } from "@/lib/ai/client";
 import { previewParsed, previewReview } from "@/lib/ai/previews";
 import type { TaskReporter } from "@/lib/ai/reporter";
 import { clampScore, parseResume, reviewResume, type ReviewOutput } from "@/lib/ai/resume";
-import type { CurrentUser } from "@/lib/auth";
-import type { Database, Json } from "@/lib/database.types";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { getDb } from "@/lib/db";
+import type { JobCategory, ResumeReviewRow, ResumeRow } from "@/lib/db/types";
+import { VISIBLE_JOB } from "@/lib/jobs";
 import { recordUsage } from "@/lib/usage";
 import {
   overallScore,
@@ -20,87 +19,70 @@ import {
 } from "./checks";
 import { extractResumeFile } from "./extract";
 import { ResumeData } from "./schema";
+import { readUpload } from "./uploads";
 
-export const RESUME_BUCKET = "resumes";
-
-/** Typed values stored in jsonb columns. */
-export const json = (value: unknown) => value as NonNullable<Json>;
-/** Uploads go to "<user id>/<random uuid>.<pdf|docx>" (the storage policies allow only the user's own folder). */
-export const UPLOAD_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(pdf|docx)$/;
 const MIN_MARKET_JOBS = 8; // below this, compare with all IT jobs instead of one field
 
-type JobCategory = Database["public"]["Enums"]["job_category"];
-export type ResumeRow = Database["public"]["Tables"]["resumes"]["Row"];
-export type ReviewRow = Database["public"]["Tables"]["resume_reviews"]["Row"];
+export type { ResumeRow } from "@/lib/db/types";
+export type ReviewRow = ResumeReviewRow;
 export type StoredSuggestion = ReviewOutput["suggestions"][number];
 export type StoredCategory = { key: ReviewCategory; score: number; summary: string };
 
-/** Reads an uploaded file, parses it with AI and saves it as a CV. Returns the new CV's id. */
-export async function createResumeFromUpload(user: CurrentUser, path: string, reporter?: TaskReporter): Promise<string> {
+/** Reads an uploaded file (lib/resume/uploads.ts), parses it with AI and saves it as a CV. Returns the new CV's id. */
+export async function createResumeFromUpload(upload: string, reporter?: TaskReporter): Promise<string> {
   reporter?.step("read");
-  const supabase = await createClient();
-  const { data: file, error: downloadError } = await supabase.storage.from(RESUME_BUCKET).download(path);
-  if (downloadError) throw new Error(`Failed to read the uploaded CV: ${downloadError.message}`);
-
-  const { text, facts } = await extractResumeFile(new Uint8Array(await file.arrayBuffer()));
+  const { text, facts } = await extractResumeFile(await readUpload(upload));
   reporter?.step("parse");
   const parsed = await parseResume(text, reporter?.ai(previewParsed));
-  const { count } = await supabase.from("resumes").select("id", { count: "exact", head: true }).eq("user_id", user.id);
 
-  const { data: row, error } = await supabase
-    .from("resumes")
-    .insert({
-      user_id: user.id,
-      title: parsed.data.basics.headline ?? parsed.data.basics.name,
-      source: facts.isLinkedInExport ? "linkedin" : "upload",
-      file_path: path,
-      file_type: facts.kind,
-      language: parsed.language,
-      raw_text: text,
-      data: json(parsed.data),
-      role_category: parsed.role_category,
-      seniority: parsed.seniority,
-      file_facts: json(facts),
-      is_primary: (count ?? 0) === 0,
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(`Failed to save the CV: ${error.message}`);
+  const db = await getDb();
+  const { count } = db.get<{ count: number }>("select count(*) as count from resumes")!;
+  const row = db.insert("resumes", {
+    title: parsed.data.basics.headline ?? parsed.data.basics.name,
+    source: facts.isLinkedInExport ? "linkedin" : "upload",
+    file_path: upload,
+    file_type: facts.kind,
+    language: parsed.language,
+    raw_text: text,
+    data: parsed.data,
+    role_category: parsed.role_category,
+    seniority: parsed.seniority,
+    file_facts: facts,
+    is_primary: count === 0,
+  });
   return row.id;
 }
 
+/** The technologies jobs in the CV's field ask for most (all IT jobs when the field has too few). */
 export async function marketTechnologies(category: JobCategory | null) {
-  const supabase = createAdminClient();
-  const countJobs = (cat: JobCategory | null) => {
-    let query = supabase.from("jobs").select("id", { count: "exact", head: true }).eq("is_active", true).eq("is_hidden", false);
-    if (cat) query = query.eq("category", cat);
-    return query.then((res) => res.count ?? 0);
-  };
+  const db = await getDb();
+  const countJobs = (cat: JobCategory | null) =>
+    db.get<{ count: number }>(`select count(*) as count from jobs where ${VISIBLE_JOB} and (? is null or category = ?)`, cat, cat)!.count;
   let scope = category;
-  let jobs = await countJobs(scope);
+  let jobs = countJobs(scope);
   if (jobs < MIN_MARKET_JOBS && scope) {
     scope = null;
-    jobs = await countJobs(null);
+    jobs = countJobs(null);
   }
-  const { data } = await supabase.rpc("top_technologies", { p_category: scope ?? undefined, p_limit: 25 });
-  return {
+  const technologies = db.all<{ technology: string; jobs: number }>(
+    `select t.value as technology, count(*) as jobs
+     from jobs, json_each(jobs.technologies) as t
+     where ${VISIBLE_JOB} and (? is null or category = ?)
+     group by t.value
+     order by jobs desc, t.value
+     limit 25`,
     scope,
-    jobs,
-    technologies: (data ?? []).map((row) => ({ technology: row.technology, jobs: Number(row.job_count) })),
-  };
+    scope,
+  );
+  return { scope, jobs, technologies };
 }
 
 /** Runs checks and the AI review for one of the user's CVs and stores the result. Returns the review id and overall score. */
-export async function createReview(
-  user: CurrentUser,
-  resumeId: string,
-  locale: Locale,
-  reporter?: TaskReporter,
-): Promise<{ id: string; overall: number }> {
+export async function createReview(resumeId: string, locale: Locale, reporter?: TaskReporter): Promise<{ id: string; overall: number }> {
   reporter?.step("review");
-  const supabase = await createClient();
-  const { data: resume, error } = await supabase.from("resumes").select("*").eq("id", resumeId).single();
-  if (error) throw new Error(`Failed to load the CV: ${error.message}`);
+  const db = await getDb();
+  const resume = db.get<ResumeRow>("select * from resumes where id = ?", resumeId);
+  if (!resume) throw new Error(`No CV with id ${resumeId}`);
 
   const data = ResumeData.parse(resume.data);
   const seniority = resume.seniority ?? "unknown";
@@ -134,25 +116,22 @@ export async function createReview(
     .map((s) => (s.after && s.before && s.after.trim() === s.before.trim() ? { ...s, after: null } : s))
     .sort((a, b) => priority[a.priority] - priority[b.priority]);
 
-  // Reviews are written by the server only (users can read their own)
-  const { data: saved, error: saveError } = await createAdminClient()
-    .from("resume_reviews")
-    .insert({
-      user_id: user.id,
+  const saved = db.insert<{ id: string; overall: number }>(
+    "resume_reviews",
+    {
       resume_id: resume.id,
       overall: overallScore(scores),
-      categories: json(categories),
-      suggestions: json(suggestions),
-      strengths: json(review.strengths),
-      checks: json(checks),
+      categories,
+      suggestions,
+      strengths: review.strengths,
+      checks,
       model: MODELS.smart,
       locale,
-    })
-    .select("id, overall")
-    .single();
-  if (saveError) throw new Error(`Failed to save the review: ${saveError.message}`);
-  await recordUsage(user.id, "review");
-  return { id: saved.id, overall: Number(saved.overall) };
+    },
+    "id, overall",
+  );
+  await recordUsage("review");
+  return { id: saved.id, overall: saved.overall };
 }
 
 export function readReview(row: ReviewRow) {

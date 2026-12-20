@@ -6,9 +6,9 @@ import logging
 from typing import Any
 
 import openai
-import psycopg
 
 from crawler import db
+from crawler.db import Connection
 from crawler.pipeline.heuristic import heuristic_extract
 from crawler.pipeline.normalize import (
     JobExtraction,
@@ -82,7 +82,7 @@ def job_fields(
     }
 
 
-def unique_slug(conn: psycopg.Connection, title: str, company: str) -> str:
+def unique_slug(conn: Connection, title: str, company: str) -> str:
     base = slugify(f"{title} {company}")
     slug = base
     n = 2
@@ -92,7 +92,7 @@ def unique_slug(conn: psycopg.Connection, title: str, company: str) -> str:
     return slug
 
 
-def process_one(conn: psycopg.Connection, normalizer: Normalizer | None, raw: dict[str, Any]) -> str | None:
+def process_one(conn: Connection, normalizer: Normalizer | None, raw: dict[str, Any]) -> str | None:
     """Return the job id, or None if the posting is not an IT job. Without a normalizer, does basic non-AI processing."""
     meta = raw.get("meta") or {}
     content = raw.get("content_text") or ""
@@ -141,7 +141,7 @@ BATCH = 200
 
 
 def process_pending(
-    conn: psycopg.Connection,
+    conn: Connection,
     normalizer: Normalizer | None,
     limit: int = 200,
     source: str | None = None,
@@ -188,7 +188,7 @@ def is_posting_error(exc: openai.APIError) -> bool:
     return isinstance(exc, (openai.BadRequestError, openai.UnprocessableEntityError))
 
 
-def _record_error(conn: psycopg.Connection, raw: dict[str, Any], exc: Exception, stats: dict[str, Any]) -> None:
+def _record_error(conn: Connection, raw: dict[str, Any], exc: Exception, stats: dict[str, Any]) -> None:
     log.exception("Error processing %s", raw["url"])
     # Keep job_id if the posting was already linked to a job (e.g. after --no-ai processing)
     db.mark_processed(conn, str(raw["id"]), raw.get("job_id"), error=str(exc)[:500])
