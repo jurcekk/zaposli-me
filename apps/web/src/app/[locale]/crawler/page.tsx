@@ -3,10 +3,14 @@ import { Suspense } from "react";
 import { ArrowRight, Briefcase, Building2, Check, Circle, CircleCheck, LoaderCircle, Radar, Terminal, X, type LucideIcon } from "lucide-react";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { companyCounts, crawlerState, jobCounts, RUN_STEPS, runStats, type CrawlRun, type RunStep } from "@/lib/crawler";
+import { companyCounts, crawlerState, JOB_SOURCES, jobCounts, runStats, sourceChoice, type CrawlRun, type RunStep } from "@/lib/crawler";
+import { errorKind } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
+import { PrimarySelect } from "@/app/[locale]/cv/primary-cv";
+import { resumeOptions } from "@/lib/resume/options";
 import { loadTarget, type Target } from "@/lib/target";
 import { RunControls } from "./run-controls";
+import { ErrorNotice, StoredError } from "@/components/error-notice";
 import { CountUp } from "@/components/fx";
 import { IconTile, PageHeader } from "@/components/ui";
 
@@ -30,7 +34,9 @@ function targetSummary(target: Target, dict: Dictionary): string {
 }
 
 async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const [target, state, jobs, companies] = await Promise.all([loadTarget(), crawlerState(), jobCounts(), companyCounts()]);
+  const [target, state, jobs, companies, sources, resumes] = await Promise.all([
+    loadTarget(), crawlerState(), jobCounts(), companyCounts(), sourceChoice(), resumeOptions(locale, dict),
+  ]);
   const text = dict.crawler;
   const run = state.run;
   const stats = run ? runStats(run) : null;
@@ -59,13 +65,18 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
               </Link>
             </p>
           )}
-          <p className="mt-2 text-xs text-fg-subtle">{text.costNote}</p>
         </div>
+        {resumes.length > 1 && <PrimarySelect resumes={resumes} label={dict.cv.list.primarySelect} hint={dict.cv.list.primaryHint} />}
         <RunControls
           running={state.running}
           canStart={!!target}
-          labels={{ start: text.start, starting: text.starting, stop: text.stop, running: text.running, errors: text.errors }}
+          sources={sources.available.map((source) => ({ value: source, label: text.sources[source] }))}
+          initial={sources.chosen}
+          labels={{
+            choose: text.choose, start: text.start, starting: text.starting, stop: text.stop, running: text.running, errors: text.errors,
+          }}
         />
+        <p className="text-xs text-fg-subtle">{text.costNote}</p>
       </section>
 
       {run && stats && (
@@ -78,21 +89,16 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
             </p>
           </div>
           <RunOutcome run={run} running={state.running} dict={dict} locale={locale} />
-          <Steps current={stats.step ?? "start"} running={state.running} failed={!state.running && run.status !== "ok"} dict={dict} />
+          <Steps run={run} running={state.running} sourceRuns={state.steps} dict={dict} />
           {state.steps.length > 0 && (
             <ul className="divide-y divide-line rounded-lg border border-line text-sm">
               {state.steps.map((step) => (
-                <li key={step.id} className="flex flex-wrap gap-x-3 px-3 py-2">
-                  <span className="font-medium text-fg">{text.sources[step.source as keyof typeof text.sources] ?? step.source}</span>
-                  <span className="text-fg-muted">
-                    {step.error ? <span className="text-rose-300">{step.error}</span> : <SourceStats stats={step.stats} dict={dict} />}
-                  </span>
-                </li>
+                <SourceRun key={step.id} run={step} dict={dict} />
               ))}
             </ul>
           )}
           {state.log.length > 0 && (
-            <details className="text-sm" open={state.running}>
+            <details className="text-sm">
               <summary className="flex cursor-pointer items-center gap-2 text-fg-muted transition-colors hover:text-fg">
                 <Terminal aria-hidden className="size-4" />
                 {text.log}
@@ -105,7 +111,7 @@ async function Crawler({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat icon={Briefcase} label={text.activeJobs} value={jobs.active} href={`/${locale}/jobs`} />
         <Stat icon={CircleCheck} label={text.approvedCompanies} value={companies.approved} href={`/${locale}/crawler/companies?status=approved`} />
         <Stat icon={Building2} label={text.suggestedCompanies} value={companies.suggested} href={`/${locale}/crawler/companies?status=suggested`} />
@@ -125,14 +131,18 @@ function RunOutcome({ run, running, dict, locale }: { run: CrawlRun; running: bo
   if (running) return null;
   if (run.status === "running" || run.error === "interrupted") return <p className="text-sm text-amber-300">{text.interrupted}</p>;
   if (run.error === "stopped") return <p className="text-sm text-amber-300">{text.stopped}</p>;
-  if (run.error === "no_target") return <p className="text-sm text-rose-300">{text.errors.no_target}</p>;
-  if (run.error === "uv not found") return <p className="text-sm text-rose-300">{text.errors.no_uv}</p>;
+  if (run.error === "no_target" || run.error === "no_sources") return <ErrorNotice>{text.errors[run.error]}</ErrorNotice>;
+  if (run.error === "uv not found") return <ErrorNotice>{text.errors.no_uv}</ErrorNotice>;
   const stats = runStats(run);
   const processed = (stats.process ?? {}) as Record<string, unknown>;
   const num = (value: unknown) => (typeof value === "number" ? value : 0);
   return (
     <div className="space-y-2 text-sm text-fg-muted">
-      {run.error && <p className="text-rose-300">{run.error === "openai" ? text.openaiStopped : `${text.error}: ${run.error}`}</p>}
+      {run.error === "openai" ? (
+        <ErrorNotice>{text.openaiStopped}</ErrorNotice>
+      ) : (
+        run.error && <ErrorNotice detail={run.error} dict={dict}>{dict.errors.kinds[errorKind(run.error)]}</ErrorNotice>
+      )}
       <p>
         {t(text.summary, {
           jobs: num(processed.jobs),
@@ -150,30 +160,31 @@ function RunOutcome({ run, running, dict, locale }: { run: CrawlRun; running: bo
   );
 }
 
-function Steps({ current, running, failed, dict }: { current: RunStep; running: boolean; failed: boolean; dict: Dictionary }) {
-  const text = dict.crawler;
-  const shown = RUN_STEPS.filter((step) => step !== "start" && step !== "done" && step !== "jooble");
-  const index = RUN_STEPS.indexOf(current);
+/** The run's steps as chips: the sources it reads, then processing and expiry. */
+function Steps({ run, running, sourceRuns, dict }: { run: CrawlRun; running: boolean; sourceRuns: CrawlRun[]; dict: Dictionary }) {
+  const { step: current = "start", sources = JOB_SOURCES.filter((source) => source !== "jooble") } = runStats(run);
+  const shown: Exclude<RunStep, "start" | "done">[] = [...sources, "process", "expire"];
+  const index = current === "done" ? shown.length : shown.findIndex((step) => step === current);
   return (
     <ol className="flex flex-wrap gap-1.5">
-      {shown.map((step) => {
-        const position = RUN_STEPS.indexOf(step);
-        const done = current === "done" || position < index;
-        const active = running && step === current;
-        const stepFailed = failed && step === current;
-        const style = active ? "tone-brand" : done ? "tone-success" : stepFailed ? "tone-danger" : "text-fg-subtle";
+      {shown.map((step, position) => {
+        const active = running && position === index;
+        // The run goes on when one source fails, so a source's own outcome counts too
+        const failed =
+          sourceRuns.some((source) => source.source === step && source.error) || (!running && run.status !== "ok" && position === index);
+        const done = !failed && position < index;
         return (
-          <li key={step} className={`chip ${style}`}>
-            {active ? (
+          <li key={step} className={`chip ${failed ? "tone-danger" : active ? "tone-brand" : done ? "tone-success" : "text-fg-subtle"}`}>
+            {failed ? (
+              <X aria-hidden />
+            ) : active ? (
               <LoaderCircle aria-hidden className="animate-spin" />
             ) : done ? (
               <Check aria-hidden />
-            ) : stepFailed ? (
-              <X aria-hidden />
             ) : (
               <Circle aria-hidden />
             )}
-            {text.steps[step as keyof typeof text.steps]}
+            {dict.crawler.steps[step]}
           </li>
         );
       })}
@@ -181,17 +192,39 @@ function Steps({ current, running, failed, dict }: { current: RunStep; running: 
   );
 }
 
-function SourceStats({ stats, dict }: { stats: unknown; dict: Dictionary }) {
-  if (!stats || typeof stats !== "object") return null;
-  const labels = dict.crawler.stats as Record<string, string>;
+/** One source of the run: what it has read so far, and why it failed if it did. */
+function SourceRun({ run, dict }: { run: CrawlRun; dict: Dictionary }) {
+  const text = dict.crawler;
+  const summary = sourceSummary(run, dict);
+  const halted = run.error === "interrupted" || run.error === "stopped";
   return (
-    <>
-      {Object.entries(stats as Record<string, unknown>)
-        .filter(([key, value]) => typeof value === "number" && value > 0 && labels[key])
-        .map(([key, value]) => `${labels[key]} ${value}`)
-        .join(" · ") || "–"}
-    </>
+    <li className="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2">
+      <span className="font-medium text-fg">{text.sources[run.source as keyof typeof text.sources] ?? run.source}</span>
+      <div className="min-w-0 flex-1 text-fg-muted">
+        {(summary || !run.error) && <p>{summary || "–"}</p>}
+        {halted ? <p className="text-amber-300">{text.halted}</p> : run.error && <StoredError error={run.error} dict={dict} />}
+      </div>
+    </li>
   );
+}
+
+function sourceSummary(run: CrawlRun, dict: Dictionary): string {
+  const text = dict.crawler;
+  const labels = text.stats as Record<string, string>;
+  const { page, pages, ...counts } = runStats(run);
+  const reading =
+    typeof page !== "number" ? null
+    : run.status === "ok" ? `${labels.pages} ${page}`
+    : typeof pages === "number" ? t(text.page, { page, pages }) // running, or where it stopped
+    : t(text.pageUnknown, { page });
+  return [
+    reading,
+    ...Object.entries(counts)
+      .filter(([key, value]) => typeof value === "number" && value > 0 && labels[key])
+      .map(([key, value]) => `${labels[key]} ${value}`),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function Stat({ icon, label, value, href }: { icon: LucideIcon; label: string; value: number; href: string }) {

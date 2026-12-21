@@ -16,6 +16,8 @@ const COLUMNS: Record<ApplicationStatus, { icon: LucideIcon; iconClass: string; 
   rejected: { icon: CircleX, iconClass: "text-rose-400", over: "ring-rose-400/50" },
 };
 const CELEBRATE: readonly ApplicationStatus[] = ["offer"];
+import { ErrorNotice } from "@/components/error-notice";
+import { attempt } from "@/lib/attempt";
 import { addApplication, deleteApplication, moveApplication, updateApplication } from "./actions";
 
 export type BoardItem = {
@@ -140,14 +142,17 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
             event.preventDefault();
             const form = new FormData(event.currentTarget);
             startTransition(async () => {
-              const result = await updateApplication({
-                id: item.id,
-                notes: String(form.get("notes") ?? ""),
-                remindAt: String(form.get("remindAt") ?? ""),
-                appliedAt: String(form.get("appliedAt") ?? ""),
-              });
-              setError("error" in result);
-              if (!("error" in result)) setOpen(false);
+              const result = await attempt(() =>
+                updateApplication({
+                  id: item.id,
+                  notes: String(form.get("notes") ?? ""),
+                  remindAt: String(form.get("remindAt") ?? ""),
+                  appliedAt: String(form.get("appliedAt") ?? ""),
+                }),
+              );
+              const saved = !!result && !("error" in result);
+              setError(!saved);
+              if (saved) setOpen(false);
             });
           }}
         >
@@ -175,8 +180,8 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
               onClick={() => {
                 if (!confirm(labels.deleteConfirm)) return;
                 startTransition(async () => {
-                  const result = await deleteApplication({ id: item.id });
-                  setError("error" in result);
+                  const result = await attempt(() => deleteApplication({ id: item.id }));
+                  setError(!result || "error" in result);
                 });
               }}
               className="btn btn-ghost-danger btn-sm ml-auto"
@@ -185,7 +190,7 @@ function Card({ item, locale, labels, onMove }: { item: BoardItem; locale: Local
               {labels.delete}
             </button>
           </div>
-          {error && <p role="alert" className="text-xs text-rose-300">{labels.failed}</p>}
+          {error && <ErrorNotice>{labels.failed}</ErrorNotice>}
         </form>
       )}
     </li>
@@ -213,9 +218,12 @@ function AddForm({ labels }: { labels: BoardLabels }) {
         const formElement = event.currentTarget;
         const form = new FormData(formElement);
         startTransition(async () => {
-          const result = await addApplication({ title: String(form.get("title")), company: String(form.get("company")), url: String(form.get("url") ?? "") });
-          setError("error" in result);
-          if (!("error" in result)) {
+          const result = await attempt(() =>
+            addApplication({ title: String(form.get("title")), company: String(form.get("company")), url: String(form.get("url") ?? "") }),
+          );
+          const added = !!result && !("error" in result);
+          setError(!added);
+          if (added) {
             formElement.reset();
             setOpen(false);
           }
@@ -232,7 +240,7 @@ function AddForm({ labels }: { labels: BoardLabels }) {
       <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm">
         {labels.cancel}
       </button>
-      {error && <p role="alert" className="w-full text-sm text-rose-300">{labels.failed}</p>}
+      {error && <ErrorNotice className="w-full">{labels.failed}</ErrorNotice>}
     </form>
   );
 }
@@ -250,8 +258,8 @@ export function TrackerBoard({ items, locale, labels }: { items: BoardItem[]; lo
     if (CELEBRATE.includes(status)) celebrate();
     startTransition(async () => {
       setOptimistic({ id, status });
-      const result = await moveApplication({ id, status });
-      setFailed("error" in result);
+      const result = await attempt(() => moveApplication({ id, status }));
+      setFailed(!result || "error" in result);
     });
   };
   const drop = (status: ApplicationStatus) => (event: DragEvent) => {
@@ -264,14 +272,14 @@ export function TrackerBoard({ items, locale, labels }: { items: BoardItem[]; lo
   return (
     <div className="space-y-4">
       <AddForm labels={labels} />
-      {failed && <p role="alert" className="text-sm text-rose-300">{labels.failed}</p>}
+      {failed && <ErrorNotice>{labels.failed}</ErrorNotice>}
       {optimistic.length === 0 && (
         <p className="flex items-center gap-3 rounded-xl border border-dashed border-line-strong p-5 text-sm text-fg-muted">
           <ClipboardList aria-hidden className="size-5 shrink-0 text-fg-subtle" />
           {labels.empty}
         </p>
       )}
-      <div className="grid gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
         {STATUSES.map((status) => {
           const column = optimistic.filter((item) => item.status === status);
           const style = COLUMNS[status];

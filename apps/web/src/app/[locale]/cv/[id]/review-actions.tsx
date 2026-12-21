@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles, Trash2 } from "lucide-react";
 import { aiError, aiSteps, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiOverlay, useAiTask } from "@/components/ai-task";
+import { ErrorNotice } from "@/components/error-notice";
 import { celebrate } from "@/components/fx";
 import type { Locale } from "@/i18n/config";
 import type { ReviewPreview } from "@/lib/ai/previews";
@@ -31,7 +32,7 @@ export function ReviewAgainButton({
   const router = useRouter();
   const { state, run, running } = useAiTask<{ overall?: number }, ReviewPreview>("cv-review");
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       <button
         type="button"
         disabled={running}
@@ -52,9 +53,7 @@ export function ReviewAgainButton({
         </AiOverlay>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-rose-300">
-          {aiError(ai, errors, state.error)}
-        </p>
+        <ErrorNotice className="max-w-xs text-left">{aiError(ai, errors, state.error)}</ErrorNotice>
       )}
     </div>
   );

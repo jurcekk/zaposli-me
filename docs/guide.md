@@ -36,15 +36,17 @@ only you know are left as `[placeholders]`.
 **Desired position.** Tell the app what you're looking for, e.g. "Java backend developer", medior. If
 you don't, it takes the position and level from your CV.
 
-**Fetch jobs.** One button starts a crawler on your computer:
+**Fetch jobs.** Choose where to look (HelloWorld, Infostud, Joberty, careers pages: any combination, which
+the app remembers) and one button starts a crawler on your computer:
 
-1. It reads the job sites and the companies' careers pages.
+1. It reads the job sites and the companies' careers pages you chose. Each site says how many pages of
+   postings it has, and the crawler reads exactly those.
 2. Postings whose title doesn't fit your position are skipped before any AI call, so you only pay for
    postings that could interest you.
 3. For each remaining posting, the AI reads its technologies, level, city, work mode and salary (when
    stated). The posting's own text is kept as it was published, headings and lists included.
 
-You can follow its progress and log in the app, and stop it at any time.
+You can follow its progress in the app ("page 3 of 6"), open its log, and stop it at any time.
 
 **Jobs for you.** Postings close to your CV are scored from 0 to 100, with what matches, what's missing
 and how to close the gap. Without a CV, jobs are ranked by the position you entered.
@@ -59,14 +61,18 @@ published it, with a link to the original. The AI tools for that job sit apart f
   invents skills or experience: anything your CV doesn't show is flagged and waits for your confirmation.
 - **Cover letter.** Choose a formal, friendly or enthusiastic tone and a short or standard length, in
   Serbian or English. You can rewrite any paragraph and download it as DOCX.
-- **ATS check.** Works for any posting: paste its text (e.g. from LinkedIn) or a link. It shows which
-  keywords your CV covers and which are missing.
+- **ATS check.** Shows which of the posting's keywords your CV covers and which are missing.
+
+The ATS check and the cover letter also work for postings from elsewhere: open **ATS check**, paste the
+posting's text (e.g. from LinkedIn) or a link, and choose which of the two you want. After a check, the
+letter for the same posting is one click away.
 
 **CV editor.** Choose from three ATS-friendly templates (classic, modern, compact). PDF and DOCX
 downloads keep Serbian characters.
 
-**Several CVs.** Keep more than one CV and mark one as primary (**My CV → Make primary**). Jobs for you,
-tailored CVs and cover letters use the primary CV.
+**Several CVs.** Give each CV a name when you upload it, or later with the pencil next to it. Only you see
+the name. Pick the primary one under **My CV**, **For you** or **Fetch jobs**: jobs for you, tailored CVs
+and cover letters use it, and so does the desired position when you haven't set one.
 
 **Application tracker.** A board from *saved* through *applied*, *interview* and *offer* to *rejected*.
 Each application keeps notes, the date you applied and a reminder date, plus its tailored CV and letter.
@@ -128,12 +134,14 @@ The start page walks you through five steps:
 |---|---|
 | `npm run dev` | Starts the app at http://localhost:3000 |
 | `npm run build`, then `npm start` | The same, faster: an optimized build (rebuild after updating) |
-| `npm run crawl` | Fetches jobs from the terminal, like the button in the app |
+| `npm run crawl` | Fetches jobs from the terminal, from the sources chosen in the app |
+| `npm run crawl -- --sources helloworld infostud` | Only from these sources (`helloworld`, `infostud`, `joberty`, `jooble`, `careers`) |
 | `npm run crawl -- --all` | Processes every IT posting, not only the ones that fit your position (costs more) |
 | `npm test` | Runs the web app and crawler tests |
 
 There is no schedule: fetch jobs whenever you want fresh postings, e.g. once a day. Postings that are no
-longer listed at their source disappear on the next fetch.
+longer listed at their source disappear on the next fetch. When you fetch from only some of the sources,
+postings from the others stay until their deadline, or for 30 days if they weren't seen again.
 
 ## What it costs
 
@@ -195,16 +203,16 @@ Optional crawler-only settings go in `crawler/.env` (see `crawler/.env.example`)
 
 | Source | How it is read |
 |---|---|
-| HelloWorld.rs | Listing pages and each posting's structured data, as allowed by robots.txt |
+| HelloWorld.rs | All pages of its listing and each posting's structured data, as allowed by robots.txt |
 | Poslovi Infostud | The IT category listing. It shares postings with HelloWorld, so duplicates are skipped |
 | Joberty | The public JSON API that its own website uses |
 | Jooble | The official API; needs a key |
 | Company careers pages | A headless browser renders the page and the AI lists the open positions on it, using only links that are on the page |
-| LinkedIn | Not crawled. The jobs page has a LinkedIn search link, and you can paste any posting into the ATS check |
+| LinkedIn | Not crawled. The jobs page has a LinkedIn search link, and you can paste any posting under **ATS check** |
 
 **Companies.** The bundled list (`crawler/data/companies.csv`) has 344 IT companies in Serbia. The 228
-with a known careers page are approved, so their careers pages are read on every fetch. Under **Fetch
-jobs → Companies** you can:
+with a known careers page are approved, so their careers pages are read on every fetch that includes
+careers pages. Under **Fetch jobs → Companies** you can:
 
 - approve or exclude companies;
 - fix a careers page link;
@@ -224,6 +232,9 @@ uv run crawler companies enrich --limit 50     # find their websites and careers
 roles, or can't be done from Serbia, are dropped by the AI.
 
 ## Troubleshooting
+
+When something fails, the app shows one short sentence. The original error is under **Technical details**
+next to it; include it if you open an issue.
 
 - **Port 3000 is in use.** Stop whatever uses it, or start the app on another port:
   `npm run dev -- --port 3001`.
@@ -246,7 +257,10 @@ roles, or can't be done from Serbia, are dropped by the AI.
     [API keys](https://platform.openai.com/api-keys) page.
 - **Fetching jobs says uv wasn't found.** Install uv, then start the app from a new terminal so it finds
   uv on your `PATH`.
-- **Careers pages fail with a browser error.** Run `cd crawler && uv run playwright install chromium`.
+- **"The crawler's browser is missing."** Careers pages need it. Run `npm run setup`, or only
+  `cd crawler && uv run playwright install chromium`.
+- **"We found no postings on the site."** The site has probably changed its pages, so the crawler can't read
+  them. Jobs you already have stay. Update the app, and open an issue if it still happens.
 - **A fetch was interrupted** (the app or the computer shut down). Start it again. What was already
   fetched is kept, and postings that weren't processed yet wait in the queue.
 - **"For you" is empty.**
@@ -302,9 +316,17 @@ How the main parts work:
   otherwise from the primary CV. Before fetching a posting's details or calling the AI, the crawler
   checks its title against the position's words, its field and nearby fields, and a level within one
   step of yours.
-- **Fetch jobs** (`src/lib/crawler.ts`): the app starts `uv run crawler run` as a background process. The
-  crawler reports its step in `crawl_runs` (job sites → careers pages → AI processing → expired jobs)
-  and writes its output to `crawler/logs/last-run.log`.
+- **Fetch jobs** (`src/lib/crawler.ts`): the app starts `uv run crawler run --sources …` as a background
+  process. The crawler reports its step in `crawl_runs` (job sites → careers pages → AI processing →
+  expired jobs), with the page it is on for each site, and writes its output to
+  `crawler/logs/last-run.log`. Only sources that were read to the end can expire jobs.
+- **Listing pages** (`crawler/src/crawler/sources/base.py`, `listed_jobs`): every source says how many pages its
+  listing has, read from the page itself (HelloWorld's posting count, Infostud's page links). The crawler
+  goes to that page and no further.
+- **Errors** (`src/lib/errors.ts`, `src/components/error-notice.tsx`, `error-card.tsx`): the app never prints a
+  raw error into a page. A stored crawler error is recognized by its text and shown as a short sentence
+  with the original folded away; `error.tsx` does the same for a page that fails. Server actions return
+  their errors, and `attempt()` catches the ones that don't answer, so nothing typed is lost.
 - **AI progress** (`src/app/api/ai/[task]/route.ts`, `src/lib/ai/tasks.ts`, `reporter.ts`,
   `structured.ts`): every AI action is a POST to `/api/ai/<task>`, which streams NDJSON events (step,
   phase, progress, partial result, done or error). Progress comes from finished steps, items done and the
@@ -329,7 +351,8 @@ How the main parts work:
 - **Tailoring** (`src/lib/tailor/changes.ts`): every proposed change is checked in code. A rewrite that
   adds a technology or number not in your CV is flagged and starts unaccepted; new skills always need
   your confirmation.
-- **ATS check links** (`src/lib/ats/fetch-job.ts`): fetched by the server with SSRF guards:
+- **Postings from elsewhere** (`src/lib/ats/posting.ts`): pasted, or a link that the server fetches
+  (`fetch-job.ts`) with SSRF guards:
   - only http(s) on default ports;
   - private addresses blocked before and after DNS;
   - size and time limits;

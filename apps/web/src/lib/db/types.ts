@@ -99,6 +99,8 @@ export type ProfileRow = {
   preferred_cities: string[];
   preferred_work_modes: WorkMode[];
   open_to_remote_abroad: boolean;
+  /** Where the crawler reads jobs; null until the person chooses (then all sources) */
+  crawl_sources: string[] | null;
   created_at: string;
   updated_at: string;
 };
@@ -168,6 +170,11 @@ export type CoverLetterRow = {
   tone: string;
   length: string;
   content: string;
+  /** The ATS check of the same pasted posting */
+  ats_check_id: string | null;
+  /** The pasted posting, for letters without a job_id */
+  job_text: string | null;
+  source_url: string | null;
   created_at: string;
   updated_at: string;
 };

@@ -32,22 +32,38 @@ export async function deleteResume(formData: FormData) {
   redirect(`/${locale}/cv`);
 }
 
-const primarySchema = z.object({ resumeId: z.uuid() });
+type Result = { ok: true } | { error: "failed" };
 
 /** Makes one CV the primary one: job matching, tailoring and cover letters use it. */
-export async function setPrimaryResume(formData: FormData) {
-  const { resumeId } = primarySchema.parse(Object.fromEntries(formData));
+export async function setPrimaryResume(input: { resumeId: string }): Promise<Result> {
+  const parsed = z.object({ resumeId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { error: "failed" };
+  const { resumeId } = parsed.data;
   const db = await getDb();
-  db.transaction(() => {
-    if (!db.run("update resumes set is_primary = 1 where id = ?", resumeId)) return;
+  const found = db.transaction(() => {
+    if (!db.run("update resumes set is_primary = 1 where id = ?", resumeId)) return false;
     db.run("update resumes set is_primary = 0 where is_primary = 1 and id <> ?", resumeId);
+    return true;
   });
   refresh();
+  return found ? { ok: true } : { error: "failed" };
+}
+
+const Title = z.string().trim().max(120);
+
+/** Names a CV; only the person sees the name. An empty one brings back the default. */
+export async function renameResume(input: { resumeId: string; title: string }): Promise<Result> {
+  const parsed = z.object({ resumeId: z.uuid(), title: Title }).safeParse(input);
+  if (!parsed.success) return { error: "failed" };
+  const { resumeId, title } = parsed.data;
+  if (!(await getDb()).update("resumes", { title: title || null }, "id = ?", resumeId)) return { error: "failed" };
+  refresh();
+  return { ok: true };
 }
 
 const saveSchema = z.object({
   resumeId: z.uuid(),
-  title: z.string().trim().max(120).nullable(),
+  title: Title.nullable(),
   template: z.enum(TEMPLATES),
   language: z.enum(["sr", "en"]),
   data: ResumeData,

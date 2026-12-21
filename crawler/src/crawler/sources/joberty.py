@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 
 from crawler.http import PoliteClient
 from crawler.models import Posting
-from crawler.sources.base import ShouldFetch
+from crawler.sources.base import PAGE_CAP, ListingError, OnPage, ShouldFetch
 from crawler.text import html_to_markdown, html_to_text, slugify
 
 log = logging.getLogger(__name__)
@@ -84,16 +84,19 @@ class JobertySource:
         max_pages: int | None = None,
         should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
+        on_page: OnPage = lambda page, pages: None,
     ) -> Iterator[Posting]:
-        page = 0
-        limit = max_pages or 20
+        page = 0  # the API counts pages from 0
+        limit = max_pages or PAGE_CAP
         while page < limit:
-            resp = client.get(f"{API}?page={page}&pageSize={PAGE_SIZE}")
+            url = f"{API}?page={page}&pageSize={PAGE_SIZE}"
+            resp = client.get(url)
             if resp.status_code != 200:
-                log.warning("Joberty listing page %d: HTTP %d", page, resp.status_code)
-                break
+                raise ListingError(f"HTTP {resp.status_code}: {url}")
             data = resp.json()
             items = data.get("items") or []
+            total_pages = data.get("totalPage") or 1
+            on_page(page + 1, total_pages)
             for item in items:
                 if not item.get("id") or not is_serbian_job(item):
                     continue
@@ -106,7 +109,6 @@ class JobertySource:
                     log.warning("Joberty posting %s: HTTP %d", item["id"], detail_resp.status_code)
                     continue
                 yield detail_to_posting(item, detail_resp.json())
-            total_pages = data.get("totalPage") or 1
             page += 1
             if page >= total_pages or not items:
                 break

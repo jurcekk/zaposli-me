@@ -173,7 +173,7 @@ async function JobDetail({
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <section className="card space-y-5 p-5 sm:p-7">
           <h2 className="section-title flex items-center gap-2">
             <FileText aria-hidden className="size-4 text-fg-subtle" />
@@ -376,7 +376,7 @@ async function JobLetter({ jobId, jobLanguage, locale, dict }: { jobId: string; 
           <ArrowRight aria-hidden />
         </Link>
       ) : (
-        <LetterForm jobId={jobId} locale={locale} defaultLanguage={jobLanguage === "en" ? "en" : "sr"} labels={text} ai={dict.ai} />
+        <LetterForm posting={{ jobId }} locale={locale} language={jobLanguage === "en" ? "en" : "sr"} labels={text} ai={dict.ai} />
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { ResumePreview } from "@/components/resume-preview";
 import type { Locale } from "@/i18n/config";
 import { TEMPLATES, type DocumentLabels, type TemplateId } from "@/lib/resume/document";
 import type { ResumeData } from "@/lib/resume/schema";
+import { attempt } from "@/lib/attempt";
 import { saveResume } from "../../actions";
 import { FitWidth } from "@/components/fit-width";
 
@@ -85,8 +86,8 @@ export function ResumeEditor({
 
   const save = useCallback(() => {
     startSaving(async () => {
-      const result = await saveResume({ resumeId, title: title.trim() || null, template, language, data });
-      if ("savedAt" in result) {
+      const result = await attempt(() => saveResume({ resumeId, title: title.trim() || null, template, language, data }));
+      if (result && "savedAt" in result) {
         setDirty(false);
         setStatus("saved");
       } else setStatus("error");
@@ -114,7 +115,7 @@ export function ResumeEditor({
   const exportHref = (format: "pdf" | "docx") => `/${locale}/cv/${resumeId}/export?format=${format}&template=${template}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <div className="sticky top-14 z-20 -mx-4 flex flex-wrap items-center gap-3 border-b border-line bg-canvas/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:mx-0 lg:rounded-b-lg lg:px-0">
           <button type="button" onClick={save} disabled={saving || !dirty} className="btn btn-primary btn-sm">
@@ -153,7 +154,7 @@ export function ResumeEditor({
 
         <section className={card}>
           <h2 className="section-title">{labels.settings}</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Labeled label={labels.cvTitle}>
               <input className={input} value={title} onChange={(e) => touch(setTitle)(e.target.value)} />
             </Labeled>
@@ -179,7 +180,7 @@ export function ResumeEditor({
         </section>
 
         <section className={card}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Text label={f.name} value={data.basics.name} onChange={(v) => update((d) => void (d.basics.name = v))} />
             <Text label={f.headline} value={data.basics.headline} onChange={(v) => update((d) => void (d.basics.headline = v))} />
             <Text label={f.email} value={data.basics.email} onChange={(v) => update((d) => void (d.basics.email = v))} />
@@ -194,7 +195,7 @@ export function ResumeEditor({
             onChange={(recipe) => update((d) => recipe(d.basics.links))}
             create={() => ({ label: "", url: "" })}
             render={(link, edit) => (
-              <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr]">
                 <Text label={f.linkLabel} value={link.label} onChange={(v) => edit((l) => void (l.label = v ?? ""))} />
                 <Text label={f.linkUrl} value={link.url} onChange={(v) => edit((l) => void (l.url = v ?? ""))} />
               </div>
@@ -210,7 +211,7 @@ export function ResumeEditor({
             create={() => ({ company: "", title: "", location: null, start: null, end: null, current: false, bullets: [] })}
             render={(job, edit) => (
               <div className="space-y-2">
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Text label={f.title} value={job.title} onChange={(v) => edit((j) => void (j.title = v ?? ""))} />
                   <Text label={f.company} value={job.company} onChange={(v) => edit((j) => void (j.company = v ?? ""))} />
                   <Text label={f.jobLocation} value={job.location} onChange={(v) => edit((j) => void (j.location = v))} />
@@ -237,7 +238,7 @@ export function ResumeEditor({
             create={() => ({ name: "", description: null, technologies: [], url: null })}
             render={(project, edit) => (
               <div className="space-y-2">
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Text label={f.projectName} value={project.name} onChange={(v) => edit((p) => void (p.name = v ?? ""))} />
                   <Text label={f.url} value={project.url} onChange={(v) => edit((p) => void (p.url = v))} />
                 </div>
@@ -255,7 +256,7 @@ export function ResumeEditor({
             onChange={(recipe) => update((d) => recipe(d.education))}
             create={() => ({ institution: "", degree: null, field: null, start: null, end: null })}
             render={(school, edit) => (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Text label={f.institution} value={school.institution} onChange={(v) => edit((s) => void (s.institution = v ?? ""))} />
                 <Text label={f.degree} value={school.degree} onChange={(v) => edit((s) => void (s.degree = v))} />
                 <Text label={f.field} value={school.field} onChange={(v) => edit((s) => void (s.field = v))} />
@@ -275,7 +276,7 @@ export function ResumeEditor({
             onChange={(recipe) => update((d) => recipe(d.skills))}
             create={() => ({ group: null, items: [] })}
             render={(group, edit) => (
-              <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_2fr]">
                 <Text label={f.group} value={group.group} onChange={(v) => edit((g) => void (g.group = v))} />
                 <CommaField label={f.items} values={group.items} onChange={(v) => edit((g) => void (g.items = v))} />
               </div>
@@ -290,7 +291,7 @@ export function ResumeEditor({
             onChange={(recipe) => update((d) => recipe(d.languages))}
             create={() => ({ name: "", level: null })}
             render={(language, edit) => (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Text label={f.languageName} value={language.name} onChange={(v) => edit((l) => void (l.name = v ?? ""))} />
                 <Text label={f.level} value={language.level} onChange={(v) => edit((l) => void (l.level = v))} />
               </div>
@@ -305,7 +306,7 @@ export function ResumeEditor({
             onChange={(recipe) => update((d) => recipe(d.certifications))}
             create={() => ({ name: "", issuer: null, date: null })}
             render={(cert, edit) => (
-              <div className="grid gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <Text label={f.certName} value={cert.name} onChange={(v) => edit((c) => void (c.name = v ?? ""))} />
                 <Text label={f.issuer} value={cert.issuer} onChange={(v) => edit((c) => void (c.issuer = v))} />
                 <Text label={f.date} value={cert.date} onChange={(v) => edit((c) => void (c.date = v))} />

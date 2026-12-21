@@ -175,6 +175,9 @@
       "title": "Upload a CV",
       "hint": "PDF or DOCX up to 10 MB. A LinkedIn profile PDF works too (More → Save to PDF).",
       "choose": "Choose a file",
+      "name": "CV name (optional)",
+      "namePlaceholder": "e.g. Frontend in English",
+      "nameHint": "Only you see it, to tell your CVs apart. If you leave it empty, we use the headline from the CV.",
       "submit": "Review my CV",
       "uploading": "Uploading…",
       "processing": "Reading and reviewing your CV. This takes up to a minute…",
@@ -194,12 +197,19 @@
     "list": {
       "title": "My CVs",
       "empty": "No CVs yet. Upload your first one and get a score!",
-      "primary": "Primary",
-      "primaryHint": "Your primary CV is used for job matches, tailored CVs and cover letters.",
+      "primary": "Primary for job search",
+      "primaryHint": "Jobs are compared with your primary CV. It is also used for tailoring your CV and for cover letters.",
+      "primarySelect": "Primary CV for job search",
       "makePrimary": "Make primary",
       "linkedin": "LinkedIn",
       "noReview": "Not reviewed",
       "uploaded": "Uploaded {date}"
+    },
+    "rename": {
+      "button": "Rename",
+      "label": "CV name",
+      "save": "Save name",
+      "cancel": "Cancel"
     },
     "review": {
       "back": "My CVs",
@@ -245,7 +255,7 @@
         "good": "Nice work! Almost at the top.",
         "great": "Amazing! This CV is ready to send."
       },
-      "primary": "Primary CV"
+      "primary": "Primary CV for job search"
     },
     "checks": {
       "length": {
@@ -404,7 +414,7 @@
     "noCv": "Upload your CV or enter the position you want, and we'll find jobs for you.",
     "uploadCv": "Upload CV",
     "empty": "No scored jobs yet. Click “Find new jobs”.",
-    "basedOn": "Based on the CV: {title}",
+    "basedOn": "Based on CV",
     "found": "New jobs scored: {count}.",
     "noneNew": "No new jobs that fit you. Try again when new ones arrive.",
     "matched": "Matches",
@@ -529,6 +539,7 @@
       "sr": "Serbian",
       "en": "English"
     },
+    "languageAuto": "Same as the posting",
     "rewrite": "Rewrite paragraph",
     "rewriting": "Rewriting…",
     "hintPlaceholder": "What should change? (optional)",
@@ -547,8 +558,16 @@
     }
   },
   "ats": {
-    "title": "ATS check",
-    "subtitle": "Paste a job from any site (LinkedIn too) and see how well your CV covers the keywords applicant tracking systems look for.",
+    "title": "ATS check and cover letter",
+    "subtitle": "Paste a job posting from any site (LinkedIn too). Check how well your CV covers the keywords applicant tracking systems look for, or write a cover letter for that posting.",
+    "back": "ATS check",
+    "mode": {
+      "label": "What do you want for this posting?",
+      "check": "ATS check",
+      "checkHint": "How well your CV covers the posting's keywords",
+      "letter": "Cover letter",
+      "letterHint": "A letter for this posting, based on your CV"
+    },
     "cv": "CV",
     "text": "Job text",
     "textPlaceholder": "Paste the whole job posting…",
@@ -558,7 +577,11 @@
     "urlHint": "For LinkedIn and sites that don't allow reading, paste the text above.",
     "submit": "Check",
     "pending": "Checking… (up to a minute)",
-    "history": "Earlier checks",
+    "history": "Earlier checks and letters",
+    "letterTitle": "Cover letter for this posting",
+    "letterHint": "Written from the same CV as this check, without making anything up.",
+    "letterHintPrimary": "Written from your primary CV, without making anything up.",
+    "letterAgain": "Write a new letter",
     "untitled": "Untitled job",
     "source": "Original posting",
     "levels": {
@@ -633,14 +656,46 @@
   "common": {
     "loading": "Loading…"
   },
+  "errors": {
+    "title": "This page couldn't be shown",
+    "text": "Your data is safe. Try again, and if it keeps happening, restart the app.",
+    "retry": "Try again",
+    "home": "Go to home",
+    "details": "Technical details",
+    "inTerminal": "The full error is in the terminal the app runs in. Code: {code}",
+    "connection": "Lost the connection to the app. Check that it's running and try again.",
+    "failed": "Something went wrong. Try again.",
+    "kinds": {
+      "openai_key": "The OpenAI key is missing or invalid, or the account has no credit.",
+      "openai": "OpenAI isn't responding right now. Try again later.",
+      "jooble_key": "The Jooble key isn't valid.",
+      "browser": "The crawler's browser is missing. Run npm run setup and try again.",
+      "database": "The database is busy or the disk is full. Try again.",
+      "robots": "The site doesn't allow automated reading.",
+      "not_careers": "This page has no job postings.",
+      "no_careers": "No careers page was found on the company's site.",
+      "empty": "We found no postings on the site. It has probably changed.",
+      "not_found": "The page no longer exists.",
+      "blocked": "The site refused access. Try again later.",
+      "server": "The site is down right now. Try again later.",
+      "certificate": "The site has no valid security certificate.",
+      "timeout": "The site took too long to respond. Try again later.",
+      "network": "The site can't be reached. Check the address and your internet connection.",
+      "unknown": "Something went wrong."
+    }
+  },
   "setup": {
     "noKey": "No OpenAI key is set, so the AI features (CV review, processing jobs, matching, letters) don't work. Add OPENAI_API_KEY to apps/web/.env.local and restart the app."
   },
   "crawler": {
     "title": "Fetch jobs",
-    "subtitle": "The crawler on your computer collects IT postings from HelloWorld, Infostud, Joberty and the careers pages of approved companies. Postings that don't fit the position you want are skipped before AI processing, so they don't use your key.",
+    "subtitle": "The crawler on your computer collects IT jobs from the sites you choose. It skips jobs that don't fit the position you want before any AI processing, so it doesn't spend your key.",
     "target": "Looking for:",
     "targetFromCv": "Looking for (from your CV):",
+    "choose": {
+      "title": "Fetch jobs from",
+      "hint": "The crawler reads only the sources you choose, and remembers your choice. Jobs you already have from the others stay."
+    },
     "changeTarget": "Change",
     "noTarget": "First enter the position you want or upload your CV, so the crawler knows which postings to process.",
     "setTarget": "Enter a position",
@@ -654,24 +709,21 @@
       "running": "A fetch is already running.",
       "no_uv": "uv (the Python tool that runs the crawler) wasn't found. Install it (see README) and restart the app.",
       "failed": "The crawler didn't start. See the log below.",
-      "no_target": "First enter the position you want or upload your CV."
+      "no_target": "First enter the position you want or upload your CV.",
+      "no_sources": "Choose at least one source."
     },
     "currentRun": "Fetch in progress",
     "lastRun": "Last fetch",
     "interrupted": "The fetch was interrupted (the app or the computer was shut down). Postings already fetched are saved; start it again to finish the rest.",
     "stopped": "The fetch was stopped. Postings already fetched are saved.",
     "openaiStopped": "AI processing stopped: the OpenAI key isn't valid, the account has no credit, the key reached its spend limit, or the service is down (details in the log). Unprocessed postings wait for the next fetch.",
-    "error": {
-      "title": "The action failed",
-      "text": "Check your input (links must start with http:// or https://) and try again.",
-      "retry": "Try again"
-    },
     "summary": "New or updated jobs: {jobs}. Skipped as not fitting the position: {offTarget}. Dropped by the AI (not IT or not open to Serbia): {rejected}.",
     "seeMatches": "See jobs for you",
     "steps": {
       "helloworld": "HelloWorld",
       "infostud": "Infostud",
       "joberty": "Joberty",
+      "jooble": "Jooble",
       "careers": "Careers pages",
       "process": "AI processing",
       "expire": "Expired jobs"
@@ -684,6 +736,7 @@
       "careers": "Careers pages"
     },
     "stats": {
+      "pages": "pages read",
       "listed": "listed",
       "fetched": "fetched",
       "changed": "new or changed",
@@ -693,6 +746,9 @@
       "unchanged_pages": "unchanged pages",
       "errors": "errors"
     },
+    "page": "page {page} of {pages}",
+    "pageUnknown": "page {page}",
+    "halted": "interrupted",
     "log": "Crawler log",
     "activeJobs": "Active jobs",
     "approvedCompanies": "Approved companies",
@@ -724,9 +780,15 @@
       "suggest": "Back to suggested",
       "edit": "Edit links",
       "save": "Save",
+      "saved": "Saved",
       "add": "Add company",
       "name": "Company name",
       "addHint": "A company added by hand is approved right away. Without a careers page, the crawler looks for one on its website during the next fetch.",
+      "errors": {
+        "name": "Enter the company's name (at least 2 letters).",
+        "url": "This link isn't valid. Example: https://company.com/careers",
+        "failed": "The change wasn't saved. Try again."
+      },
       "source": "Source",
       "previous": "Previous",
       "next": "Next"
@@ -764,6 +826,11 @@
         "save": "Saving"
       },
       "cover-letter": {
+        "write": "Writing the letter",
+        "save": "Saving"
+      },
+      "posting-letter": {
+        "fetch": "Fetching the posting",
         "write": "Writing the letter",
         "save": "Saving"
       },

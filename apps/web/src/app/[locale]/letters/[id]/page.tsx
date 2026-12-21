@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mail } from "lucide-react";
 import { IconTile } from "@/components/ui";
 import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
@@ -33,11 +33,10 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const letter = (await getDb()).get<
-    Pick<CoverLetterRow, "id" | "resume_id" | "job_id" | "job_title" | "company_name" | "language" | "tone" | "length" | "content"> & {
-      job_slug: string | null;
-    }
+    Omit<CoverLetterRow, "job_text" | "created_at" | "updated_at"> & { from_posting: number; job_slug: string | null }
   >(
-    `select l.id, l.resume_id, l.job_id, l.job_title, l.company_name, l.language, l.tone, l.length, l.content,
+    `select l.id, l.resume_id, l.job_id, l.job_title, l.company_name, l.language, l.tone, l.length, l.content, l.ats_check_id, l.source_url,
+            l.job_text is not null as from_posting,
             (select slug from jobs where id = l.job_id and ${VISIBLE_JOB}) as job_slug
      from cover_letters l where l.id = ?`,
     id,
@@ -49,13 +48,18 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
     .filter(Boolean)
     .join(" · ");
 
+  // Letters for postings from elsewhere are written on the ATS page, so they lead back there
+  const back = letter.from_posting
+    ? { href: letter.ats_check_id ? `/ats/${letter.ats_check_id}` : "/ats", label: dict.ats.back }
+    : letter.resume_id && { href: `/cv/${letter.resume_id}`, label: dict.nav.cv };
+
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        {letter.resume_id && (
-          <Link href={`/${locale}/cv/${letter.resume_id}`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
+        {back && (
+          <Link href={`/${locale}${back.href}`} className="inline-flex items-center gap-1.5 text-sm text-fg-muted transition-colors hover:text-fg">
             <ArrowLeft aria-hidden className="size-4" />
-            {dict.nav.cv}
+            {back.label}
           </Link>
         )}
         <div className="flex items-center gap-3">
@@ -63,13 +67,22 @@ async function Letter({ params, locale, dict }: { params: Promise<{ id: string }
           <h1 className="page-title">{text.title}</h1>
         </div>
         <p className="text-sm text-fg-muted">
-          {t(text.for, { job: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") })}
+          {t(text.for, { job: [letter.job_title, letter.company_name].filter(Boolean).join(" · ") || dict.ats.untitled })}
           {letter.job_slug && (
             <>
               {" · "}
               <Link href={`/${locale}/jobs/${letter.job_slug}`} className="link">
                 {dict.tailor.viewJob}
               </Link>
+            </>
+          )}
+          {letter.source_url && (
+            <>
+              {" · "}
+              <a href={letter.source_url} target="_blank" rel="noopener noreferrer nofollow" className="link inline-flex items-center gap-1">
+                {dict.ats.source}
+                <ExternalLink aria-hidden className="size-3.5" />
+              </a>
             </>
           )}
         </p>

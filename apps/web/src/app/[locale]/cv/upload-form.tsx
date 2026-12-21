@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FileText, Lock, Sparkles, Upload } from "lucide-react";
 import { AiLoader, useAiTask } from "@/components/ai-task";
+import { ErrorNotice } from "@/components/error-notice";
 import { celebrate } from "@/components/fx";
 import { aiError, aiSteps, ParsePreviewView, ReviewPreviewView, type AiDict } from "@/components/ai-previews";
 import type { Locale } from "@/i18n/config";
@@ -19,6 +20,9 @@ const TYPES: Record<string, "pdf" | "docx"> = {
 export type UploadLabels = {
   choose: string;
   hint: string;
+  name: string;
+  namePlaceholder: string;
+  nameHint: string;
   submit: string;
   privacy: string;
   errors: Record<string, string>;
@@ -39,6 +43,7 @@ export function UploadForm({
 }) {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState(""); // in state: the loader takes the form's place
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { state, run } = useAiTask<UploadResult, ParsePreview | ReviewPreview>("cv-upload");
@@ -71,7 +76,7 @@ export function UploadForm({
     setUploading(false);
     if (!uploaded.name) return setError(labels.errors[uploaded.error ?? "upload"] ?? labels.errors.upload);
 
-    const result = await run({ upload: uploaded.name, locale });
+    const result = await run({ upload: uploaded.name, title, locale });
     if (!result) return;
     if (isTopScore(result.overall)) celebrate();
     router.push(result.href);
@@ -116,6 +121,17 @@ export function UploadForm({
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
         />
       </label>
+      <label className="block space-y-1.5 text-sm">
+        <span className="block font-medium text-fg">{labels.name}</span>
+        <input
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={120}
+          placeholder={labels.namePlaceholder}
+          className="field text-sm"
+        />
+        <span className="block text-xs text-fg-subtle">{labels.nameHint}</span>
+      </label>
       <button type="submit" disabled={!file || busy} className="btn btn-primary w-full">
         <Sparkles aria-hidden />
         {labels.submit}
@@ -124,11 +140,7 @@ export function UploadForm({
         <Lock aria-hidden className="size-3.5 shrink-0" />
         {labels.privacy}
       </p>
-      {shownError && (
-        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/[0.08] px-4 py-3 text-sm text-rose-200">
-          {shownError}
-        </p>
-      )}
+      {shownError && <ErrorNotice>{shownError}</ErrorNotice>}
     </form>
   );
 }

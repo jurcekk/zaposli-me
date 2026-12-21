@@ -9,7 +9,8 @@ import { tailorInput } from "@/lib/ai/tailor";
 import { FetchJobFailure } from "@/lib/ats/fetch-job";
 import { runAtsCheck } from "@/lib/ats/service";
 import { getDb } from "@/lib/db";
-import { createLetter, letterCv, letterJob } from "@/lib/letters/service";
+import type { CoverLetterRow } from "@/lib/db/types";
+import { createLetter, createPostingLetter, letterCv, letterPosting } from "@/lib/letters/service";
 import { LENGTHS, TONES, type Tone } from "@/lib/letters/text";
 import { matchOneJob, refreshMatches } from "@/lib/matching/service";
 import { ResumeFileError } from "@/lib/resume/extract";
@@ -44,6 +45,12 @@ function task<I extends z.ZodType>(definition: TaskDefinition<I>) {
 
 const Paragraphs = z.array(z.string().max(4000)).max(20);
 
+// How a letter is written; language null: the posting's own
+const LetterOptions = z.object({ language: locale.nullable(), tone: z.enum(TONES), length: z.enum(LENGTHS) });
+
+// A posting from outside our listings, pasted or as a link, with the CV to compare or write from
+const GivenPosting = z.object({ resumeId: z.uuid(), text: z.string().max(30_000), url: z.string().max(2000) });
+
 export const AI_TASKS = {
   /** A new CV: read the file, structure it, review it. */
   "cv-upload": task({
@@ -53,12 +60,12 @@ export const AI_TASKS = {
       { key: "review", weight: 45 },
       { key: "save", weight: 5 },
     ],
-    // The file is stored first (POST /api/uploads); this gets its name
-    input: z.object({ upload: z.string().regex(UPLOAD_NAME), locale }),
-    async run({ upload, locale }, reporter) {
+    // The file is stored first (POST /api/uploads); this gets its name. title: how the person calls this CV, if they said
+    input: z.object({ upload: z.string().regex(UPLOAD_NAME), title: z.string().trim().max(120), locale }),
+    async run({ upload, title, locale }, reporter) {
       let resumeId: string;
       try {
-        resumeId = await createResumeFromUpload(upload, reporter);
+        resumeId = await createResumeFromUpload(upload, title, reporter);
       } catch (error) {
         await removeUpload(upload);
         throw error;
@@ -135,9 +142,25 @@ export const AI_TASKS = {
       { key: "write", weight: 95 },
       { key: "save", weight: 5 },
     ],
-    input: z.object({ jobId: z.uuid(), language: locale, tone: z.enum(TONES), length: z.enum(LENGTHS), locale }),
-    async run({ jobId, language, tone, length, locale }, reporter) {
-      const result = await createLetter(jobId, { language, tone, length }, reporter);
+    input: z.object({ jobId: z.uuid(), options: LetterOptions, locale }),
+    async run({ jobId, options, locale }, reporter) {
+      const result = await createLetter(jobId, options, reporter);
+      if (!result.letterId) throw new TaskError(result.error ?? "failed");
+      await recordUsage("cover_letter");
+      return { href: `/${locale}/letters/${result.letterId}` };
+    },
+  }),
+
+  /** A letter for a posting from elsewhere, given on the ATS page or already checked there. */
+  "posting-letter": task({
+    plan: [
+      { key: "fetch", weight: 10 },
+      { key: "write", weight: 85 },
+      { key: "save", weight: 5 },
+    ],
+    input: z.object({ source: z.union([z.object({ atsCheckId: z.uuid() }), GivenPosting]), options: LetterOptions, locale }),
+    async run({ source, options, locale }, reporter) {
+      const result = await createPostingLetter(source, options, reporter);
       if (!result.letterId) throw new TaskError(result.error ?? "failed");
       await recordUsage("cover_letter");
       return { href: `/${locale}/letters/${result.letterId}` };
@@ -151,12 +174,12 @@ export const AI_TASKS = {
       .object({ letterId: z.uuid(), paragraphs: Paragraphs.min(1), index: z.number().int().min(0), hint: z.string().max(500) })
       .refine((value) => value.index < value.paragraphs.length),
     async run({ letterId, paragraphs, index, hint }, reporter) {
-      const letter = (await getDb()).get<{ resume_id: string | null; job_id: string | null; language: string; tone: string }>(
-        "select resume_id, job_id, language, tone from cover_letters where id = ?",
+      const letter = (await getDb()).get<Pick<CoverLetterRow, "resume_id" | "job_id" | "job_text" | "language" | "tone">>(
+        "select resume_id, job_id, job_text, language, tone from cover_letters where id = ?",
         letterId,
       );
       if (!letter?.resume_id) throw new TaskError("no_cv");
-      const [cv, job] = await Promise.all([letterCv(letter.resume_id, letter.job_id), letterJob(letter.job_id)]);
+      const [cv, posting] = await Promise.all([letterCv(letter.resume_id, letter.job_id), letterPosting(letter)]);
       if (!cv) throw new TaskError("no_cv");
       reporter.step("write");
       const paragraph = await rewriteParagraph(
@@ -165,7 +188,7 @@ export const AI_TASKS = {
           index,
           hint: hint.trim() || null,
           cvText: tailorInput(cv),
-          job,
+          posting,
           language: letter.language === "en" ? "en" : "sr",
           tone: (TONES as readonly string[]).includes(letter.tone) ? (letter.tone as Tone) : "formal",
         },
@@ -182,14 +205,9 @@ export const AI_TASKS = {
       { key: "analyze", weight: 85 },
       { key: "save", weight: 5 },
     ],
-    input: z.object({ resumeId: z.uuid(), text: z.string().max(30_000), url: z.string().max(2000), locale }),
-    async run({ resumeId, text, url, locale }, reporter) {
-      if (!text.trim() && !url.trim()) throw new TaskError("too_short");
-      const result = await runAtsCheck(
-        { resumeId, text: text.trim() || null, url: text.trim() ? null : url.trim() },
-        locale,
-        reporter,
-      );
+    input: GivenPosting.extend({ locale }),
+    async run({ locale, ...posting }, reporter) {
+      const result = await runAtsCheck(posting, locale, reporter);
       if (!result.checkId) throw new TaskError(result.error ?? "failed");
       await recordUsage("ats_check");
       return { href: `/${locale}/ats/${result.checkId}` };

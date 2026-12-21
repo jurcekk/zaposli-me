@@ -130,7 +130,7 @@ async function Dashboard({ locale, dict }: { locale: Locale; dict: Dictionary })
               <ArrowRight aria-hidden className="size-3.5" />
             </Link>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {topMatches.map((match, i) => (
               <li key={match.jobs.slug} className="animate-rise" style={{ animationDelay: `${i * 40}ms` }}>
                 <Link

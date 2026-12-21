@@ -13,7 +13,9 @@ import {
   type CompanyStatus,
 } from "@/lib/crawler";
 import { formatDateTime } from "@/lib/format";
-import { addCompany, setCompanyStatus, updateCompanyLinks } from "./actions";
+import { setCompanyStatus } from "./actions";
+import { AddCompanyForm, CompanyLinksForm } from "./company-forms";
+import { StoredError } from "@/components/error-notice";
 import { EmptyState, PageHeader } from "@/components/ui";
 
 const inputClass = "field min-h-9 py-1.5 text-sm";
@@ -45,6 +47,7 @@ async function Companies({
   const { companies, total, counts } = await listCompanies(filters);
   const text = dict.crawler.companies;
   const pages = Math.max(1, Math.ceil(total / COMPANIES_PAGE_SIZE));
+  const linkLabels = formLabels(text, text.save);
   const href = (next: Partial<CompanyFilters>) => {
     const merged = { ...filters, ...next };
     const sp = new URLSearchParams({ status: merged.status });
@@ -88,14 +91,21 @@ async function Companies({
         </form>
       </div>
 
-      <AddCompanyForm dict={dict} />
+      <details className="card p-4 text-sm">
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-brand-400 transition-colors hover:text-brand-300">
+          <Plus aria-hidden className="size-4" />
+          {text.add}
+        </summary>
+        <p className="mt-2 text-fg-subtle">{text.addHint}</p>
+        <AddCompanyForm labels={formLabels(text, text.add)} />
+      </details>
 
       {companies.length === 0 ? (
         <EmptyState icon={Building2} title={text.empty} />
       ) : (
         <ul className="space-y-2">
           {companies.map((company) => (
-            <CompanyItem key={company.id} company={company} locale={locale} dict={dict} />
+            <CompanyItem key={company.id} company={company} linkLabels={linkLabels} locale={locale} dict={dict} />
           ))}
         </ul>
       )}
@@ -127,7 +137,12 @@ async function Companies({
   );
 }
 
-function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: Locale; dict: Dictionary }) {
+function CompanyItem({ company, linkLabels, locale, dict }: {
+  company: CompanyRow;
+  linkLabels: ReturnType<typeof formLabels>;
+  locale: Locale;
+  dict: Dictionary;
+}) {
   const text = dict.crawler.companies;
   const jobs = company.job_count;
   const careersSource = company.careers_url_source as keyof typeof text.careersSource | null;
@@ -167,10 +182,12 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
               <span className="text-amber-300">{text.noCareers}</span>
             )}
           </p>
-          <p className="text-xs text-fg-subtle">
-            {text.lastChecked}: {formatDateTime(company.careers_checked_at, locale) ?? text.never}
-            {company.careers_error && <span className="ml-2 text-rose-300">{company.careers_error}</span>}
-          </p>
+          <div className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-fg-subtle">
+            <p>
+              {text.lastChecked}: {formatDateTime(company.careers_checked_at, locale) ?? text.never}
+            </p>
+            {company.careers_error && <StoredError error={company.careers_error} dict={dict} />}
+          </div>
         </div>
         <div className="flex gap-2">
           {otherStatuses.map((status) => (
@@ -192,45 +209,25 @@ function CompanyItem({ company, locale, dict }: { company: CompanyRow; locale: L
           <Pencil aria-hidden className="size-3.5" />
           {text.edit}
         </summary>
-        <form action={updateCompanyLinks} className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <input type="hidden" name="id" value={company.id} />
-          <input name="website" defaultValue={company.website ?? ""} placeholder={text.website} aria-label={text.website} className={inputClass} />
-          <input
-            name="careers_url"
-            defaultValue={company.careers_url ?? ""}
-            placeholder={text.careersUrl}
-            aria-label={text.careersUrl}
-            className={inputClass}
-          />
-          <button type="submit" className={`${buttonClass} btn-primary`}>
-            {text.save}
-          </button>
-        </form>
+        <CompanyLinksForm
+          id={company.id}
+          website={company.website ?? ""}
+          careersUrl={company.careers_url ?? ""}
+          labels={linkLabels}
+        />
       </details>
     </li>
   );
 }
 
-function AddCompanyForm({ dict }: { dict: Dictionary }) {
-  const text = dict.crawler.companies;
-  return (
-    <details className="card p-4 text-sm">
-      <summary className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-brand-400 transition-colors hover:text-brand-300">
-        <Plus aria-hidden className="size-4" />
-        {text.add}
-      </summary>
-      <p className="mt-2 text-fg-subtle">{text.addHint}</p>
-      <form action={addCompany} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-        <input name="name" required minLength={2} placeholder={text.name} aria-label={text.name} className={inputClass} />
-        <input name="website" placeholder={text.website} aria-label={text.website} className={inputClass} />
-        <input name="careers_url" placeholder={text.careersUrl} aria-label={text.careersUrl} className={inputClass} />
-        <button type="submit" className={`${buttonClass} btn-primary`}>
-          {text.add}
-        </button>
-      </form>
-    </details>
-  );
-}
+const formLabels = (text: Dictionary["crawler"]["companies"], submit: string) => ({
+  name: text.name,
+  website: text.website,
+  careersUrl: text.careersUrl,
+  submit,
+  saved: text.saved,
+  errors: text.errors,
+});
 
 function ExternalLink({ href }: { href: string }) {
   return (

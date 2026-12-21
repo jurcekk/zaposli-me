@@ -8,6 +8,7 @@ import { getDictionary, getLocale } from "@/i18n";
 import { MainNav } from "@/components/main-nav";
 import { REPO_URL } from "@/lib/project";
 import { hasOpenAIKey } from "@/lib/ai/client";
+import { ErrorTextsProvider } from "@/components/error-card";
 import { LanguageSwitch } from "@/components/language-switch";
 
 // Clean, sharp type with Serbian Latin characters (č ć š ž đ); the mono cut is for numbers and code
@@ -90,7 +91,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             </div>
           )}
           <main id="main" tabIndex={-1} className="flex-1 outline-none">
-            {children}
+            <ErrorTextsProvider texts={dict.errors}>{children}</ErrorTextsProvider>
           </main>
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-sm text-fg-subtle sm:px-6">

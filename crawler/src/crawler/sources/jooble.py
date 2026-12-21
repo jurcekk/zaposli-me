@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from crawler.config import settings
 from crawler.http import PoliteClient
 from crawler.models import Posting
-from crawler.sources.base import ShouldFetch
+from crawler.sources.base import OnPage, ShouldFetch
 from crawler.text import clean_text
 
 log = logging.getLogger(__name__)
@@ -65,6 +65,7 @@ class JoobleSource:
         max_pages: int | None = None,
         should_fetch: ShouldFetch = lambda url, title: True,
         on_seen: Callable[[str], None] = lambda url: None,
+        on_page: OnPage = lambda page, pages: None,
     ) -> Iterator[Posting]:
         if not self.api_key:
             raise RuntimeError("JOOBLE_API_KEY is not set (request one at https://jooble.org/api/about)")
@@ -72,6 +73,7 @@ class JoobleSource:
         seen: set[str] = set()
         pages = max_pages or 5
         for keyword in KEYWORDS:
+            received = 0
             for page in range(1, pages + 1):
                 resp = client.post(
                     endpoint,
@@ -83,7 +85,8 @@ class JoobleSource:
                 if resp.status_code != 200:
                     log.warning("Jooble '%s' page %d: HTTP %d", keyword, page, resp.status_code)
                     break
-                items = resp.json().get("jobs") or []
+                data = resp.json()
+                items = data.get("jobs") or []
                 if not items:
                     break
                 for item in items:
@@ -93,3 +96,6 @@ class JoobleSource:
                     seen.add(posting.url)
                     # Jooble returns the data directly (no separate detail page)
                     yield posting
+                received += len(items)
+                if received >= (data.get("totalCount") or 0):
+                    break  # that was the last page

@@ -33,7 +33,8 @@ import { formatDate } from "@/lib/format";
 import { mentionsTechnology, resumeSkills, ResumeData } from "@/lib/resume/schema";
 import { marketTechnologies, readReview, type Review } from "@/lib/resume/service";
 import { levelStyles, ScoreBar, scoreLevel } from "../score";
-import { SetPrimaryButton } from "../set-primary-button";
+import { SetPrimaryButton } from "../primary-cv";
+import { ResumeTitle } from "../resume-title";
 import { DeleteResumeButton, ReviewAgainButton } from "./review-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -91,7 +92,7 @@ async function ReviewContent({
         <div className="flex min-w-0 items-start gap-4">
           <IconTile icon={FileText} />
           <div className="min-w-0 space-y-2">
-            <h1 className="page-title">{resume.title || text.defaultTitle}</h1>
+            <ResumeTitle resumeId={resume.id} title={resume.title} fallback={text.defaultTitle} labels={text.rename} />
             <div className="flex flex-wrap gap-1.5">
               {resume.is_primary && (
                 <span className="chip tone-brand" title={text.list.primaryHint}>
@@ -159,7 +160,7 @@ async function ReviewContent({
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <DocumentList
           icon={<Target aria-hidden className="size-4 text-fg-subtle" />}
           title={dict.tailor.list}
@@ -246,7 +247,7 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
 
   return (
     <>
-      <section className="ai-card grid gap-6 p-5 sm:p-6 md:grid-cols-[240px_1fr]">
+      <section className="ai-card grid grid-cols-1 gap-6 p-5 sm:p-6 md:grid-cols-[240px_1fr]">
         <div className="relative flex flex-col items-center justify-center gap-2 rounded-lg bg-canvas/60 p-6 text-center ring-1 ring-inset ring-line">
           <AiBadge className="absolute left-3 top-3" />
           <span aria-hidden className={`mb-1 flex size-10 items-center justify-center rounded-full ${styles.tone}`}>
@@ -285,7 +286,7 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
             <CircleCheck aria-hidden className="size-4 text-emerald-400" />
             {text.strengths}
           </h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {review.strengths.map((strength) => (
               <li key={strength} className="flex gap-2 rounded-lg bg-raised px-3 py-2 text-sm text-fg-muted">
                 <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-400" />
@@ -320,7 +321,7 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
                 </div>
                 <p className="font-medium text-fg">{suggestion.issue}</p>
                 {(suggestion.before || suggestion.after) && (
-                  <div className="grid items-stretch gap-2 text-sm md:grid-cols-[1fr_auto_1fr]">
+                  <div className="grid grid-cols-1 items-stretch gap-2 text-sm md:grid-cols-[1fr_auto_1fr]">
                     {suggestion.before && (
                       <div className="rounded-lg border border-rose-400/20 bg-rose-500/[0.05] p-3">
                         <p className="eyebrow mb-1 text-rose-300">{text.before}</p>
@@ -347,7 +348,7 @@ async function ReviewBody({ review, resume, dict }: { review: Review; resume: Re
         </ol>
       </section>
 
-      <section className="grid gap-6 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="card space-y-3 p-5">
           <h2 className="section-title flex items-center gap-2">
             <ListChecks aria-hidden className="size-4 text-fg-subtle" />

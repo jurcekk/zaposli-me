@@ -47,7 +47,7 @@ async function JobResults({
   const linkedinQuery = encodeURIComponent(filters.q ?? "software developer");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_280px]">
       <div className="space-y-4">
         <JobFiltersForm filters={filters} locale={locale} dict={dict} />
         <p className="text-sm text-fg-subtle" aria-live="polite">{plural(dict.jobs.count, total, locale)}</p>

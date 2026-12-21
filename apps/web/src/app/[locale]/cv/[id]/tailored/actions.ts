@@ -10,11 +10,12 @@ import { readVersion } from "@/lib/tailor/service";
 export async function saveTailoredChoices(input: { versionId: string; accepted: Record<string, boolean>; template: string }) {
   const parsed = z
     .object({ versionId: z.uuid(), accepted: z.record(z.string(), z.boolean()), template: z.string().refine(isTemplate) })
-    .parse(input);
-  const version = await readVersion(parsed.versionId);
-  if (!version) return { error: "failed" as const };
-  const changes = version.changes.map((change) => ({ ...change, accepted: parsed.accepted[change.id] ?? change.accepted }));
-  (await getDb()).update("resume_versions", { changes, template: parsed.template }, "id = ?", version.id);
+    .safeParse(input);
+  const version = parsed.success ? await readVersion(parsed.data.versionId) : null;
+  if (!parsed.success || !version) return { error: "failed" as const };
+  const { accepted, template } = parsed.data;
+  const changes = version.changes.map((change) => ({ ...change, accepted: accepted[change.id] ?? change.accepted }));
+  (await getDb()).update("resume_versions", { changes, template }, "id = ?", version.id);
   refresh();
   return { ok: true as const };
 }

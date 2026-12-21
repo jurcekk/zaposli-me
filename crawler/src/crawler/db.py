@@ -26,9 +26,12 @@ Connection = sqlite3.Connection
 # A column name means the same thing in every table (same list as apps/web/src/lib/db/sqlite.ts)
 JSON_COLUMNS = frozenset({
     "technologies", "cities", "requirements", "nice_to_have", "responsibilities", "benefits", "meta", "stats",
-    "target_categories", "preferred_cities", "preferred_work_modes", "data", "file_facts", "changes",
+    "target_categories", "preferred_cities", "preferred_work_modes", "crawl_sources", "data", "file_facts", "changes",
     "categories", "suggestions", "strengths", "checks", "explanation", "result",
 })
+
+# A job nobody listed for this long is taken down even if its source hasn't been fetched since
+FORGET_DAYS = 30
 
 # The current time in SQL, in the stored format
 NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
@@ -133,6 +136,13 @@ def transaction(conn: Connection) -> Iterator[None]:
     conn.execute("commit")
 
 
+# -- profile --------------------------------------------------------------------
+def crawl_sources(conn: Connection) -> list[str] | None:
+    """The sources the person chose in the app, or None when they never chose (all of them)."""
+    row = conn.execute("select crawl_sources from profile where id = 1").fetchone()
+    return row["crawl_sources"] if row else None
+
+
 # -- crawl_runs ---------------------------------------------------------------
 def start_run(conn: Connection, source: str) -> str:
     return _execute(conn, "insert into crawl_runs (source) values (?) returning id", (source,)).fetchone()["id"]
@@ -175,21 +185,28 @@ def raw_seen_recently(conn: Connection, url: str, days: int = 7) -> bool:
     return row is not None
 
 
-def external_ids(conn: Connection, source: str, days: int = 60) -> set[str]:
+def known_postings(conn: Connection, source: str, days: int = 60, *, processed_only: bool = False) -> dict[str, str]:
+    """The postings we have from a source: external ID -> URL. processed_only leaves out the ones still
+    waiting for the AI (or set aside for not fitting the desired position)."""
     rows = _execute(
         conn,
-        "select external_id from raw_postings where source = ? and external_id is not null and fetched_at > ?",
-        (source, ago(days=days)),
+        """select external_id, url from raw_postings
+           where source = ? and external_id is not null and fetched_at > ?
+             and (not ? or (processed_at is not null and process_error is not 'off_target'))""",
+        (source, ago(days=days), processed_only),
     ).fetchall()
-    return {r["external_id"] for r in rows}
+    return {r["external_id"]: r["url"] for r in rows}
 
 
 def touch_seen(conn: Connection, url: str) -> None:
-    """The posting is still listed by its source: refresh last_seen on the link and the job."""
+    """The posting is still listed by its source: refresh last_seen on the link and the job. A job taken down
+    for not being seen (e.g. its source wasn't fetched for a while) is open again, unless its deadline passed."""
     with transaction(conn):
         _execute(
             conn,
-            f"update jobs set last_seen_at = {NOW}, missed_runs = 0 where id in (select job_id from job_links where url = ?)",
+            f"""update jobs set last_seen_at = {NOW}, missed_runs = 0,
+                  is_active = case when valid_through < {NOW} then is_active else 1 end
+                where id in (select job_id from job_links where url = ?)""",
             (url,),
         )
         _execute(conn, f"update job_links set last_seen_at = {NOW} where url = ?", (url,))
@@ -221,23 +238,29 @@ def upsert_raw(conn: Connection, p: Posting) -> bool:
     return row["processed_at"] is None
 
 
+# Rows of the given sources; the parameter is given twice, None means every source
+IN_SOURCES = "(? is null or source in (select value from json_each(?)))"
+
+
 def unprocessed(
-    conn: Connection, limit: int, source: str | None = None, include_heuristic: bool = False
+    conn: Connection, limit: int, sources: Sequence[str] | None = None, include_heuristic: bool = False
 ) -> list[dict[str, Any]]:
     return _execute(
         conn,
-        """select * from raw_postings
-           where (processed_at is null or (? and process_error = 'heuristic'))
-             and (? is null or source = ?)
-           order by fetched_at limit ?""",
-        (include_heuristic, source, source, limit),
+        f"""select * from raw_postings
+            where (processed_at is null or (? and process_error = 'heuristic')) and {IN_SOURCES}
+            order by fetched_at limit ?""",
+        (include_heuristic, sources, sources, limit),
     ).fetchall()
 
 
-def requeue_off_target(conn: Connection) -> int:
+def requeue_off_target(conn: Connection, sources: Sequence[str] | None = None) -> int:
     """Postings skipped for not fitting the desired position get another look (the position may have changed)."""
-    return conn.execute(
-        "update raw_postings set processed_at = null, process_error = null where process_error = 'off_target'"
+    return _execute(
+        conn,
+        f"""update raw_postings set processed_at = null, process_error = null
+            where process_error = 'off_target' and {IN_SOURCES}""",
+        (sources, sources),
     ).rowcount
 
 
@@ -337,13 +360,21 @@ def remove_link(conn: Connection, url: str) -> None:
             )
 
 
-def expire_jobs(conn: Connection, stale_days: int = 3) -> int:
-    """Deactivate jobs past their deadline or not listed by any source in the last N days."""
+def expire_jobs(conn: Connection, stale_days: int = 3, sources: Sequence[str] | None = None) -> int:
+    """Deactivate jobs past their deadline, and jobs no longer listed: not seen for N days although every source
+    they came from was read. `sources` are the ones just read to the end (None: all). A job from a source that
+    wasn't read may well be open, so it stays, but not longer than FORGET_DAYS."""
     return _execute(
         conn,
         """update jobs set is_active = 0
-           where is_active = 1 and (last_seen_at < ? or (valid_through is not null and valid_through < ?))""",
-        (ago(days=stale_days), ago()),
+           where is_active = 1 and (
+             valid_through < ?
+             or last_seen_at < ?
+             or (last_seen_at < ? and (? is null or not exists (
+               select 1 from job_links
+               where job_id = jobs.id and source not in (select value from json_each(?)))))
+           )""",
+        (ago(), ago(days=max(stale_days, FORGET_DAYS)), ago(days=stale_days), sources, sources),
     ).rowcount
 
 

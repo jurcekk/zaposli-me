@@ -19,7 +19,7 @@ def raws(monkeypatch):
     marked: list[tuple] = []
     batches = [rows]  # one batch, then the queue is empty
     monkeypatch.setattr(process.db, "unprocessed", lambda *a, **k: batches.pop() if batches else [])
-    monkeypatch.setattr(process.db, "requeue_off_target", lambda conn: 0)
+    monkeypatch.setattr(process.db, "requeue_off_target", lambda *a: 0)
     monkeypatch.setattr(process.db, "mark_processed", lambda conn, rid, jid, error=None: marked.append((rid, jid, error)))
     return marked
 

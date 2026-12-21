@@ -69,7 +69,7 @@ def test_upsert_raw_needs_processing_only_when_new_or_changed(conn):
     assert not db.upsert_raw(conn, posting())  # same content
     assert db.upsert_raw(conn, posting(text="Java, Spring, Kafka"))  # changed
     assert db.raw_seen_recently(conn, "https://example.com/jobs/1")
-    assert db.external_ids(conn, "helloworld") == {"1"}
+    assert db.known_postings(conn, "helloworld") == {"1": "https://example.com/jobs/1"}
 
 
 def test_jobs_links_and_expiry(conn):
@@ -99,6 +99,82 @@ def test_jobs_links_and_expiry(conn):
 
     db.remove_link(conn, "https://example.com/jobs/1")
     assert conn.execute("select is_active from jobs where id = ?", (job_id,)).fetchone()["is_active"] == 0
+
+
+def is_active(conn, job_id: str) -> bool:
+    return bool(conn.execute("select is_active from jobs where id = ?", (job_id,)).fetchone()["is_active"])
+
+
+def add_job(conn, name: str, *sources: str, seen_days_ago: float = 0, **fields) -> str:
+    """A job listed by the given sources (its URL there is https://<source>/<name>)."""
+    job_id = db.insert_job(conn, name, job_fields(fingerprint=name, **fields))
+    for source in sources:
+        db.add_link(conn, job_id, source, f"https://{source}/{name}", None)
+    conn.execute("update jobs set last_seen_at = ? where id = ?", (db.ago(days=seen_days_ago), job_id))
+    return job_id
+
+
+def test_only_jobs_of_sources_that_were_read_can_be_gone(conn):
+    gone = add_job(conn, "gone", "helloworld", seen_days_ago=5)
+    listed = add_job(conn, "listed", "helloworld")
+    other = add_job(conn, "other", "joberty", seen_days_ago=5)
+    both = add_job(conn, "both", "helloworld", "joberty", seen_days_ago=5)
+    forgotten = add_job(conn, "forgotten", "joberty", seen_days_ago=db.FORGET_DAYS + 1)
+    closed = add_job(conn, "closed", "joberty", valid_through=datetime.now(UTC) - timedelta(days=1))
+
+    assert db.expire_jobs(conn, 3, ["helloworld"]) == 3
+    state = {job: is_active(conn, job) for job in (gone, listed, other, both, forgotten, closed)}
+    assert state == {gone: False, listed: True, other: True, both: True, forgotten: False, closed: False}
+
+    # Nothing was read to the end: nothing can be gone. Without a list, every source counts as read.
+    assert db.expire_jobs(conn, 3, []) == 0
+    assert db.expire_jobs(conn, 3) == 2
+    assert not is_active(conn, other) and not is_active(conn, both) and is_active(conn, listed)
+
+
+def test_a_job_listed_again_is_open_again(conn):
+    job = add_job(conn, "back", "joberty", seen_days_ago=40)
+    past = add_job(conn, "past", "joberty", seen_days_ago=40, valid_through=datetime.now(UTC) - timedelta(days=1))
+    assert db.expire_jobs(conn, 3, ["joberty"]) == 2
+    db.touch_seen(conn, "https://joberty/back")
+    db.touch_seen(conn, "https://joberty/past")
+    assert is_active(conn, job) and not is_active(conn, past)
+
+
+def test_queue_of_the_chosen_sources(conn):
+    for source in ("helloworld", "infostud", "joberty"):
+        row = posting(url=f"https://{source}/1")
+        row.source = source
+        db.upsert_raw(conn, row)
+
+    def waiting(*sources: str) -> list[str]:
+        return sorted(raw["source"] for raw in db.unprocessed(conn, 10, sources or None))
+
+    assert waiting() == ["helloworld", "infostud", "joberty"]
+    assert waiting("helloworld", "joberty") == ["helloworld", "joberty"]
+
+    for raw in db.unprocessed(conn, 10):
+        db.mark_processed(conn, raw["id"], None, error="off_target")
+    assert db.requeue_off_target(conn, ["infostud"]) == 1
+    assert waiting() == ["infostud"]
+    assert db.requeue_off_target(conn) == 2
+
+
+def test_known_postings_can_leave_out_the_ones_still_waiting(conn):
+    db.upsert_raw(conn, posting())
+    assert db.known_postings(conn, "helloworld") == {"1": "https://example.com/jobs/1"}
+    assert db.known_postings(conn, "helloworld", processed_only=True) == {}
+    raw_id = db.unprocessed(conn, 1)[0]["id"]
+    db.mark_processed(conn, raw_id, None, error="off_target")
+    assert db.known_postings(conn, "helloworld", processed_only=True) == {}
+    db.mark_processed(conn, raw_id, None, error="not_it")
+    assert db.known_postings(conn, "helloworld", processed_only=True) == {"1": "https://example.com/jobs/1"}
+
+
+def test_chosen_sources(conn):
+    assert db.crawl_sources(conn) is None
+    conn.execute("update profile set crawl_sources = '[\"helloworld\", \"careers\"]' where id = 1")
+    assert db.crawl_sources(conn) == ["helloworld", "careers"]
 
 
 def test_runs_merge_stats(conn):

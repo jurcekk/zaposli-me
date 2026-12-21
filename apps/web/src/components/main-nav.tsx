@@ -119,7 +119,7 @@ function Nav({ items, label, menuLabel, closeLabel, footer, pathname }: NavProps
             aria-label={label}
             className="relative max-h-full animate-rise overflow-y-auto border-b border-line bg-surface px-4 pb-4 pt-2 shadow-2xl shadow-black/50"
           >
-            <ul className="mx-auto grid max-w-2xl gap-1 sm:grid-cols-2">
+            <ul className="mx-auto grid grid-cols-1 max-w-2xl gap-1 sm:grid-cols-2">
               {items.map((item) => {
                 const Icon = ICONS[item.icon];
                 const current = active(item);

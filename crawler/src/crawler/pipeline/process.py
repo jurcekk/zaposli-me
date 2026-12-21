@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 import openai
@@ -144,16 +145,17 @@ def process_pending(
     conn: Connection,
     normalizer: Normalizer | None,
     limit: int = 200,
-    source: str | None = None,
+    sources: Sequence[str] | None = None,
     target: Target | None = None,
 ) -> dict[str, Any]:
-    """Processes up to `limit` postings. With a target, postings whose title doesn't fit the desired position
-    are set aside as "off_target" (no AI call, not counted in the limit) and looked at again next time."""
+    """Processes up to `limit` postings, of the given sources only (None: all). With a target, postings whose
+    title doesn't fit the desired position are set aside as "off_target" (no AI call, not counted in the
+    limit) and looked at again next time."""
     stats: dict[str, Any] = {"processed": 0, "jobs": 0, "rejected": 0, "off_target": 0, "errors": 0, "stopped": None}
-    db.requeue_off_target(conn)
+    db.requeue_off_target(conn, sources)
     while stats["processed"] + stats["errors"] < limit and not stats["stopped"]:
         # Every posting in a batch leaves the queue (processed, set aside or failed), so this ends
-        batch = db.unprocessed(conn, BATCH, source, include_heuristic=normalizer is not None)
+        batch = db.unprocessed(conn, BATCH, sources, include_heuristic=normalizer is not None)
         if not batch:
             break
         for raw in batch:

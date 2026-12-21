@@ -13,6 +13,15 @@ const optionalUrl = z
   .pipe(z.union([z.literal(""), z.url({ protocol: /^https?$/ })]))
   .transform((value) => value || null);
 
+export type CompanyError = "name" | "url" | "failed";
+type Result = { error: CompanyError } | { ok: true };
+
+/** Which field a form was refused for. */
+function refusal(error: z.ZodError): { error: CompanyError } {
+  const field = error.issues[0]?.path[0];
+  return { error: field === "name" ? "name" : field === "website" || field === "careers_url" ? "url" : "failed" };
+}
+
 const statusSchema = z.object({ id: z.uuid(), status: z.enum(COMPANY_STATUSES) });
 
 export async function setCompanyStatus(formData: FormData) {
@@ -23,11 +32,13 @@ export async function setCompanyStatus(formData: FormData) {
 
 const linksSchema = z.object({ id: z.uuid(), website: optionalUrl, careers_url: optionalUrl });
 
-export async function updateCompanyLinks(formData: FormData) {
-  const { id, website, careers_url } = linksSchema.parse(Object.fromEntries(formData));
+export async function updateCompanyLinks(formData: FormData): Promise<Result> {
+  const parsed = linksSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return refusal(parsed.error);
+  const { id, website, careers_url } = parsed.data;
   const db = await getDb();
   const current = db.get<{ careers_url: string | null }>("select careers_url from companies where id = ?", id);
-  if (!current) throw new Error(`No company with id ${id}`);
+  if (!current) return { error: "failed" };
 
   const careersChanged = careers_url !== current.careers_url;
   db.update(
@@ -48,6 +59,7 @@ export async function updateCompanyLinks(formData: FormData) {
     id,
   );
   refresh();
+  return { ok: true };
 }
 
 const newCompanySchema = z.object({
@@ -56,8 +68,10 @@ const newCompanySchema = z.object({
   careers_url: optionalUrl,
 });
 
-export async function addCompany(formData: FormData) {
-  const { name, website, careers_url } = newCompanySchema.parse(Object.fromEntries(formData));
+export async function addCompany(formData: FormData): Promise<Result> {
+  const parsed = newCompanySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return refusal(parsed.error);
+  const { name, website, careers_url } = parsed.data;
   const db = await getDb();
   const slug = companySlug(name);
   const existing = db.get<{ id: string }>("select id from companies where slug = ?", slug);
@@ -77,4 +91,5 @@ export async function addCompany(formData: FormData) {
   if (existing) db.update("companies", fields, "id = ?", existing.id);
   else db.insert("companies", { name, slug, source: "manual", ...fields });
   refresh();
+  return { ok: true };
 }

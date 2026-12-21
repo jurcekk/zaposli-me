@@ -175,6 +175,9 @@
       "title": "Otpremi CV",
       "hint": "PDF ili DOCX do 10 MB. Može i PDF izvoz LinkedIn profila (Više → Sačuvaj kao PDF).",
       "choose": "Izaberi fajl",
+      "name": "Naziv CV-a (nije obavezno)",
+      "namePlaceholder": "npr. Frontend na engleskom",
+      "nameHint": "Vidiš ga samo ti, da lakše razlikuješ svoje CV-jeve. Ako ga ne upišeš, uzimamo naslov iz CV-a.",
       "submit": "Oceni CV",
       "uploading": "Otpremamo fajl…",
       "processing": "Čitamo i ocenjujemo CV. Ovo traje do minut…",
@@ -194,12 +197,19 @@
     "list": {
       "title": "Moji CV-jevi",
       "empty": "Još nema nijednog CV-a. Učitaj prvi i dobij ocenu!",
-      "primary": "Glavni",
-      "primaryHint": "Glavni CV se koristi za oglase za tebe, prilagođavanje CV-a i propratna pisma.",
+      "primary": "Glavni za pretragu",
+      "primaryHint": "Sa glavnim CV-om se porede oglasi. Koristi se i za prilagođavanje CV-a i propratna pisma.",
+      "primarySelect": "Glavni CV za pretragu poslova",
       "makePrimary": "Postavi kao glavni",
       "linkedin": "LinkedIn",
       "noReview": "Bez ocene",
       "uploaded": "Otpremljen {date}"
+    },
+    "rename": {
+      "button": "Promeni naziv",
+      "label": "Naziv CV-a",
+      "save": "Sačuvaj naziv",
+      "cancel": "Otkaži"
     },
     "review": {
       "back": "Moji CV-jevi",
@@ -245,7 +255,7 @@
         "good": "Svaka čast! Još malo do vrha.",
         "great": "Fenomenalno! Ovaj CV je spreman za prijave."
       },
-      "primary": "Glavni CV"
+      "primary": "Glavni CV za pretragu"
     },
     "checks": {
       "length": {
@@ -404,7 +414,7 @@
     "noCv": "Učitaj CV ili upiši poziciju koju tražiš, pa ćemo pronaći oglase za tebe.",
     "uploadCv": "Učitaj CV",
     "empty": "Još nema ocenjenih oglasa. Klikni „Pronađi nove oglase“.",
-    "basedOn": "Na osnovu CV-a: {title}",
+    "basedOn": "Na osnovu CV-a",
     "found": "Ocenjeno novih oglasa: {count}.",
     "noneNew": "Nema novih oglasa koji ti odgovaraju. Pokušaj ponovo kad stignu novi.",
     "matched": "Poklapa se",
@@ -529,6 +539,7 @@
       "sr": "Srpski",
       "en": "Engleski"
     },
+    "languageAuto": "Kao u oglasu",
     "rewrite": "Prepiši pasus",
     "rewriting": "Prepisujemo…",
     "hintPlaceholder": "Šta da promenimo? (nije obavezno)",
@@ -547,8 +558,16 @@
     }
   },
   "ats": {
-    "title": "ATS provera",
-    "subtitle": "Nalepi oglas sa bilo kog sajta (i sa LinkedIn-a) i vidi koliko tvoj CV pokriva ključne reči koje ATS sistemi traže.",
+    "title": "ATS provera i propratno pismo",
+    "subtitle": "Nalepi oglas sa bilo kog sajta (i sa LinkedIn-a). Proveri koliko tvoj CV pokriva ključne reči koje ATS sistemi traže ili napiši propratno pismo za taj oglas.",
+    "back": "ATS provera",
+    "mode": {
+      "label": "Šta želiš za ovaj oglas?",
+      "check": "ATS provera",
+      "checkHint": "Koliko CV pokriva ključne reči iz oglasa",
+      "letter": "Propratno pismo",
+      "letterHint": "Pismo za ovaj oglas, na osnovu tvog CV-a"
+    },
     "cv": "CV",
     "text": "Tekst oglasa",
     "textPlaceholder": "Nalepi ceo tekst oglasa…",
@@ -558,7 +577,11 @@
     "urlHint": "Za LinkedIn i sajtove koji ne dozvoljavaju čitanje, nalepi tekst iznad.",
     "submit": "Proveri",
     "pending": "Proveravamo… (do minut)",
-    "history": "Ranije provere",
+    "history": "Ranije provere i pisma",
+    "letterTitle": "Propratno pismo za ovaj oglas",
+    "letterHint": "Piše se iz istog CV-a kao i ova provera, bez izmišljanja.",
+    "letterHintPrimary": "Piše se iz tvog glavnog CV-a, bez izmišljanja.",
+    "letterAgain": "Napiši novo pismo",
     "untitled": "Oglas bez naslova",
     "source": "Originalni oglas",
     "levels": {
@@ -633,14 +656,46 @@
   "common": {
     "loading": "Učitavanje…"
   },
+  "errors": {
+    "title": "Stranica nije mogla da se prikaže",
+    "text": "Tvoji podaci su sačuvani. Pokušaj ponovo, a ako se greška ponavlja, restartuj aplikaciju.",
+    "retry": "Pokušaj ponovo",
+    "home": "Na početnu",
+    "details": "Tehnički detalji",
+    "inTerminal": "Cela greška je ispisana u terminalu u kom radi aplikacija. Kod: {code}",
+    "connection": "Veza sa aplikacijom je prekinuta. Proveri da li aplikacija radi i pokušaj ponovo.",
+    "failed": "Nešto nije uspelo. Pokušaj ponovo.",
+    "kinds": {
+      "openai_key": "OpenAI ključ nije podešen ili nije ispravan, ili nalog nema kredita.",
+      "openai": "OpenAI trenutno ne odgovara. Pokušaj ponovo kasnije.",
+      "jooble_key": "Jooble ključ nije ispravan.",
+      "browser": "Crawleru nedostaje pregledač. Pokreni npm run setup, pa pokušaj ponovo.",
+      "database": "Baza je zauzeta ili na disku nema mesta. Pokušaj ponovo.",
+      "robots": "Sajt ne dozvoljava automatsko čitanje.",
+      "not_careers": "Ova stranica nema oglase za posao.",
+      "no_careers": "Career stranica nije pronađena na sajtu firme.",
+      "empty": "Na sajtu nismo našli nijedan oglas. Verovatno je promenjen.",
+      "not_found": "Stranica više ne postoji.",
+      "blocked": "Sajt je odbio pristup. Pokušaj ponovo kasnije.",
+      "server": "Sajt trenutno ne radi. Pokušaj ponovo kasnije.",
+      "certificate": "Sajt nema ispravan sigurnosni sertifikat.",
+      "timeout": "Sajt je predugo odgovarao. Pokušaj ponovo kasnije.",
+      "network": "Sajt nije dostupan. Proveri adresu i internet vezu.",
+      "unknown": "Nešto nije uspelo."
+    }
+  },
   "setup": {
     "noKey": "OpenAI ključ nije podešen, pa AI funkcije (ocena CV-a, obrada oglasa, poklapanje, pisma) ne rade. Dodaj OPENAI_API_KEY u apps/web/.env.local i restartuj aplikaciju."
   },
   "crawler": {
     "title": "Preuzimanje oglasa",
-    "subtitle": "Crawler na tvom računaru skuplja IT oglase sa HelloWorld-a, Infostuda, Joberty-ja i career stranica odobrenih firmi. Oglase koji ne odgovaraju traženoj poziciji preskače pre AI obrade, da ne troši tvoj ključ.",
+    "subtitle": "Crawler na tvom računaru skuplja IT oglase sa sajtova koje izabereš. Oglase koji ne odgovaraju traženoj poziciji preskače pre AI obrade, da ne troši tvoj ključ.",
     "target": "Tražiš:",
     "targetFromCv": "Tražiš (iz CV-a):",
+    "choose": {
+      "title": "Preuzmi oglase sa",
+      "hint": "Crawler čita samo izabrane izvore i pamti tvoj izbor. Oglasi koje već imaš sa ostalih izvora ostaju."
+    },
     "changeTarget": "Izmeni",
     "noTarget": "Prvo upiši poziciju koju tražiš ili učitaj CV, da crawler zna koje oglase da obradi.",
     "setTarget": "Upiši poziciju",
@@ -654,24 +709,21 @@
       "running": "Preuzimanje je već u toku.",
       "no_uv": "Nije pronađen uv (Python alat koji pokreće crawler). Instaliraj ga (vidi README) i restartuj aplikaciju.",
       "failed": "Crawler nije pokrenut. Pogledaj log ispod.",
-      "no_target": "Prvo upiši poziciju koju tražiš ili učitaj CV."
+      "no_target": "Prvo upiši poziciju koju tražiš ili učitaj CV.",
+      "no_sources": "Izaberi bar jedan izvor."
     },
     "currentRun": "Preuzimanje u toku",
     "lastRun": "Poslednje preuzimanje",
     "interrupted": "Preuzimanje je prekinuto (aplikacija ili računar su ugašeni). Već preuzeti oglasi su sačuvani; pokreni ga ponovo da završi ostatak.",
     "stopped": "Preuzimanje je zaustavljeno. Već preuzeti oglasi su sačuvani.",
     "openaiStopped": "AI obrada je stala: OpenAI ključ nije ispravan, nalog nema kredita, ključ je dostigao limit potrošnje ili servis ne radi (detalji su u logu). Neobrađeni oglasi čekaju sledeće preuzimanje.",
-    "error": {
-      "title": "Akcija nije uspela",
-      "text": "Proveri unos (linkovi moraju počinjati sa http:// ili https://) i pokušaj ponovo.",
-      "retry": "Pokušaj ponovo"
-    },
     "summary": "Novih ili ažuriranih oglasa: {jobs}. Preskočeno jer ne odgovara poziciji: {offTarget}. AI je odbacio (nije IT ili nije dostupno iz Srbije): {rejected}.",
     "seeMatches": "Pogledaj oglase za tebe",
     "steps": {
       "helloworld": "HelloWorld",
       "infostud": "Infostud",
       "joberty": "Joberty",
+      "jooble": "Jooble",
       "careers": "Career stranice",
       "process": "AI obrada",
       "expire": "Istekli oglasi"
@@ -684,6 +736,7 @@
       "careers": "Career stranice"
     },
     "stats": {
+      "pages": "pročitanih strana",
       "listed": "na listi",
       "fetched": "preuzeto",
       "changed": "novo ili izmenjeno",
@@ -693,6 +746,9 @@
       "unchanged_pages": "nepromenjenih stranica",
       "errors": "grešaka"
     },
+    "page": "strana {page} od {pages}",
+    "pageUnknown": "strana {page}",
+    "halted": "prekinuto",
     "log": "Log crawlera",
     "activeJobs": "Aktivni oglasi",
     "approvedCompanies": "Odobrene firme",
@@ -724,9 +780,15 @@
       "suggest": "Vrati u predložene",
       "edit": "Izmeni linkove",
       "save": "Sačuvaj",
+      "saved": "Sačuvano",
       "add": "Dodaj firmu",
       "name": "Naziv firme",
       "addHint": "Firma dodata ručno je odmah odobrena. Ako ne uneseš career stranicu, crawler će je potražiti na sajtu firme pri sledećem preuzimanju.",
+      "errors": {
+        "name": "Upiši naziv firme (bar 2 slova).",
+        "url": "Link nije ispravan. Primer: https://firma.rs/karijera",
+        "failed": "Izmena nije sačuvana. Pokušaj ponovo."
+      },
       "source": "Izvor",
       "previous": "Prethodna",
       "next": "Sledeća"
@@ -764,6 +826,11 @@
         "save": "Čuvam"
       },
       "cover-letter": {
+        "write": "Pišem pismo",
+        "save": "Čuvam"
+      },
+      "posting-letter": {
+        "fetch": "Preuzimam oglas",
         "write": "Pišem pismo",
         "save": "Čuvam"
       },

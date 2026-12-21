@@ -9,10 +9,11 @@ on your own computer, with your own OpenAI key.
 
 - **CV review:** upload a PDF or DOCX and get a score from 1 to 5, with before/after suggestions.
 - **Job fetching:** collects IT jobs from HelloWorld, Poslovi Infostud, Joberty and the careers pages of
-  hundreds of companies in Serbia.
+  hundreds of companies in Serbia. You choose which of them to read.
 - **Jobs for you:** the AI scores jobs against your CV (0–100) and explains what matches and what's
   missing.
-- **For each job:** a tailored CV, a cover letter and an ATS keyword check.
+- **For each job:** a tailored CV, a cover letter and an ATS keyword check. The last two also work for
+  any posting you paste, e.g. from LinkedIn.
 - **Applications:** a board from saved to offer.
 
 Your data stays in one database file on your computer; only the text the AI works on goes to OpenAI.

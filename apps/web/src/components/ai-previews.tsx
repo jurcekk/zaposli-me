@@ -74,7 +74,7 @@ export function ReviewPreviewView({
   return (
     <div className="space-y-3">
       <Heading>{ai.preview.scores}</Heading>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {data.scores.map(({ key, score }) => (
           <li key={key} className="flex items-center justify-between gap-2 rounded-lg bg-raised px-3 py-2">
             <span className="text-sm text-fg-muted">{categories[key] ?? key}</span>

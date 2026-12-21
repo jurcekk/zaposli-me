@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CircleCheck, Sparkles, Target } from "lucide-react";
 import { aiError, aiSteps, BatchPreviewView, MatchPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiLoader, AiOverlay, useAiTask } from "@/components/ai-task";
+import { ErrorNotice } from "@/components/error-notice";
 import type { Locale } from "@/i18n/config";
 import { fill } from "@/i18n/fill";
 import type { BatchPreview, MatchPreview } from "@/lib/ai/previews";
@@ -39,9 +40,7 @@ export function FindMatchesButton({ locale, labels, found, noneNew, ai }: { loca
         </AiOverlay>
       )}
       {state.status === "error" ? (
-        <p role="alert" className="text-sm text-rose-300">
-          {aiError(ai, labels.errors, state.error)}
-        </p>
+        <ErrorNotice>{aiError(ai, labels.errors, state.error)}</ErrorNotice>
       ) : (
         message && (
           <p role="status" className="flex animate-pop items-center gap-1.5 text-sm text-emerald-300">
@@ -100,9 +99,7 @@ export function CheckMatchButton({
         {labels.idle}
       </button>
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-rose-300">
-          {aiError(ai, labels.errors, state.error)}
-        </p>
+        <ErrorNotice>{aiError(ai, labels.errors, state.error)}</ErrorNotice>
       )}
     </div>
   );

@@ -15,7 +15,7 @@ export type Row = Record<string, unknown>;
 const JSON_COLUMNS = new Set([
   "technologies", "cities", "requirements", "nice_to_have", "responsibilities", "benefits", "meta", "stats",
   "target_categories", "preferred_cities", "preferred_work_modes", "data", "file_facts", "changes",
-  "categories", "suggestions", "strengths", "checks", "explanation", "result",
+  "categories", "suggestions", "strengths", "checks", "explanation", "result", "crawl_sources",
 ]);
 const BOOLEAN_COLUMNS = new Set(["is_active", "is_hidden", "remote_abroad", "is_primary", "open_to_remote_abroad"]);
 const VECTOR_COLUMNS = new Set(["embedding", "target_embedding"]);

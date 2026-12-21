@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/config";
 import { TEMPLATES, type DocumentLabels, type TemplateId } from "@/lib/resume/document";
 import type { ResumeData } from "@/lib/resume/schema";
 import { applyChanges, type TailorChange } from "@/lib/tailor/changes";
+import { attempt } from "@/lib/attempt";
 import { saveTailoredChoices } from "../actions";
 import { FitWidth } from "@/components/fit-width";
 
@@ -149,8 +150,8 @@ export function TailoredEditor({
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveTailoredChoices({ versionId, accepted, template });
-      if ("error" in result) setStatus("failed");
+      const result = await attempt(() => saveTailoredChoices({ versionId, accepted, template }));
+      if (!result || "error" in result) setStatus("failed");
       else {
         setSaved({ accepted, template });
         setStatus("saved");
@@ -159,7 +160,7 @@ export function TailoredEditor({
   const exportHref = (format: "pdf" | "docx") => `/${locale}/cv/${resumeId}/export?format=${format}&version=${versionId}`;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <div className="sticky top-[4.25rem] z-20 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/90 p-3 shadow-lg shadow-black/30 backdrop-blur-md">
           <button type="button" onClick={save} disabled={pending || !dirty} className="btn btn-primary btn-sm">
@@ -168,22 +169,25 @@ export function TailoredEditor({
           </button>
           <span
             role="status"
-            className={`flex items-center gap-1.5 text-sm ${dirty ? "text-amber-300" : status === "failed" ? "text-rose-300" : "text-emerald-300"}`}
+            className={`flex items-center gap-1.5 text-sm ${status === "failed" ? "text-rose-300" : dirty ? "text-amber-300" : "text-emerald-300"}`}
           >
-            {dirty ? (
-              <span aria-hidden className="size-1.5 rounded-full bg-amber-400" />
-            ) : status === "failed" ? (
+            {status === "failed" ? (
               <CircleAlert aria-hidden className="size-4" />
+            ) : dirty ? (
+              <span aria-hidden className="size-1.5 rounded-full bg-amber-400" />
             ) : status === "saved" ? (
               <Check aria-hidden className="size-4" />
             ) : null}
-            {dirty ? labels.unsaved : status === "failed" ? labels.failed : status === "saved" ? labels.saved : ""}
+            {status === "failed" ? labels.failed : dirty ? labels.unsaved : status === "saved" ? labels.saved : ""}
           </span>
           <label className="ml-auto flex items-center gap-2 text-sm text-fg-muted">
             {labels.template}
             <select
               value={template}
-              onChange={(event) => setTemplate(event.target.value as TemplateId)}
+              onChange={(event) => {
+                setTemplate(event.target.value as TemplateId);
+                setStatus("idle");
+              }}
               className="field min-h-8 w-auto py-1 text-sm"
             >
               {TEMPLATES.map((id) => (
@@ -243,7 +247,11 @@ export function TailoredEditor({
                     <input
                       type="checkbox"
                       checked={accepted[change.id]}
-                      onChange={(event) => setAccepted((current) => ({ ...current, [change.id]: event.target.checked }))}
+                      onChange={(event) => {
+                        const included = event.target.checked;
+                        setAccepted((current) => ({ ...current, [change.id]: included }));
+                        setStatus("idle");
+                      }}
                       className="size-4 shrink-0 cursor-pointer accent-violet-500"
                     />
                     {labels.accept}

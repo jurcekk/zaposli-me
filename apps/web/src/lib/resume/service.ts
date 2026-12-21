@@ -28,8 +28,11 @@ export type ReviewRow = ResumeReviewRow;
 export type StoredSuggestion = ReviewOutput["suggestions"][number];
 export type StoredCategory = { key: ReviewCategory; score: number; summary: string };
 
-/** Reads an uploaded file (lib/resume/uploads.ts), parses it with AI and saves it as a CV. Returns the new CV's id. */
-export async function createResumeFromUpload(upload: string, reporter?: TaskReporter): Promise<string> {
+/**
+ * Reads an uploaded file (lib/resume/uploads.ts), parses it with AI and saves it as a CV. Returns the new CV's id.
+ * Without a title from the person, the CV's headline names it.
+ */
+export async function createResumeFromUpload(upload: string, title: string | null, reporter?: TaskReporter): Promise<string> {
   reporter?.step("read");
   const { text, facts } = await extractResumeFile(await readUpload(upload));
   reporter?.step("parse");
@@ -38,7 +41,7 @@ export async function createResumeFromUpload(upload: string, reporter?: TaskRepo
   const db = await getDb();
   const { count } = db.get<{ count: number }>("select count(*) as count from resumes")!;
   const row = db.insert("resumes", {
-    title: parsed.data.basics.headline ?? parsed.data.basics.name,
+    title: title || (parsed.data.basics.headline ?? parsed.data.basics.name),
     source: facts.isLinkedInExport ? "linkedin" : "upload",
     file_path: upload,
     file_type: facts.kind,

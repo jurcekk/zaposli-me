@@ -29,6 +29,7 @@ from crawler.careers.directory import (
 )
 from crawler.careers.finder import find_careers_url
 from crawler.careers.links import clean_links, strip_tracking
+from crawler.errors import short_error
 from crawler.http import PoliteClient, RobotsDisallowed
 from crawler.models import Posting
 from crawler.target import Target
@@ -97,7 +98,7 @@ def enrich_companies(
         try:
             hit = find_careers_url(client, browser, ai, company["name"], company["website"])
         except FETCH_ERRORS as exc:
-            db.update_company(conn, company["id"], careers_searched_at=now(), careers_error=str(exc)[:500])
+            db.update_company(conn, company["id"], careers_searched_at=now(), careers_error=short_error(exc))
             stats["errors"] += 1
             continue
         if hit:
@@ -240,6 +241,6 @@ def crawl_careers(
             crawl_company(conn, client, browser, ai, company, stats, target=target)
         except FETCH_ERRORS as exc:
             log.warning("Careers page of %s: %s", company["name"], exc)
-            db.update_company(conn, company["id"], careers_checked_at=now(), careers_error=str(exc)[:500])
+            db.update_company(conn, company["id"], careers_checked_at=now(), careers_error=short_error(exc))
             stats.errors += 1
     return stats

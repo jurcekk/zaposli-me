@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Briefcase, FilePlus2, FileText, Inbox, Star } from "lucide-react";
 import { AiBadge, EmptyState, IconTile, PageHeader } from "@/components/ui";
@@ -7,9 +6,11 @@ import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { resumeOptions } from "@/lib/resume/options";
 import { ScoreBadge } from "./score";
 import { createBlankResume } from "./actions";
-import { SetPrimaryButton } from "./set-primary-button";
+import { PrimarySelect } from "./primary-cv";
+import { ResumeTitle } from "./resume-title";
 import { UploadForm } from "./upload-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +47,7 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
             (select overall from resume_reviews where resume_id = r.id order by created_at desc limit 1) as overall
      from resumes r order by r.is_primary desc, r.created_at desc`,
   );
+  const options = await resumeOptions(locale, dict);
   const text = dict.cv;
 
   return (
@@ -61,6 +63,9 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
           labels={{
             choose: text.upload.choose,
             hint: text.upload.dropHint,
+            name: text.upload.name,
+            namePlaceholder: text.upload.namePlaceholder,
+            nameHint: text.upload.nameHint,
             submit: text.upload.submit,
             privacy: text.upload.privacy,
             errors: text.errors,
@@ -79,10 +84,12 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
       </section>
 
       <section className="space-y-3">
-        <div className="space-y-1">
-          <h2 className="section-title">{text.list.title}</h2>
-          {resumes && resumes.length > 1 && <p className="text-sm text-fg-subtle">{text.list.primaryHint}</p>}
-        </div>
+        <h2 className="section-title">{text.list.title}</h2>
+        {options.length > 1 && (
+          <div className="card p-4">
+            <PrimarySelect resumes={options} label={text.list.primarySelect} hint={text.list.primaryHint} />
+          </div>
+        )}
         {!resumes?.length ? (
           <EmptyState icon={Inbox} title={text.list.empty} />
         ) : (
@@ -90,26 +97,25 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
             {resumes.map((resume, i) => {
               return (
                 <li key={resume.id} className="animate-rise" style={{ animationDelay: `${i * 40}ms` }}>
-                  {/* The title link covers the whole card; the primary button sits above it */}
-                  <div className="card group relative flex items-center gap-4 p-4 transition-colors hover:border-line-strong hover:bg-raised has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-400">
+                  {/* The title link covers the whole card; the rename button sits above it */}
+                  <div className="card group relative flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:flex-nowrap transition-colors hover:border-line-strong hover:bg-raised has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-brand-400">
                     <div className="hidden sm:block">
                       <IconTile icon={resume.source === "linkedin" ? Briefcase : FileText} color={resume.is_primary ? "brand" : "slate"} />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <Link
+                    <div className="min-w-0 flex-1 basis-60 sm:basis-0">
+                      <ResumeTitle
+                        resumeId={resume.id}
+                        title={resume.title}
+                        fallback={text.defaultTitle}
                         href={`/${locale}/cv/${resume.id}`}
-                        className="block truncate font-medium text-fg outline-none after:absolute after:inset-0 after:rounded-xl group-hover:text-brand-300"
-                      >
-                        {resume.title || text.defaultTitle}
-                      </Link>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-subtle">
-                        {resume.is_primary ? (
+                        labels={text.rename}
+                      />
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-fg-subtle">
+                        {resume.is_primary && (
                           <span className="chip tone-brand">
                             <Star aria-hidden className="fill-current" />
                             {text.list.primary}
                           </span>
-                        ) : (
-                          <SetPrimaryButton resumeId={resume.id} label={text.list.makePrimary} hint={text.list.primaryHint} compact />
                         )}
                         {resume.source === "linkedin" && <span className="chip">{text.list.linkedin}</span>}
                         <span>
@@ -118,11 +124,10 @@ async function CvContent({ locale, dict }: { locale: Locale; dict: Dictionary })
                         </span>
                       </div>
                     </div>
-                    {resume.overall != null ? (
-                      <ScoreBadge score={resume.overall} />
-                    ) : (
-                      <span className="chip">{text.list.noReview}</span>
-                    )}
+                    {/* Out of the way while the CV is being renamed */}
+                    <div className="shrink-0 group-has-[form]:hidden">
+                      {resume.overall != null ? <ScoreBadge score={resume.overall} /> : <span className="chip">{text.list.noReview}</span>}
+                    </div>
                   </div>
                 </li>
               );

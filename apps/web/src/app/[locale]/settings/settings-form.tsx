@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { CircleAlert, CircleCheck, LoaderCircle, Save } from "lucide-react";
+import { CheckChip } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { saveSettings, type SettingsState } from "./actions";
 
 export type SettingsValues = {
@@ -38,15 +40,6 @@ type Labels = {
   failed: string;
 };
 
-function Check({ name, value, label, checked }: { name: string; value?: string; label: string; checked: boolean }) {
-  return (
-    <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm text-fg-muted transition-colors hover:border-line-strong hover:text-fg has-[:checked]:border-brand-400/40 has-[:checked]:bg-brand-500/[0.08] has-[:checked]:text-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-400">
-      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="check" />
-      {label}
-    </label>
-  );
-}
-
 export function SettingsForm({
   values,
   fromCv,
@@ -65,7 +58,10 @@ export function SettingsForm({
   workModes: Option[];
   labels: Labels;
 }) {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, null);
+  const [state, action, pending] = useActionState<SettingsState, FormData>(
+    async (previous, form) => (await attempt(() => saveSettings(previous, form))) ?? { status: "error" },
+    null,
+  );
   return (
     <form action={action} className="space-y-6">
       <section id="target" className="card scroll-mt-20 space-y-5 p-5 sm:p-6">
@@ -93,12 +89,12 @@ export function SettingsForm({
           <p className="text-xs text-fg-subtle">{labels.categoriesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {categories.map((category) => (
-              <Check
+              <CheckChip
                 key={category.value}
                 name="categories"
                 value={category.value}
                 label={category.label}
-                checked={values.categories.includes(category.value)}
+                defaultChecked={values.categories.includes(category.value)}
               />
             ))}
           </div>
@@ -126,7 +122,7 @@ export function SettingsForm({
           <p className="text-xs text-fg-subtle">{labels.citiesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {cities.map((city) => (
-              <Check key={city} name="cities" value={city} label={city} checked={values.cities.includes(city)} />
+              <CheckChip key={city} name="cities" value={city} label={city} defaultChecked={values.cities.includes(city)} />
             ))}
           </div>
         </fieldset>
@@ -135,12 +131,12 @@ export function SettingsForm({
           <p className="text-xs text-fg-subtle">{labels.workModesHint}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {workModes.map((mode) => (
-              <Check key={mode.value} name="workModes" value={mode.value} label={mode.label} checked={values.workModes.includes(mode.value)} />
+              <CheckChip key={mode.value} name="workModes" value={mode.value} label={mode.label} defaultChecked={values.workModes.includes(mode.value)} />
             ))}
           </div>
         </fieldset>
         <div className="sm:max-w-sm">
-          <Check name="remoteAbroad" label={labels.remoteAbroad} checked={values.remoteAbroad} />
+          <CheckChip name="remoteAbroad" label={labels.remoteAbroad} defaultChecked={values.remoteAbroad} />
         </div>
       </section>
 

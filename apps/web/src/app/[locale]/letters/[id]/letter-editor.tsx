@@ -4,9 +4,11 @@ import { useEffect, useState, useTransition } from "react";
 import { Check, Copy, Download, LoaderCircle, Save, Sparkles } from "lucide-react";
 import { aiError, type AiDict } from "@/components/ai-previews";
 import { AiOrb, useAiTask } from "@/components/ai-task";
+import { ErrorNotice } from "@/components/error-notice";
 import { ProgressBar } from "@/components/ui";
 import type { AiPhase } from "@/lib/ai/events";
 import type { RewritePreview } from "@/lib/ai/previews";
+import { attempt } from "@/lib/attempt";
 import { saveLetter, type LetterError } from "../actions";
 
 type Labels = {
@@ -70,6 +72,7 @@ function Paragraph({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={Math.max(2, Math.ceil(value.length / 90) + value.split("\n").length - 1)}
+        maxLength={4000}
         className="field w-full resize-y text-sm leading-relaxed"
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +107,8 @@ export function LetterEditor({
 }) {
   const [paragraphs, setParagraphs] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [status, setStatus] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
   const [saving, startTransition] = useTransition();
@@ -125,16 +129,16 @@ export function LetterEditor({
   const update = (index: number, value: string) => setParagraphs((current) => current.map((p, i) => (i === index ? value : p)));
   const save = () =>
     startTransition(async () => {
-      const result = await saveLetter({ letterId, paragraphs });
-      if ("error" in result) setStatus(labels.errors[result.error]);
-      else {
+      const result = await attempt(() => saveLetter({ letterId, paragraphs }));
+      if (result && "ok" in result) {
         setSaved(paragraphs);
-        setStatus(labels.saved);
-      }
+        setJustSaved(true);
+        setSaveError(null);
+      } else setSaveError(result ? labels.errors[result.error] : ai.errors.connection);
     });
   const rewrite = async (index: number, hint: string) => {
     setBusy(index);
-    setStatus(null);
+    setJustSaved(false);
     const result = await rewriter.run({ letterId, paragraphs, index, hint });
     setBusy(null);
     if (!result) return;
@@ -147,7 +151,7 @@ export function LetterEditor({
     rewriter.state.status === "running"
       ? { phase: rewriter.state.phase, progress: rewriter.state.progress, text: rewriter.state.partial?.paragraph ?? "" }
       : null;
-  const rewriteError = rewriter.state.status === "error" ? aiError(ai, labels.errors, rewriter.state.error) : null;
+  const error = saveError ?? (rewriter.state.status === "error" ? aiError(ai, labels.errors, rewriter.state.error) : null);
 
   return (
     <div className="space-y-4">
@@ -158,7 +162,7 @@ export function LetterEditor({
         </button>
         <span role="status" className={`flex items-center gap-1.5 text-sm ${dirty ? "text-amber-300" : "text-fg-muted"}`}>
           {dirty && <span aria-hidden className="size-1.5 rounded-full bg-amber-400" />}
-          {dirty ? labels.unsaved : status}
+          {dirty ? labels.unsaved : justSaved && labels.saved}
         </span>
         <span className="chip ml-auto font-mono tabular-nums">{labels.words.replace("{count}", String(words))}</span>
         <button
@@ -185,11 +189,7 @@ export function LetterEditor({
           </a>
         )}
       </div>
-      {rewriteError && (
-        <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-500/[0.08] px-4 py-3 text-sm text-rose-200">
-          {rewriteError}
-        </p>
-      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="space-y-3">
         {paragraphs.map((paragraph, index) => (
           <Paragraph

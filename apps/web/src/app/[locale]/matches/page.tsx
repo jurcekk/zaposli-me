@@ -10,8 +10,10 @@ import { getDictionary, getLocale, t, type Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { getDb } from "@/lib/db";
 import type { Json, JobRow } from "@/lib/db/types";
+import { PrimarySelect } from "@/app/[locale]/cv/primary-cv";
 import { fitsPreferences } from "@/lib/matching/rules";
 import { primaryResume, readMatch, targetJobs, userPreferences } from "@/lib/matching/service";
+import { resumeOptions } from "@/lib/resume/options";
 import { loadTarget, type Target } from "@/lib/target";
 import { FindMatchesButton } from "./match-buttons";
 
@@ -72,22 +74,25 @@ async function Matches({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       resume.id,
     )
     .map(({ job_id, score, explanation, created_at, ...job }) => ({ job_id, score, explanation, created_at, jobs: job }));
-  const meta = db.get<{ title: string | null }>("select title from resumes where id = ?", resume.id);
-  const prefs = await userPreferences();
+  const [prefs, resumes] = await Promise.all([userPreferences(), resumeOptions(locale, dict)]);
   // Settings may have changed since these jobs were scored
   const rows = found.filter((row) => fitsPreferences(row.jobs, prefs));
 
   return (
     <div className="space-y-4">
       <div className="ai-card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="min-w-0 space-y-1.5 text-sm text-fg-muted">
+        <div className="min-w-0 space-y-2 text-sm text-fg-muted">
           <AiBadge />
-          <p className="font-medium text-fg">
-            {t(text.basedOn, { title: meta?.title || dict.cv.defaultTitle })} ·{" "}
-            <Link href={`/${locale}/cv/${resume.id}`} className="link">
-              {dict.nav.cv}
-            </Link>
-          </p>
+          {resumes.length > 1 ? (
+            <PrimarySelect resumes={resumes} label={text.basedOn} />
+          ) : (
+            <p className="font-medium text-fg">
+              {text.basedOn}:{" "}
+              <Link href={`/${locale}/cv/${resume.id}`} className="link">
+                {resumes[0].label}
+              </Link>
+            </p>
+          )}
           <p className="text-xs text-fg-subtle">
             {text.preferencesHint}{" "}
             <Link href={`/${locale}/settings`} className="link">
@@ -168,7 +173,7 @@ async function TargetOnly({ target, locale, dict }: { target: Target; locale: Lo
       ) : !jobs.length ? (
         <EmptyState icon={Telescope} title={text.noJobsYet} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {jobs.map((job) => (
             <JobCard key={job.id} job={job} locale={locale} dict={dict} />
           ))}

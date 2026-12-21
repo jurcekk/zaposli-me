@@ -8,19 +8,15 @@ import type { ResumeRow } from "@/lib/db/types";
 import { runChecks, type CheckResult, type FileFacts } from "@/lib/resume/checks";
 import { ResumeData } from "@/lib/resume/schema";
 import { resumeText } from "@/lib/tailor/changes";
-import { fetchJobText } from "./fetch-job";
 import { atsScore, resolveKeywords, type AtsKeyword } from "./keywords";
+import { readPosting } from "./posting";
 
 // The format checks an ATS cares about (parsing, contact, structure, dates; a photo can break parsing)
 const FORMAT_CHECKS = new Set(["length", "contact", "sections", "experience_dates", "photo"]);
 
 export type AtsResult = { keywords: AtsKeyword[]; tips: string[]; format: CheckResult[] };
 
-export async function runAtsCheck(
-  input: { resumeId: string; text: string | null; url: string | null },
-  locale: Locale,
-  reporter?: TaskReporter,
-) {
+export async function runAtsCheck(input: { resumeId: string; text: string; url: string }, locale: Locale, reporter?: TaskReporter) {
   const db = await getDb();
   const resume = db.get<Pick<ResumeRow, "id" | "raw_text" | "data" | "file_facts" | "seniority">>(
     "select id, raw_text, data, file_facts, seniority from resumes where id = ?",
@@ -29,21 +25,12 @@ export async function runAtsCheck(
   const parsed = ResumeData.safeParse(resume?.data);
   if (!resume || !parsed.success) return { error: "no_cv" as const };
 
-  let jobText = input.text?.trim() ?? "";
-  let sourceUrl: string | null = null;
-  if (!jobText && input.url) {
-    reporter?.step("fetch");
-    const page = await fetchJobText(input.url);
-    jobText = [page.title, page.text].filter(Boolean).join("\n");
-    sourceUrl = page.url;
-  } else {
-    reporter?.skip("fetch");
-  }
-  if (jobText.length < 200) return { error: "too_short" as const };
+  const posting = await readPosting(input, reporter);
+  if (!posting) return { error: "too_short" as const };
 
   const cvText = resume.raw_text || resumeText(parsed.data);
   reporter?.step("analyze");
-  const analysis = await analyzeAts(jobText, cvText, locale, reporter?.ai(previewAts));
+  const analysis = await analyzeAts(posting.text, cvText, locale, reporter?.ai(previewAts));
   if (!analysis.is_job_posting) return { error: "not_job" as const };
   reporter?.step("save");
 
@@ -54,10 +41,10 @@ export async function runAtsCheck(
 
   const check = db.insert("ats_checks", {
     resume_id: resume.id,
-    source_url: sourceUrl,
+    source_url: posting.url,
     job_title: analysis.job_title,
     company_name: analysis.company,
-    job_text: jobText.slice(0, 20_000),
+    job_text: posting.text,
     score: atsScore(keywords),
     result,
   });

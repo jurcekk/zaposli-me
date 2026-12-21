@@ -2,8 +2,9 @@ import "server-only";
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { parseEnv } from "node:util";
 import { fold, getDb, type Database } from "@/lib/db";
-import type { CompanyRow as Company, CompanyStatus, CrawlRunRow, Json } from "@/lib/db/types";
+import type { CompanyRow as Company, CompanyStatus, CrawlRunRow, Json, ProfileRow } from "@/lib/db/types";
 import { CRAWLER_DIR } from "@/lib/paths";
 
 /**
@@ -17,18 +18,40 @@ export type CrawlRun = CrawlRunRow;
 
 export const COMPANY_STATUSES = ["suggested", "approved", "excluded"] as const satisfies readonly CompanyStatus[];
 export const JOB_SOURCES = ["helloworld", "infostud", "joberty", "jooble", "careers"] as const;
+export type JobSource = (typeof JOB_SOURCES)[number];
 export const COMPANIES_PAGE_SIZE = 50;
-/** Steps the crawler reports, in order (see crawler/src/crawler/__init__.py, _run). */
-export const RUN_STEPS = ["start", "helloworld", "infostud", "joberty", "jooble", "careers", "process", "expire", "done"] as const;
-export type RunStep = (typeof RUN_STEPS)[number];
+/** What the crawler reports as its current step: "start", each source it reads, these two, "done" (see _run there). */
+export type RunStep = "start" | JobSource | "process" | "expire" | "done";
 
 const LOG_FILE = path.join(CRAWLER_DIR, "logs", "last-run.log");
 const RUN_SOURCE = "run";
 
-export type RunStats = { step?: RunStep; pid?: number; target?: string } & Record<string, Json | undefined>;
+export type RunStats = { step?: RunStep; pid?: number; target?: string; sources?: JobSource[] } & Record<string, Json | undefined>;
 
 export function runStats(run: Pick<CrawlRun, "stats">): RunStats {
   return run.stats && typeof run.stats === "object" && !Array.isArray(run.stats) ? (run.stats as RunStats) : {};
+}
+
+/** The sources this computer can read. Jooble needs a key, in the app's environment or in crawler/.env. */
+function availableSources(): JobSource[] {
+  return JOB_SOURCES.filter((source) => source !== "jooble" || hasJoobleKey());
+}
+
+function hasJoobleKey(): boolean {
+  if (process.env.JOOBLE_API_KEY) return true;
+  try {
+    return !!parseEnv(readFileSync(path.join(CRAWLER_DIR, ".env"), "utf8")).JOOBLE_API_KEY;
+  } catch {
+    return false; // no crawler/.env
+  }
+}
+
+/** The sources to choose from, and the ones the person chose last time (all of them until then). */
+export async function sourceChoice(): Promise<{ available: JobSource[]; chosen: JobSource[] }> {
+  const saved = (await getDb()).get<Pick<ProfileRow, "crawl_sources">>("select crawl_sources from profile where id = 1")?.crawl_sources;
+  const available = availableSources();
+  const chosen = available.filter((source) => saved?.includes(source));
+  return { available, chosen: chosen.length ? chosen : available };
 }
 
 /** True while the process exists (EPERM: it exists but belongs to someone else). */
@@ -82,20 +105,26 @@ function closeRunning(db: Database, error: string) {
   );
 }
 
-export type StartError = "running" | "no_uv" | "failed";
+export type StartError = "running" | "no_sources" | "no_uv" | "failed";
 
-/** Starts `uv run crawler run` in the background. The crawler reads the desired position itself. */
-export async function startCrawler(): Promise<{ error?: StartError }> {
+/**
+ * Starts `uv run crawler run` in the background for the chosen sources, which are remembered for the next
+ * time. The crawler reads the desired position itself.
+ */
+export async function startCrawler(chosen: readonly JobSource[]): Promise<{ error?: StartError }> {
   const state = await crawlerState();
   if (state.running) return { error: "running" };
+  const sources = availableSources().filter((source) => chosen.includes(source));
+  if (!sources.length) return { error: "no_sources" };
   const db = await getDb();
   closeRunning(db, "interrupted");
-  const run = db.insert("crawl_runs", { source: RUN_SOURCE, stats: { step: "start" } });
+  db.update("profile", { crawl_sources: sources }, "id = 1");
+  const run = db.insert("crawl_runs", { source: RUN_SOURCE, stats: { step: "start", sources } });
 
   mkdirSync(path.dirname(LOG_FILE), { recursive: true });
   const out = openSync(LOG_FILE, "w");
   try {
-    const child = spawn("uv", ["run", "crawler", "run", "--run-id", run.id], {
+    const child = spawn("uv", ["run", "crawler", "run", "--run-id", run.id, "--sources", ...sources], {
       cwd: CRAWLER_DIR,
       // Its own process group, so it keeps running on its own and Stop can end uv and Python together
       detached: true,

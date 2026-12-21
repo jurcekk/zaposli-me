@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { aiError, aiSteps, TailorPreviewView, type AiDict } from "@/components/ai-previews";
 import { AiOverlay, useAiTask } from "@/components/ai-task";
+import { ErrorNotice } from "@/components/error-notice";
 import type { Locale } from "@/i18n/config";
 import type { TailorPreview } from "@/lib/ai/previews";
 
@@ -47,9 +48,7 @@ export function TailorButton({
         </AiOverlay>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-sm text-rose-300">
-          {aiError(ai, labels.errors, state.error)}
-        </p>
+        <ErrorNotice>{aiError(ai, labels.errors, state.error)}</ErrorNotice>
       )}
     </div>
   );

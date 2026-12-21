@@ -84,22 +84,25 @@ class PoliteClient:
         if check_robots and not self.allowed(url):
             raise RobotsDisallowed(url)
         origin = self._origin(url)
+        reason = ""
         for attempt in range(3):
             self._wait(origin)
             try:
                 resp = self._client.request(method, url, **kwargs)
             except httpx.TransportError as exc:
                 log.warning("Error fetching %s (attempt %d): %s", url, attempt + 1, exc)
+                reason = str(exc) or type(exc).__name__
                 time.sleep(5 * (attempt + 1))
                 continue
             if resp.status_code in (429, 503):
                 retry_after = resp.headers.get("Retry-After")
                 pause = float(retry_after) if retry_after and retry_after.isdigit() else 30.0 * (attempt + 1)
                 log.warning("%s returned %d, pausing %.0fs", origin, resp.status_code, pause)
+                reason = f"HTTP {resp.status_code}"
                 time.sleep(pause)
                 continue
             return resp
-        raise httpx.HTTPError(f"Fetch failed after 3 attempts: {url}")
+        raise httpx.HTTPError(f"{reason} (3 attempts): {url}")
 
     def get(self, url: str, **kwargs) -> httpx.Response:
         return self.request("GET", url, **kwargs)

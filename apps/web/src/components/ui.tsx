@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, Sparkles, Star, TriangleAlert, type LucideIcon } from "lucide-react";
 
 /** Building blocks of the rezime look. Server-safe: no hooks (animated pieces live in fx.tsx). */
@@ -164,6 +164,16 @@ const NOTICE_TONES = {
   error: { box: "border-rose-400/30 bg-rose-500/[0.08] text-rose-100", icon: CircleAlert, iconClass: "text-rose-400" },
   success: { box: "border-emerald-400/25 bg-emerald-500/[0.07] text-emerald-100", icon: CircleCheck, iconClass: "text-emerald-400" },
 } as const;
+
+/** A checkbox drawn as a chip, for choosing any number of options side by side. */
+export function CheckChip({ label, ...input }: { label: ReactNode } & Omit<ComponentProps<"input">, "type" | "className">) {
+  return (
+    <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm text-fg-muted transition-colors hover:border-line-strong hover:text-fg has-[:checked]:border-brand-400/40 has-[:checked]:bg-brand-500/[0.08] has-[:checked]:text-fg has-[:disabled]:pointer-events-none has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-400">
+      <input type="checkbox" className="check" {...input} />
+      {label}
+    </label>
+  );
+}
 
 /** Inline message box. */
 export function Notice({
