@@ -18,7 +18,7 @@ NO_JOBS = {"processed": 0, "jobs": 0, "rejected": 0, "off_target": 0, "errors": 
 def run(tmp_path, monkeypatch):
     """Runs the command on an empty database with its steps replaced; returns (exit code, calls, the run's row)."""
     monkeypatch.setattr(db, "settings", config.Settings(
-        database_path=tmp_path / "rezime.db", openai_api_key=None, model_fast="", embedding_model="",
+        database_path=tmp_path / "zaposli-me.db", openai_api_key=None, model_fast="", embedding_model="",
         jooble_api_key=None, user_agent="", min_delay=0, max_delay=0,
     ))
     monkeypatch.setattr(config, "settings", db.settings)

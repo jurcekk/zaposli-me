@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { CircleAlert, CircleCheck, Info, Sparkles, Star, TriangleAlert, type LucideIcon } from "lucide-react";
 
-/** Building blocks of the rezime look. Server-safe: no hooks (animated pieces live in fx.tsx). */
+/** Building blocks of the zaposli-me look. Server-safe: no hooks (animated pieces live in fx.tsx). */
 
 export type Icon = LucideIcon;
 

@@ -1,4 +1,4 @@
-# rezime crawler
+# zaposli-me crawler
 
 Collects IT job postings and companies' careers pages, normalizes the ones that fit the desired position
 with OpenAI and writes them to the database. The app's "Preuzmi oglase" (Fetch jobs) button runs it; setup

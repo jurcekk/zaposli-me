@@ -21,7 +21,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
         }}
       >
         <main style={{ maxWidth: "26rem", padding: "1.5rem" }}>
-          <title>rezime</title>
+          <title>zaposli-me</title>
           <h1 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>{text.title}</h1>
           <p style={{ margin: "0.75rem 0 1.5rem", fontSize: "0.9375rem", lineHeight: 1.5, color: "#a0a7b5" }}>{text.text}</p>
           <button

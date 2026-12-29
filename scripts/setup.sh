@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup for running rezime on your computer (macOS, Linux, or Windows with WSL2).
+# One-time setup for running zaposli-me on your computer (macOS, Linux, or Windows with WSL2).
 # Safe to run again: it keeps keys you already set and only fills in what's missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,7 +16,7 @@ node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.ex
   || fail "Node.js 22.13 or newer is needed (you have $(node -v))."
 
 WEB_ENV=apps/web/.env.local
-DATA_DIR="${REZIME_DATA_DIR:-data}"
+DATA_DIR="${ZAPOSLI_ME_DATA_DIR:-${REZIME_DATA_DIR:-data}}"
 
 # Sets KEY=value in an env file (creating it from its .env.example), leaving other lines alone.
 # The value is passed through the environment, never on a command line or to the terminal.
@@ -53,7 +53,7 @@ FILE="$WEB_ENV" node -e '
 
 OPENAI_KEY="${OPENAI_API_KEY:-$(get_env "$WEB_ENV" OPENAI_API_KEY)}"
 if [ -z "$OPENAI_KEY" ] && [ -t 0 ]; then
-  echo "rezime uses your own OpenAI API key (https://platform.openai.com/api-keys)."
+  echo "zaposli-me uses your own OpenAI API key (https://platform.openai.com/api-keys)."
   read -r -s -p "Paste it here (input is hidden; Enter to skip and add it later): " OPENAI_KEY
   echo
 fi
@@ -70,11 +70,11 @@ bold "2/4 Installing the web app"
 bold "3/4 Installing the crawler (Python) and its browser"
 (cd crawler && uv sync && uv run playwright install chromium)
 
-bold "4/4 Preparing the database ($DATA_DIR/rezime.db) and the list of IT companies"
+bold "4/4 Preparing the database ($DATA_DIR/zaposli-me.db) and the list of IT companies"
 # An earlier version kept its data in a Supabase database in Docker: move it over once, unless the new
 # database already has data (an empty one may exist if the app was started before this step)
 if command -v docker >/dev/null 2>&1 && docker inspect supabase_db_rezime >/dev/null 2>&1; then
-  echo "Found the database of an earlier rezime version (Supabase in Docker)."
+  echo "Found the database of an earlier version, from when the app was called rezime (Supabase in Docker)."
   npm run --silent migrate:supabase -- --skip-if-filled \
     || fail "Moving the old data failed. Fix the problem above and run npm run setup again."
 fi

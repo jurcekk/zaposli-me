@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import struct
 from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -14,7 +15,7 @@ from crawler.target import load_target
 
 @pytest.fixture
 def conn(tmp_path):
-    with db.connect(tmp_path / "data" / "rezime.db") as connection:
+    with db.connect(tmp_path / "data" / "zaposli-me.db") as connection:
         yield connection
 
 
@@ -45,13 +46,32 @@ def job_fields(**overrides):
 
 
 def test_connect_creates_the_schema_once(tmp_path):
-    path = tmp_path / "rezime.db"
+    path = tmp_path / "zaposli-me.db"
     with db.connect(path) as first:
         version = first.execute("pragma user_version").fetchone()["user_version"]
         assert version >= 1
         assert first.execute("select id from profile").fetchall() == [{"id": 1}]
     with db.connect(path) as again:
         assert again.execute("pragma user_version").fetchone()["user_version"] == version
+
+
+def test_the_database_under_its_old_name_is_taken_over(tmp_path):
+    old, new = tmp_path / "rezime.db", tmp_path / "zaposli-me.db"
+    with db.connect(old) as conn:
+        conn.execute("insert into companies (name, slug) values ('Acme', 'acme')")
+        # Its last writes are still in the -wal file while a connection is open
+        db.adopt_old_database(new)
+        assert not old.exists() and Path(f"{new}-wal").exists()
+    with db.connect(new) as conn:
+        assert [row["name"] for row in conn.execute("select name from companies")] == ["Acme"]
+
+
+def test_an_existing_database_is_never_replaced(tmp_path):
+    old, new = tmp_path / "rezime.db", tmp_path / "zaposli-me.db"
+    with db.connect(old), db.connect(new):
+        pass
+    db.adopt_old_database(new)
+    assert old.exists() and new.exists()
 
 
 def test_iso_is_utc_with_milliseconds():

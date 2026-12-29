@@ -1,4 +1,4 @@
--- rezime keeps its data in one SQLite file (data/rezime.db). The web app and the crawler both apply the
+-- zaposli-me keeps its data in one SQLite file (data/zaposli-me.db). The web app and the crawler both apply the
 -- files in this folder, in order, whichever opens the database first; PRAGMA user_version holds the
 -- number of the last file applied. Add a new numbered file for every change; never edit an applied one.
 --

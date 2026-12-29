@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale } from "@/i18n/config";
 
 /**
- * rezime has no sign-in: it listens on 127.0.0.1 only (package.json scripts), so whoever reaches it is
+ * zaposli-me has no sign-in: it listens on 127.0.0.1 only (package.json scripts), so whoever reaches it is
  * on this computer. Two checks keep other web pages open in the same browser out:
  * - the Host must be this computer's name, so a site whose domain is pointed at 127.0.0.1 (DNS
  *   rebinding) can't read the app's pages;
@@ -41,7 +41,7 @@ function preferredLocale(request: NextRequest) {
 
 export function proxy(request: NextRequest) {
   if (!isLoopbackHost(request.headers.get("host"))) {
-    return new NextResponse("rezime only answers on localhost.", { status: 403 });
+    return new NextResponse("zaposli-me only answers on localhost.", { status: 403 });
   }
   if (request.method !== "GET" && request.method !== "HEAD" && isCrossOrigin(request)) {
     return new NextResponse("Cross-origin requests are not allowed.", { status: 403 });

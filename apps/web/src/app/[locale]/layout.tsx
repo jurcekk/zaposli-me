@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
   return {
-    title: { default: dict.meta.title, template: "%s | rezime" },
+    title: { default: dict.meta.title, template: "%s | zaposli-me" },
     description: dict.meta.description,
     robots: { index: false, follow: false },
   };
@@ -38,9 +38,9 @@ function Logo({ href }: { href: string }) {
         aria-hidden
         className="flex size-7 items-center justify-center rounded-md bg-gradient-to-b from-brand-500 to-accent text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]"
       >
-        r
+        z
       </span>
-      <span className="text-[0.9375rem] font-semibold tracking-tight text-fg">rezime</span>
+      <span className="text-[0.9375rem] font-semibold tracking-tight text-fg">zaposli-me</span>
     </Link>
   );
 }
@@ -95,7 +95,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
           </main>
           <footer className="border-t border-line">
             <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-sm text-fg-subtle sm:px-6">
-              <p className="font-medium text-fg-muted">rezime · {dict.footer.tagline}</p>
+              <p className="font-medium text-fg-muted">zaposli-me · {dict.footer.tagline}</p>
               <p>{dict.footer.sourcesNote}</p>
               <p>
                 {dict.footer.openSource}{" "}

@@ -1,6 +1,6 @@
-# rezime guide
+# zaposli-me guide
 
-Everything about running rezime: features, setup, costs, your data, configuration and troubleshooting.
+Everything about running zaposli-me: features, setup, costs, your data, configuration and troubleshooting.
 The short version is in the [README](../README.md).
 
 ## Contents
@@ -108,7 +108,7 @@ Then open http://localhost:3000.
    your user can read.
 2. Installs the web app.
 3. Installs the crawler and the headless browser it reads careers pages with.
-4. Creates the database, `data/rezime.db`, and loads the bundled list of IT companies into it.
+4. Creates the database, `data/zaposli-me.db`, and loads the bundled list of IT companies into it.
 
 You can run it again at any time; it keeps your key and your data.
 
@@ -170,7 +170,7 @@ To keep costs under control:
 
 ## Your data
 
-- Everything is stored in the `data/` folder on your computer: the database `data/rezime.db` (your CVs'
+- Everything is stored in the `data/` folder on your computer: the database `data/zaposli-me.db` (your CVs'
   text, reviews, tailored versions, letters, applications, settings and the fetched jobs) and your
   uploaded CV files in `data/uploads/`. To back everything up, copy that folder while the app and the
   crawler aren't running.
@@ -192,7 +192,7 @@ one place for your key.
 | `OPENAI_API_KEY` | Your OpenAI key, needed for every AI feature |
 | `OPENAI_MODEL_SMART`, `OPENAI_MODEL_FAST` | Text models, `gpt-6-luna` by default; see [What it costs](#what-it-costs) |
 | `OPENAI_EMBEDDING_MODEL` | Search vectors, `text-embedding-3-small`; the app and the crawler must use the same one |
-| `REZIME_DATA_DIR` | Where the database and CV files are kept, `data/` by default; the app and the crawler both read it from here |
+| `ZAPOSLI_ME_DATA_DIR` | Where the database and CV files are kept, `data/` by default; the app and the crawler both read it from here (the old name, `REZIME_DATA_DIR`, still works) |
 
 Restart the app after changing this file.
 
@@ -238,16 +238,18 @@ next to it; include it if you open an issue.
 
 - **Port 3000 is in use.** Stop whatever uses it, or start the app on another port:
   `npm run dev -- --port 3001`.
-- **"rezime only answers on localhost."** Open the app at http://localhost:3000 or http://127.0.0.1:3000.
+- **"zaposli-me only answers on localhost."** Open the app at http://localhost:3000 or http://127.0.0.1:3000.
   It refuses other host names, so a website can't reach it through a domain pointed at your computer.
 - **"database is locked".** The app and the crawler share the database and wait up to 10 seconds for
   each other; this only appears if something else holds it longer, e.g. a database tool with an open
   transaction. Close that tool.
-- **You used rezime before it switched from Supabase to SQLite.** `npm run setup` moves the old data
-  over by itself when it finds the old database container. If it didn't (e.g. Docker wasn't running),
-  stop the app, start Docker and run `npm run migrate:supabase -- --force`; the database made meanwhile
-  is kept as a `.bak` copy. Then the old containers can go:
-  `docker rm -f $(docker ps -aq --filter name=_rezime)` and
+- **The app was called rezime before.** The first time the new version starts, it renames the database
+  `data/rezime.db` to `data/zaposli-me.db` by itself, so your data stays. There is nothing to do.
+- **You used the app before it switched from Supabase to SQLite** (it was called rezime then).
+  `npm run setup` moves the old data over by itself when it finds the old database container. If it
+  didn't (e.g. Docker wasn't running), stop the app, start Docker and run
+  `npm run migrate:supabase -- --force`; the database made meanwhile is kept as a `.bak` copy. Then the
+  old containers can go: `docker rm -f $(docker ps -aq --filter name=_rezime)` and
   `docker volume rm supabase_db_rezime supabase_storage_rezime`.
 - **"No OpenAI key is set", or an AI action says the key is missing, invalid, out of credit or over its
   spend limit.**
@@ -283,7 +285,7 @@ keeps your data.
 **Stop:** press Ctrl+C in the terminal running the app. Your data stays in `data/` for next time.
 
 **Remove everything:** delete the project folder. That deletes the database and your stored CV files too
-(unless you moved them elsewhere with `REZIME_DATA_DIR`).
+(unless you moved them elsewhere with `ZAPOSLI_ME_DATA_DIR`).
 
 ## Development
 
@@ -364,7 +366,7 @@ Issues and pull requests are welcome.
 
 ## Responsible use
 
-rezime is meant for your own job search. Postings belong to their publishers, so always check the
+zaposli-me is meant for your own job search. Postings belong to their publishers, so always check the
 original and apply there. AI output can be wrong: you decide what goes into your CV and letters. Don't
 point the crawler at sites whose terms forbid it, and keep its request rate as it is.
 

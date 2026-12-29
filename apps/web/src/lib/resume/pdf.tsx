@@ -63,7 +63,7 @@ function ResumePdf({ data, template, labels }: { data: ResumeData; template: Tem
   const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, gap: 8 };
 
   return (
-    <Document title={data.basics.name ?? "CV"} author={data.basics.name ?? undefined} creator="rezime" producer="rezime">
+    <Document title={data.basics.name ?? "CV"} author={data.basics.name ?? undefined} creator="zaposli-me" producer="zaposli-me">
       <Page size="A4" style={{ fontFamily: FAMILY, fontSize: s.baseSize, lineHeight: s.lineHeight, color: s.text, paddingVertical: 36, paddingHorizontal: 40 }}>
         <View>
           {data.basics.name && (

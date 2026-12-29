@@ -284,7 +284,7 @@ def _run(run_id: str | None, all_postings: bool, requested: list[str] | None, pr
 def main(argv: list[str] | None = None) -> None:
     from crawler.sources import SOURCES
 
-    parser = argparse.ArgumentParser(prog="crawler", description="Rezime IT job crawler")
+    parser = argparse.ArgumentParser(prog="crawler", description="zaposli-me IT job crawler")
     parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
 

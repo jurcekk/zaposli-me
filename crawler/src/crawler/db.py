@@ -1,4 +1,4 @@
-"""Database access: the SQLite file the web app also uses (data/rezime.db).
+"""Database access: the SQLite file the web app also uses (data/zaposli-me.db).
 
 Values are stored the way db/migrations/0001_init.sql describes: times as UTC ISO 8601 text
 ("2026-12-20T10:00:00.000Z"), lists and objects as JSON text, booleans as 0/1 and vectors as float32
@@ -22,6 +22,9 @@ from crawler.models import Posting
 from crawler.text import search_text
 
 Connection = sqlite3.Connection
+
+# The database's name from when the app was called rezime
+OLD_DATABASE_NAME = "rezime.db"
 
 # A column name means the same thing in every table (same list as apps/web/src/lib/db/sqlite.ts)
 JSON_COLUMNS = frozenset({
@@ -102,9 +105,25 @@ def migrate(conn: Connection, directory: Path = MIGRATIONS_DIR) -> None:
             raise
 
 
+def adopt_old_database(path: Path) -> None:
+    """Takes over the database under its old name (rezime.db, next to `path`): renames it with its -wal and
+    -shm files, those first, so whoever opens the new name finds it whole. Nothing to do once the new file
+    exists. The app does the same (apps/web/src/lib/db/sqlite.ts, adoptOldDatabase)."""
+    old = path.with_name(OLD_DATABASE_NAME)
+    if path.exists() or not old.exists():
+        return
+    for suffix in ("-wal", "-shm", ""):
+        try:
+            Path(f"{old}{suffix}").rename(f"{path}{suffix}")
+        except FileNotFoundError:
+            pass  # no such file, or taken over meanwhile
+
+
 @contextmanager
 def connect(path: Path | str | None = None) -> Iterator[Connection]:
     """Opens the database (creating it and its folder the first time) and brings its schema up to date."""
+    if path is None:
+        adopt_old_database(settings.database_path)
     target = path or settings.database_path
     if target != ":memory:":
         Path(target).parent.mkdir(parents=True, exist_ok=True)

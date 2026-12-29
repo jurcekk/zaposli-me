@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { MIGRATIONS_DIR } from "@/lib/paths";
-import { fold, migrate, openDatabase, type Database } from "./sqlite";
+import { adoptOldDatabase, fold, migrate, openDatabase, type Database } from "./sqlite";
 
 const open = () => openDatabase(":memory:", MIGRATIONS_DIR);
 
@@ -19,8 +19,8 @@ describe("openDatabase", () => {
   });
 
   it("creates the file with the schema and the one profile row, and opens it again without migrating twice", () => {
-    dir = mkdtempSync(path.join(tmpdir(), "rezime-db-"));
-    const file = path.join(dir, "data", "rezime.db");
+    dir = mkdtempSync(path.join(tmpdir(), "zaposli-me-db-"));
+    const file = path.join(dir, "data", "zaposli-me.db");
     const first = openDatabase(file, MIGRATIONS_DIR);
     expect(first.get<{ user_version: number }>("pragma user_version")!.user_version).toBeGreaterThanOrEqual(1);
     expect(first.get<{ journal_mode: string }>("pragma journal_mode")!.journal_mode).toBe("wal");
@@ -30,6 +30,23 @@ describe("openDatabase", () => {
     migrate(again.sqlite, MIGRATIONS_DIR);
     expect(again.all("select id from profile")).toEqual([{ id: 1 }]);
     again.sqlite.close();
+  });
+
+  it("takes over the database under its old name, with what is still in its -wal file", () => {
+    dir = mkdtempSync(path.join(tmpdir(), "zaposli-me-db-"));
+    const [oldFile, file] = [path.join(dir, "rezime.db"), path.join(dir, "zaposli-me.db")];
+    const old = openDatabase(oldFile, MIGRATIONS_DIR);
+    old.insert("companies", { name: "Acme", slug: "acme" });
+    adoptOldDatabase(file, oldFile); // while it is open, so the -wal file still holds the insert
+    expect([existsSync(oldFile), existsSync(file), existsSync(`${file}-wal`)]).toEqual([false, true, true]);
+    old.sqlite.close();
+
+    const taken = openDatabase(file, MIGRATIONS_DIR);
+    expect(taken.all("select name from companies")).toEqual([{ name: "Acme" }]);
+    taken.sqlite.close();
+    openDatabase(oldFile, MIGRATIONS_DIR).sqlite.close();
+    adoptOldDatabase(file, oldFile); // the new one exists: nothing is replaced
+    expect([existsSync(oldFile), existsSync(file)]).toEqual([true, true]);
   });
 });
 

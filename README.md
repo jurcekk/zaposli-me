@@ -1,4 +1,4 @@
-# rezime
+# zaposli-me
 
 **Get your CV scored by AI, then find IT jobs in Serbia that fit it.** A free, open-source app that runs
 on your own computer, with your own OpenAI key.

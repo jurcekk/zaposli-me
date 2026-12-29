@@ -23,12 +23,12 @@ Disallow: /admin
 Allow: /admin/public
 Disallow: /*.pdf$
 
-User-agent: rezime
+User-agent: zaposli-me
 Disallow: /private
 `;
   it("uses the group for our agent when there is one", () => {
-    expect(robotsAllows(robots, "/private/x", "rezime-ats-check")).toBe(false);
-    expect(robotsAllows(robots, "/admin", "rezime-ats-check")).toBe(true);
+    expect(robotsAllows(robots, "/private/x", "zaposli-me-ats-check")).toBe(false);
+    expect(robotsAllows(robots, "/admin", "zaposli-me-ats-check")).toBe(true);
   });
   it("falls back to *, longest rule wins, wildcards and $ work", () => {
     expect(robotsAllows(robots, "/admin/x", "other")).toBe(false);

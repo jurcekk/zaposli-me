@@ -1,4 +1,4 @@
-# rezime web app
+# zaposli-me web app
 
 Next.js 16 app (App Router, Cache Components). Setup and usage are in the [main README](../../README.md).
 

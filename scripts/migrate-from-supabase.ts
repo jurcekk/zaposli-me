@@ -1,10 +1,11 @@
 /**
- * One-time move from the Supabase database (rezime before it switched to SQLite) to data/rezime.db.
+ * One-time move from the Supabase database (the app, then called rezime, before it switched to SQLite)
+ * to data/zaposli-me.db.
  * Stop the app and the crawler first: an existing database file is moved aside and replaced.
  *
  *   npm run migrate:supabase                # Docker running, the old Supabase containers still there
- *   npm run migrate:supabase -- --force     # replace a data/rezime.db that already has data (kept as a .bak copy)
- *   npm run migrate:supabase -- --skip-if-filled   # what setup.sh runs: do nothing if data/rezime.db has data
+ *   npm run migrate:supabase -- --force     # replace a data/zaposli-me.db that already has data (kept as a .bak copy)
+ *   npm run migrate:supabase -- --skip-if-filled   # what setup.sh runs: do nothing if data/zaposli-me.db has data
  *
  * Reads the old database with `docker exec <database container> psql` and the uploaded CV files with
  * `docker cp` from the storage container, and writes them into a new SQLite database with the schema in
@@ -15,18 +16,19 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { openDatabase, type Database } from "../apps/web/src/lib/db/sqlite.ts";
+import { adoptOldDatabase, openDatabase, type Database } from "../apps/web/src/lib/db/sqlite.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const DATA_DIR = path.resolve(process.env.REZIME_DATA_DIR || path.join(ROOT, "data"));
-const DATABASE_FILE = path.join(DATA_DIR, "rezime.db");
+const DATA_DIR = path.resolve(process.env.ZAPOSLI_ME_DATA_DIR || process.env.REZIME_DATA_DIR || path.join(ROOT, "data"));
+const DATABASE_FILE = path.join(DATA_DIR, "zaposli-me.db");
+adoptOldDatabase(DATABASE_FILE, path.join(DATA_DIR, "rezime.db")); // its name when the app was called rezime
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 const MIGRATIONS_DIR = path.join(ROOT, "db", "migrations");
 
 const args = process.argv.slice(2);
 const force = args.includes("--force");
 const skipIfFilled = args.includes("--skip-if-filled");
-const project = args.find((arg) => arg.startsWith("--project="))?.split("=")[1] ?? "rezime"; // supabase/config project_id
+const project = args.find((arg) => arg.startsWith("--project="))?.split("=")[1] ?? "rezime"; // supabase/config project_id, from when the app was called rezime
 const DB_CONTAINER = `supabase_db_${project}`;
 const STORAGE_CONTAINER = `supabase_storage_${project}`;
 // Where Supabase Storage (file backend) keeps objects: <mount>/<tenant>/<project>/<bucket>/<name>/<version>

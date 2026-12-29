@@ -145,7 +145,7 @@ export async function renderResumeDocx(data: ResumeData, template: TemplateId, l
   }
 
   const document = new Document({
-    creator: "rezime",
+    creator: "zaposli-me",
     title: data.basics.name ?? "CV",
     styles: {
       default: {

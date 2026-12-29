@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
 
@@ -169,6 +169,22 @@ export function migrate(sqlite: DatabaseSync, directory: string): void {
 }
 
 /** Opens (and creates, the first time) the database file and brings its schema up to date. */
+/**
+ * Takes over the database under its old name (the app was called rezime): renames it with its -wal and
+ * -shm files, those first, so whoever opens the new name finds it whole. Nothing to do once the new file
+ * exists. The crawler does the same (crawler/src/crawler/db.py, adopt_old_database).
+ */
+export function adoptOldDatabase(file: string, oldFile: string): void {
+  if (existsSync(file) || !existsSync(oldFile)) return;
+  for (const suffix of ["-wal", "-shm", ""]) {
+    try {
+      renameSync(oldFile + suffix, file + suffix);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; // no such file, or taken over meanwhile
+    }
+  }
+}
+
 export function openDatabase(file: string, migrationsDir: string): Database {
   if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });
   const sqlite = new DatabaseSync(file, { enableForeignKeyConstraints: true });
