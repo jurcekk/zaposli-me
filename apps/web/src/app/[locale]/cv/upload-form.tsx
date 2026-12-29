@@ -46,7 +46,7 @@ export function UploadForm({
   const [title, setTitle] = useState(""); // in state: the loader takes the form's place
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { state, run } = useAiTask<UploadResult, ParsePreview | ReviewPreview>("cv-upload");
+  const { state, run, isShown } = useAiTask<UploadResult, ParsePreview | ReviewPreview>("cv-upload");
   const busy = uploading || state.status === "running" || state.status === "done";
 
   function choose(selected: File | null) {
@@ -77,7 +77,7 @@ export function UploadForm({
     if (!uploaded.name) return setError(labels.errors[uploaded.error ?? "upload"] ?? labels.errors.upload);
 
     const result = await run({ upload: uploaded.name, title, locale });
-    if (!result) return;
+    if (!result || !isShown()) return;
     if (isTopScore(result.overall)) celebrate();
     router.push(result.href);
   }

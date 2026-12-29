@@ -30,7 +30,7 @@ export function LetterForm({
 }) {
   const router = useRouter();
   const task = "jobId" in posting ? "cover-letter" : "posting-letter";
-  const { state, run, running } = useAiTask<{ href: string }, LetterPreview>(task);
+  const { state, run, running, isShown } = useAiTask<{ href: string }, LetterPreview>(task);
   const overlay =
     state.status === "running"
       ? state
@@ -44,7 +44,7 @@ export function LetterForm({
         event.preventDefault();
         const options = letterOptions(new FormData(event.currentTarget));
         const result = await run({ ...("jobId" in posting ? posting : { source: posting }), options, locale });
-        if (result) router.push(result.href);
+        if (result && isShown()) router.push(result.href);
       }}
     >
       <LetterOptions language={language} labels={labels} />

@@ -53,7 +53,8 @@ export function AtsForm({
   const checkTask = useAiTask<{ href: string }, AtsPreview>("ats");
   const letterTask = useAiTask<{ href: string }, LetterPreview>("posting-letter");
   const [fetching, setFetching] = useState(false); // a link to fetch, not pasted text
-  const { state } = mode === "check" ? checkTask : letterTask;
+  const current = mode === "check" ? checkTask : letterTask;
+  const { state } = current;
   const busy = state.status === "running" || state.status === "done"; // done: until the result's page opens
   const found = checkTask.state.status === "running" ? checkTask.state.partial : null;
   const written = letterTask.state.status === "running" ? letterTask.state.partial : null;
@@ -70,7 +71,7 @@ export function AtsForm({
       mode === "check"
         ? await checkTask.run({ ...posting, locale })
         : await letterTask.run({ source: posting, options: letterOptions(form), locale });
-    if (result) router.push(result.href);
+    if (result && current.isShown()) router.push(result.href);
   };
 
   return (

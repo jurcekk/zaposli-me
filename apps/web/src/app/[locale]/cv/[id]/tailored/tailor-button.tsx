@@ -21,7 +21,7 @@ export function TailorButton({
   ai: AiDict;
 }) {
   const router = useRouter();
-  const { state, run, running } = useAiTask<{ href: string }, TailorPreview>("tailor");
+  const { state, run, running, isShown } = useAiTask<{ href: string }, TailorPreview>("tailor");
   const overlay =
     state.status === "running"
       ? state
@@ -35,7 +35,7 @@ export function TailorButton({
         disabled={running || state.status === "done"}
         onClick={async () => {
           const result = await run({ jobId, locale });
-          if (result) router.push(result.href);
+          if (result && isShown()) router.push(result.href);
         }}
         className="btn btn-ai w-full"
       >

@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Circle, LoaderCircle, Sparkles } from "lucide-react";
 import { ProgressBar } from "@/components/ui";
 import type { AiEvent, AiPhase } from "@/lib/ai/events";
@@ -14,10 +14,24 @@ export type AiTaskState<R, P> =
 /**
  * Runs an AI task (/api/ai/<task>) and follows its event stream. `run` resolves with the result, or null
  * after an error (the error code is in `state`).
+ *
+ * Next.js keeps a page the person leaves, hidden, and shows it again as it was (Activity, see
+ * cacheComponents). So "done", which waits for the result's page to open, ends when the page is hidden,
+ * and a task that ends while it is hidden doesn't show it. `isShown` tells whether the page is still on
+ * screen: only then may a result open its page, else it would take the person away from where they went.
  */
 export function useAiTask<R = unknown, P = unknown>(task: string) {
   const [state, setState] = useState<AiTaskState<R, P>>({ status: "idle" });
   const busy = useRef(false);
+  const shown = useRef(true);
+
+  useLayoutEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+      setState((current) => (current.status === "done" ? { status: "idle" } : current));
+    };
+  }, []);
 
   const run = useCallback(
     async (input: unknown): Promise<R | null> => {
@@ -66,7 +80,7 @@ export function useAiTask<R = unknown, P = unknown>(task: string) {
                 update({ partial: event.data as P });
                 break;
               case "done":
-                setState({ status: "done", result: event.data as R });
+                setState(shown.current ? { status: "done", result: event.data as R } : { status: "idle" });
                 return event.data as R;
               case "error":
                 setState({ status: "error", error: event.error });
@@ -87,7 +101,8 @@ export function useAiTask<R = unknown, P = unknown>(task: string) {
   );
 
   const reset = useCallback(() => setState({ status: "idle" }), []);
-  return { state, run, reset, running: state.status === "running" };
+  const isShown = useCallback(() => shown.current, []);
+  return { state, run, reset, isShown, running: state.status === "running" };
 }
 
 /** A sparkle inside a turning violet arc: "the AI is on it". */
